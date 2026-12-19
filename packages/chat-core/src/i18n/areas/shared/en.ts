@@ -857,6 +857,16 @@ export const en = {
   'shared.paywall.trialNoteCost': 'Every plan starts with {trial}. The {cost} is charged when you start; your plan’s price is charged when the trial ends, unless you cancel before then.',
   'shared.paywall.trialSub.monthly': '{trial}, then billed monthly',
   'shared.paywall.trialSub.yearly': '{trial}, then billed yearly',
+  // a trial plan's price line, after its big "$1": {price} is shared.paywall.perShort ("$19/mo"), drawn a little stronger
+  'shared.paywall.trialLead_one': 'for {count} day, then {price}',
+  'shared.paywall.trialLead_other': 'for {count} days, then {price}',
+  'shared.paywall.perShort.monthly': '{price}/mo',
+  'shared.paywall.perShort.yearly': '{price}/yr',
+  // a trial plan's button; {cost}: what the trial costs, like "$1"
+  'shared.paywall.startFor': 'Start for {cost}',
+  // under the cards when only some plans have the trial; {plans}: their names, like "Starter and Pro"
+  'shared.paywall.trialNotePlans': '{plans} start with {trial}. We ask for a card to start; you’re charged when the trial ends, and cancelling before then costs nothing.',
+  'shared.paywall.trialNoteCostPlans': '{plans} start with {trial}. The {cost} is charged when you start; the plan’s price is charged when the trial ends, unless you cancel before then.',
   // the people stepper
   'shared.paywall.people_one': '{count} person',
   'shared.paywall.people_other': '{count} people',

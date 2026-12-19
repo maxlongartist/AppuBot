@@ -155,7 +155,8 @@ export function Onboarding() {
           {step === 'plans' ? <PlansStep stage={stage} onPicked={(p) => { setPick(p); goTo('cloud'); }} onOwn={own} onBack={back} /> : null}
           {step === 'cloud' ? (
             <CloudSetupStep
-              stage={stage} pick={pick} trialDays={trialDays} trialPrice={trialPrice} opening={opening}
+              // the picked plan's own trial: none on a plan without one (Ultra)
+              stage={stage} pick={pick} trialDays={pick ? trialDaysOf(view?.catalog, view?.signedIn ? (view.account ?? {}) : null, pick.plan) : trialDays} trialPrice={trialPrice} opening={opening}
               onOpen={(team) => void openCloud(team)} onPlans={() => goTo('plans')} onOwn={own}
               // back to the plans a plan was picked on; anything else was reached from the choice (a computer that is
               // there already, "I already have one")

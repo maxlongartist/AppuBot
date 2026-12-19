@@ -195,7 +195,9 @@ describe('the Billing popup', async () => {
       expect(clickables.some((c) => /code/i.test(c.name))).toBe(false);
       expect(html).not.toContain('class="pw" data-row');
       expect(html).toContain('data-cols="4"');
-      const pro = find(/Start 3-day trial for \$1.*Pro|Pro.*Start 3-day trial for \$1/);
+      // the trial plans' buttons read "Start for $1" (2026-12-19); Ultra's is "Choose Ultra", with no trial
+      expect(clickables.some((c) => c.name === 'Choose Ultra')).toBe(true);
+      const pro = find(/Start for \$1 of Pro/);
       pro.click();
       expect(calls.buyCloud).toHaveBeenCalledWith('pro', 'monthly', undefined);
     });
@@ -207,7 +209,7 @@ describe('the Billing popup', async () => {
       expect(html).toContain('aria-label="Starter plan"');
       expect(html).not.toContain('Have a code?');
       expect(clickables.some((c) => /code/i.test(c.name))).toBe(false);
-      find(/Start 3-day trial for \$1.*Starter|Starter.*Start 3-day trial for \$1/).click();
+      find(/Start for \$1 of Starter/).click();
       await vi.waitFor(() => expect(calls.buyCloud).toHaveBeenCalledWith('starter', 'monthly', undefined));
     });
 

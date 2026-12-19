@@ -85,6 +85,8 @@ const MEMBER_USD = 20;
 /** the trial a first plan starts with, as the real backend's config has it: 3 days for $1 */
 const FAKE_TRIAL_DAYS = 3;
 const FAKE_TRIAL_PRICE: CloudPrice = { amount: 100, currency: 'USD', display: '$1', interval: 'once', taxInclusive: false };
+/** the plans the trial comes with, as the backend's `config.trial.plans` */
+const FAKE_TRIAL_PLANS = ['starter', 'pro'] as const;
 const usd = (n: number, interval: CloudPrice['interval']): CloudPrice => ({ amount: Math.round(n * 100), currency: 'USD', display: `$${Number.isInteger(n) ? n : n.toFixed(2)}`, interval, taxInclusive: false });
 const per = (interval: CloudInterval): CloudPrice['interval'] => (interval === 'yearly' ? 'year' : 'month');
 const price = (plan: CloudPlanId, interval: CloudInterval): CloudPrice => usd(PLANS[plan].monthlyUsd * (interval === 'yearly' ? 10 : 1), per(interval));
@@ -352,6 +354,7 @@ export class CloudFakeBackend {
         members: { ...CLOUD_TEAM_MEMBERS },
       },
       trialDays: FAKE_TRIAL_DAYS,
+      trialPlans: [...FAKE_TRIAL_PLANS],
       trialPrice: FAKE_TRIAL_PRICE,
     };
   }

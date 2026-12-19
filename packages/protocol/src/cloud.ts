@@ -412,10 +412,15 @@ export const CloudCatalogSchema = z.object({
   plans: z.array(CloudCatalogPlanSchema), asOf: Ms,
   work: z.object({ plans: z.array(CloudWorkCatalogPlanSchema), members: z.object({ min: z.number().int(), max: z.number().int(), default: z.number().int() }) }).optional(),
   /**
-   * The free trial a first plan starts with, in days (every plan, a card on file, the first charge when it ends);
+   * The free trial a first plan starts with, in days (on `trialPlans`, a card on file, the first charge when it ends);
    * 0 or absent: none. What a signed-out visitor is offered; a signed-in person's own is `CloudAccount.trialDays`.
    */
   trialDays: z.number().int().nonnegative().optional().catch(undefined),
+  /**
+   * The plans a first plan's trial comes with (2026-12-19: Starter and Pro); any other is paid in full from the first
+   * day. Absent: every plan (a backend from before). Plan ids as strings, so one this app doesn't know is no error.
+   */
+  trialPlans: z.array(z.string()).optional().catch(undefined),
   /**
    * What those trial days cost, charged as the trial starts (2026-11-19: $1, so a card that can't pay never starts
    * one); the plan's own price is charged when they end. Absent: the trial is free (or from a backend from before).

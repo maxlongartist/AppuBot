@@ -304,7 +304,7 @@ The app is free on your own computer, and stays that way. AppuBot Cloud is the o
 | **Pro** | $49 a month | Up to 2 | 4 vCPU, 8 GB memory, 20 GB storage |
 | **Ultra** | $109 a month | Up to 5 | 4 vCPU, 32 GB memory, 80 GB storage |
 
-On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan has unlimited bots and no hour limits, your first plan starts with a 3-day trial for $1, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
+On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan has unlimited bots and no hour limits, Starter and Pro start with a 3-day trial for $1 (Ultra is paid in full from the first day), and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
 
 ## AppuBot vs Grok Bot, OpenAI dots and Meta Muse
 
@@ -332,7 +332,7 @@ Grok Bot (xAI), dots (OpenAI) and Muse (Meta) work on a computer in the cloud. A
 <details>
 <summary><b>Is AppuBot free?</b></summary>
 <br>
-Yes. The app is free on your own computer, with no account and no card, and it stays that way. If you want your bots to keep working while your computer is off, AppuBot Cloud is an optional add-on from $19 a month, with up to 5 people on one plan, and your first plan starts with a 3-day trial for $1. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
+Yes. The app is free on your own computer, with no account and no card, and it stays that way. If you want your bots to keep working while your computer is off, AppuBot Cloud is an optional add-on from $19 a month, with up to 5 people on one plan, and Starter and Pro start with a 3-day trial for $1. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
 </details>
 
 <details>

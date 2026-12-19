@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   cloudText, contactPill, customCard, freeCard, paywallIntervalLabel, paywallKindLabel,
   clampMembers, paywallCss, paywallIconPaths, paywallView, stepPeople, stepperText, trialDaysOf, trialPriceOf,
-  type CurrentPlan, type PaywallMode, type PaywallCell, type PaywallIcon, type PaywallKind, type PlanGroup,
+  type CurrentPlan, type PaywallMode, type PaywallCell, type PaywallIcon, type PaywallKind, type PlanGroup, type TrialPriceLine,
 } from '@appubot/chat-core';
 import { CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudInterval } from '@appubot/protocol';
 import geistUrl from '../../assets/fonts/geist-latin-wght-normal.woff2?url';
@@ -19,8 +19,10 @@ import { soldOutText } from './names';
  * at the left; "− 1 person +", whose steps across 1 and 2 switch Personal and Work, and Monthly | Yearly "2 months
  * free" at the right), then the cards in one row: Free first on Personal, Custom last on Work, Pro's or Scale's with
  * the stronger edge and the filled button; each with its price, its big AI figure, "Everything in …, and:" and its
- * rows in groups. Every price is the backend's catalog. A first plan's buttons read
- * "Start 3-day free trial", or "Start 3-day trial for $1" where the catalog prices it (chat-core `trialDaysOf`, `trialPriceOf`), with the trial's terms said once under the cards. Someone changing a plan sees theirs
+ * rows in groups. Every price is the backend's catalog. On a plan with the trial (`CloudCatalog.trialPlans`), a first
+ * plan's card leads with "$1 for 3 days, then $19/mo" and its button reads "Start for $1" (a free trial's: "Start
+ * 3-day free trial"; chat-core `trialDaysOf`, `trialPriceOf`, `trialPriceLine`); the others show their price and
+ * "Choose Ultra". Someone changing a plan sees theirs
  * marked "Current plan" and the others labelled Upgrade / Downgrade / Switch to yearly; what a pick does is the
  * caller's (`onPick`).
  */
@@ -122,7 +124,7 @@ export function PlanCards({ view, choice, layout = 'row', centered, mode, curren
               highlight={c.highlight}
               off={c.off}
               badge={c.badge?.text}
-              price={<Price price={c.price} per={c.per} struck={c.struck} sub={c.sub} />}
+              price={<Price price={c.price} per={c.per} struck={c.struck} sub={c.sub} trial={c.trial} />}
               stat={c.stat ? { big: c.stat } : undefined}
               after={c.after}
               cta={(
@@ -207,14 +209,22 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 
 /* ---------- one plan's card ---------- */
 
-function Price({ price, per, struck, sub }: { price: string; per?: string; struck?: string; sub: string }) {
+/** the price line; a trial plan's leads with what the trial costs: "$1 for 3 days, then $19/mo" (chat-core `trialPriceLine`) */
+function Price({ price, per, struck, sub, trial }: { price: string; per?: string; struck?: string; sub: string; trial?: TrialPriceLine | undefined }) {
   return (
     <>
-      <div className="pw-price">
-        {struck ? <span className="pw-struck" aria-hidden="true">{struck}</span> : null}
-        <span className="pw-amount">{price}</span>
-        {per ? <span className="pw-per">{per}</span> : null}
-      </div>
+      {trial ? (
+        <div className="pw-price">
+          <span className="pw-amount">{trial.cost}</span>
+          <span className="pw-per">{trial.before}<span className="pw-then">{trial.then}</span>{trial.after}</span>
+        </div>
+      ) : (
+        <div className="pw-price">
+          {struck ? <span className="pw-struck" aria-hidden="true">{struck}</span> : null}
+          <span className="pw-amount">{price}</span>
+          {per ? <span className="pw-per">{per}</span> : null}
+        </div>
+      )}
       <p className="pw-sub">{sub}</p>
     </>
   );

@@ -213,7 +213,7 @@
     "name": "Simple Icons",
     "by": "Simple Icons contributors",
     "url": "https://github.com/simple-icons/simple-icons",
-    "used": "Some agent logos. CC0 1.0: no attribution needed; the logos are their owners' trademarks."
+    "used": "Some agent and model provider logos (Neon among them). CC0 1.0: no attribution needed; the logos are their owners' trademarks."
   },
   {
     "kind": "asset",
@@ -248,7 +248,7 @@
     "name": "LobeHub Icons",
     "by": "LobeHub",
     "url": "https://github.com/lobehub/lobe-icons",
-    "used": "The Gemini, Kimi, DeepSeek, NVIDIA and OpenRouter marks (their SVG paths, in packages/chat-core/src/providers.ts).",
+    "used": "The Gemini, Kimi, DeepSeek, NVIDIA, OpenRouter, Anthropic, xAI, Baseten, Vercel, Fireworks, Amazon Bedrock, Meta, DeepInfra, Z.ai, Ollama, Morph, LM Studio, Cloudflare and Together AI marks (their SVG paths, in packages/chat-core/src/providers.ts).",
     "license": "MIT",
     "holders": [
       "2023 LobeHub"

@@ -322,7 +322,13 @@ export const CloudAuthFirebaseRequestSchema = z.object({ idToken: z.string().min
  * Firebase, swapped the ID token for a one-time grant and returned to `appubot://cloud/signed-in?code=…&state=…`
  * (or the phone's own return link); the app swaps the `code` with its verifier.
  */
-export const CloudAuthPkceRequestSchema = z.object({ code: z.string().min(16).max(200), codeVerifier: z.string().min(43).max(128), device: CloudDeviceSchema });
+/**
+ * An app's install id: a hash the app makes of its machine's or install's own id (the desktop from the machine id, the
+ * phone from an id it keeps), sent with a sign-in only. The backend hashes it again and counts the free hour and the
+ * trial once per device by it; it is never shown.
+ */
+export const CloudInstallIdSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/);
+export const CloudAuthPkceRequestSchema = z.object({ code: z.string().min(16).max(200), codeVerifier: z.string().min(43).max(128), device: CloudDeviceSchema, installId: CloudInstallIdSchema.optional() });
 /** the browser sign-in page's query: `/sign-in?challenge=…&redirect=…&state=…` */
 export const CloudSignInQuerySchema = z.object({
   challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/), state: z.string().min(8).max(200),

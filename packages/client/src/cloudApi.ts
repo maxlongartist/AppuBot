@@ -112,8 +112,9 @@ export class CloudApi {
     return r;
   }
   /** the apps: the browser page's grant code plus the PKCE verifier for a session */
-  async redeemGrant(code: string, codeVerifier: string, device: CloudDevice): Promise<CloudAuthTokenResponse> {
-    const r = await this.call('POST', '/auth/token', CloudAuthTokenResponseSchema, { code, codeVerifier, device }, { auth: false });
+  /** `installId`: the app's hashed per-install id (protocol `CloudInstallIdSchema`), sent with the sign-in only */
+  async redeemGrant(code: string, codeVerifier: string, device: CloudDevice, installId?: string): Promise<CloudAuthTokenResponse> {
+    const r = await this.call('POST', '/auth/token', CloudAuthTokenResponseSchema, { code, codeVerifier, device, ...(installId ? { installId } : {}) }, { auth: false });
     this.token = r.token;
     return r;
   }

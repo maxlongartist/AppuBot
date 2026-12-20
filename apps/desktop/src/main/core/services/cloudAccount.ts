@@ -40,6 +40,7 @@ import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, rel
 import { cloudNoticeTitle, computerOfSlot, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { writeFileAtomic } from '../store';
+import { installIdFor } from './installId';
 import { CloudFakeBackend } from './cloudFake';
 import { CloudCache } from './cloudCache';
 import { CloudPages, type KeptPage } from './cloudPages';
@@ -636,7 +637,8 @@ export class CloudAccountService {
     if (!s || Date.now() - s.at > SIGN_IN_TTL_MS) throw new RpcError('sign_in_expired', t('main.cloudAccount.tooLong'));
     if (!p.code || p.state !== s.state) throw new RpcError('sign_in_failed', t('main.cloudAccount.notOurs'));
     let r;
-    try { r = await this.api.redeemGrant(p.code, s.verifier, this.device()); } catch (e) { throw this.wrap(e); }
+    const installId = await installIdFor(this.ctx.paths.dataDir).catch(() => undefined);
+    try { r = await this.api.redeemGrant(p.code, s.verifier, this.device(), installId); } catch (e) { throw this.wrap(e); }
     this.signIn = null;
     this.api.setToken(r.token);
     const sealed = this.seal(r.token);

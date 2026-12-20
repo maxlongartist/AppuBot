@@ -40,7 +40,7 @@
  */
 import { join } from 'node:path';
 import { WebSocket, type RawData } from 'ws';
-import { CONNECT_PEER_HEADER, CONNECT_RELAY_URL, CONNECT_TICKET_RENEW_MS, RELAY_HEADER, RelayFrame, SECURE_PEER_HEADER, ackPayload, createIdentity, decodeRelayFrame, encodeRelayFrame, fromBase64Url, identityFromSecrets, parseAck, roomIdForPublicKey, signChallenge, toBase64Url, UPLOAD_MAX, writeRelayHeader, type ConnectStatus, type Identity } from '@appubot/protocol';
+import { CONNECT_PEER_HEADER, CONNECT_TICKET_RENEW_MS, RELAY_HEADER, RelayAddresses, RelayFrame, SECURE_PEER_HEADER, ackPayload, createIdentity, decodeRelayFrame, encodeRelayFrame, fromBase64Url, identityFromSecrets, parseAck, roomIdForPublicKey, signChallenge, toBase64Url, UPLOAD_MAX, writeRelayHeader, type ConnectStatus, type Identity } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
 import { systemDirOf } from '../context';
 import { publicDoor, relayReached, serverClaim } from '../mode';
@@ -56,8 +56,10 @@ interface ConnectFile { identity?: { ed: string; x: string; createdAt: number } 
 
 /** Test hooks (`CoreDeps.connect`). */
 export interface ConnectDeps {
-  /** the relay (default wss://connect.appubot.com, or APPUBOT_CONNECT_URL) */
+  /** the relay, the only address dialled (default protocol `CONNECT_RELAY_URLS`, or APPUBOT_CONNECT_URL) */
   relayUrl?: string;
+  /** the relay's addresses in the order they are tried, when no `relayUrl` (default protocol `CONNECT_RELAY_URLS`) */
+  relayUrls?: readonly string[];
   /** heartbeat timings (default PING_MS, PING_TIMEOUT_MS, PROBE_MS) */
   pingMs?: number;
   pingTimeoutMs?: number;
@@ -163,6 +165,7 @@ export class ConnectService {
   private id: Identity | null = null;
   private running = false;
   private sock: WebSocket | null = null;
+  private relayAddresses: RelayAddresses | undefined;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private probe: ReturnType<typeof setTimeout> | null = null;
@@ -207,8 +210,9 @@ export class ConnectService {
     });
   }
 
-  private get relayUrl(): string {
-    return (this.ctx.deps.connect?.relayUrl ?? process.env.APPUBOT_CONNECT_URL ?? CONNECT_RELAY_URL).replace(/\/$/, '');
+  /** the relay's addresses (protocol `CONNECT_RELAY_URLS`), or the one override */
+  private get relays(): RelayAddresses {
+    return (this.relayAddresses ??= new RelayAddresses(this.ctx.deps.connect?.relayUrl ?? process.env.APPUBOT_CONNECT_URL, this.ctx.deps.connect?.relayUrls));
   }
 
   /**
@@ -419,9 +423,10 @@ export class ConnectService {
     const id = this.identity();
     // fetched now, so it is there by the challenge
     void this.relayPass().catch(() => null);
+    const url = this.relays.url;
     let ws: WebSocket;
     try {
-      ws = new WebSocket(`${this.relayUrl}/host`, {
+      ws = new WebSocket(`${url}/host`, {
         headers: { 'x-connect-pubkey': Buffer.from(id.edPublic).toString('base64'), 'user-agent': `AppuBot/${this.ctx.deps.version}` },
         handshakeTimeout: 15_000,
       });
@@ -432,8 +437,12 @@ export class ConnectService {
     }
     this.sock = ws;
     let refused = false;
+    // nothing from the relay at this address (no DNS answer, no TLS, no upgrade): the next dial tries its other one
+    let reached = false;
+    ws.on('upgrade', () => { reached = true; });
     // refused before the upgrade (a 429: too many computers from this address): back off, never straight back
     ws.on('unexpected-response', (_req, res) => {
+      reached = true;
       res.resume();
       if (this.sock === ws) {
         refused = true;
@@ -456,7 +465,10 @@ export class ConnectService {
       }
     });
     ws.on('error', (e) => { if (!refused) this.lastError = errMsg(e); });
-    ws.on('close', (code: number, reason: Buffer) => this.onDrop(ws, code, reason.toString()));
+    ws.on('close', (code: number, reason: Buffer) => {
+      if (!reached && this.sock === ws) this.relays.failed(url);
+      this.onDrop(ws, code, reason.toString());
+    });
   }
 
   /** No dial for `ms` (at least `min`, at most MAX_HOLD_MS), and the status says why. */

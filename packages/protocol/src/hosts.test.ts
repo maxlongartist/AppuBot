@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_URL, CLOUD_API_URL, CONNECT_RELAY_URL, LEGACY_ACCOUNT_URL, LEGACY_SITE_HOSTS, SITE_HOSTS, SITE_URL, siteUrl } from './index';
+import { ACCOUNT_URL, APPU_BOT_CONNECT_RELAY_URL, CLOUD_API_URL, CONNECT_RELAY_PREFERS_APPU_BOT, CONNECT_RELAY_URL, CONNECT_RELAY_URLS, LEGACY_ACCOUNT_URL, LEGACY_SITE_HOSTS, SITE_HOSTS, SITE_URL, siteUrl } from './index';
 
 describe('AppuBot hosts', () => {
   it('lives at appu.bot, the backend under /app', () => {
@@ -9,8 +9,11 @@ describe('AppuBot hosts', () => {
     expect(LEGACY_ACCOUNT_URL).toBe('https://account.appubot.com');
   });
 
-  it('keeps the relay where it is', () => {
+  it('keeps the relay where it is until the switch is on', () => {
+    expect(CONNECT_RELAY_PREFERS_APPU_BOT).toBe(false);
+    expect(CONNECT_RELAY_URLS).toEqual(['wss://connect.appubot.com']);
     expect(CONNECT_RELAY_URL).toBe('wss://connect.appubot.com');
+    expect(APPU_BOT_CONNECT_RELAY_URL).toBe('wss://connect.appu.bot');
   });
 
   it('accepts the new site hosts first and the old ones after', () => {

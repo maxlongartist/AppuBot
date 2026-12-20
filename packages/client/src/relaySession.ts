@@ -3,8 +3,11 @@
  * `RelaySocket` it gives GatewayClient, and their limits and helpers. connect.ts tells the whole story, keeps one
  * session per room and turns a session into a fetch.
  */
-import { CONNECT_SIGN_IN_TEXT, CHANNEL_ACK_EVERY, CHANNEL_CHUNK, CHANNEL_MESSAGE_MAX, CHANNEL_VERSION, CHANNEL_WINDOW, CONNECT_RELAY_URL, Msg, SECURE_PATH, SecureChannel, ackPayload, bytesText, channelCipher, jsonBytes, parseAck, parseJsonBytes, phoneHandshake, textBytes, type ChannelMessage, type HttpRequestHead, type HttpResponseHead, type MsgKind, type PhoneHandshake, type WsCloseInfo } from '@appubot/protocol';
+import { CONNECT_SIGN_IN_TEXT, CHANNEL_ACK_EVERY, CHANNEL_CHUNK, CHANNEL_MESSAGE_MAX, CHANNEL_VERSION, CHANNEL_WINDOW, Msg, RelayAddresses, SECURE_PATH, SecureChannel, ackPayload, bytesText, channelCipher, jsonBytes, parseAck, parseJsonBytes, phoneHandshake, textBytes, type ChannelMessage, type HttpRequestHead, type HttpResponseHead, type MsgKind, type PhoneHandshake, type WsCloseInfo } from '@appubot/protocol';
 import { GatewayError } from './errors';
+
+/** The relay's addresses (protocol `CONNECT_RELAY_URLS`), shared by every session that wasn't given its own `relayUrl`. */
+export const relayAddresses = new RelayAddresses();
 
 /** An event handler slot; `any` so a platform WebSocket (whose events are its own types) fits. */
 type Handler = ((ev: any) => void) | null;
@@ -75,7 +78,7 @@ export interface RelaySessionOptions {
   cloud?: boolean;
   /** the Mac's 32-byte X25519 public key, pinned at pairing */
   macKey: Uint8Array;
-  /** default CONNECT_RELAY_URL */
+  /** the only relay address to dial; default `relayAddresses`' current one, moving on after a dial that never reached it */
   relayUrl?: string;
   /** default the global WebSocket */
   WebSocketImpl?: RelayTransportCtor;
@@ -239,6 +242,9 @@ export class RelaySession {
   private readonly words: Words;
   private ws: RelayTransport | null = null;
   private relayJoined = false;
+  /** a socket was made, and whether it opened (DNS, TLS and the upgrade went through: a failure from then on isn't the address's) */
+  private dialled = false;
+  private reached = false;
   private handshake: PhoneHandshake<boolean> | null = null;
   private channel: SecureChannel<boolean> | null = null;
   /** the Mac's reply is being checked (an asynchronous cipher): what comes meanwhile waits for it, in order */
@@ -261,13 +267,15 @@ export class RelaySession {
   private rejectReady!: (e: Error) => void;
   private closeHandlers = new Set<(s: RelaySession) => void>();
   everReady = false;
+  /** it closed without ever reaching the relay at its address, and the next session dials another */
+  addressFailed = false;
   private readonly opts: RelaySessionOptions;
 
   constructor(opts: RelaySessionOptions) {
     this.opts = opts;
     this.connectId = opts.direct ? '' : opts.connectId ?? '';
     this.macKey = opts.macKey;
-    this.relayUrl = (opts.relayUrl ?? CONNECT_RELAY_URL).replace(/\/+$/, '');
+    this.relayUrl = opts.relayUrl ? opts.relayUrl.replace(/\/+$/, '') : relayAddresses.url;
     this.directUrl = opts.direct ?? null;
     this.words = !this.directUrl ? RELAY_WORDS : opts.cloud ? CLOUD_WORDS : opts.overTailscale ? TAILSCALE_WORDS : DIRECT_WORDS;
     this.ready = new Promise<void>((resolve, reject) => { this.resolveReady = resolve; this.rejectReady = reject; });
@@ -411,11 +419,16 @@ export class RelaySession {
       return;
     }
     this.ws = ws;
+    this.dialled = true;
     ws.binaryType = 'arraybuffer';
     this.arm(this.readyTimeoutMs, this.words.noAnswer);
-    // straight to the Mac there is no relay to put us through: the hello goes as soon as the socket is open
-    if (this.directUrl) ws.onopen = () => { if (this.ws === ws && !this.relayJoined) this.joined(); };
-    ws.onmessage = (ev: { data: unknown }) => this.onData(ev.data);
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      this.reached = true;
+      // straight to the Mac there is no relay to put us through: the hello goes as soon as the socket is open
+      if (this.directUrl && !this.relayJoined) this.joined();
+    };
+    ws.onmessage = (ev: { data: unknown }) => { this.reached = true; this.onData(ev.data); };
     ws.onerror = () => { /* onclose follows */ };
     ws.onclose = (ev: { code?: number; reason?: string }) => {
       if (this.ws !== ws) return;
@@ -720,6 +733,11 @@ export class RelaySession {
 
   private fail(err: GatewayError, quiet = false) {
     if (this.state === 'closed') return;
+    // the relay never answered at this address (no DNS answer, no TLS, timed out): the next session dials its other one
+    if (this.dialled && !this.reached && !this.directUrl && !this.opts.relayUrl && relayAddresses.urls.length > 1) {
+      relayAddresses.failed(this.relayUrl);
+      this.addressFailed = true;
+    }
     this.state = 'closed';
     if (!quiet) this.error = err;
     this.opts.log?.(this.directUrl ? 'direct session closed' : 'relay session closed', this.label, err.code, err.message);

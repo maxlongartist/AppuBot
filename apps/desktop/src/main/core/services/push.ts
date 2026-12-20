@@ -15,7 +15,7 @@
  * request sent once more. A relay that refuses the computer (blocked, pushes off) is left alone for the time it says.
  */
 import {
-  CONNECT_RELAY_URL, CONNECT_TICKET_HEADER, PUSH_LIMITS, pushUrl, signPush,
+  CONNECT_TICKET_HEADER, PUSH_LIMITS, RelayAddresses, pushUrl, signPush,
   type PushKind, type PushMessage, type PushRefusal, type PushResponse, type PushResult,
 } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
@@ -100,6 +100,7 @@ export class PushService {
   /** `nid:deviceId` already queued or sent */
   private seen = new Set<string>();
   private nonce: string | null = null;
+  private relayAddresses: RelayAddresses | undefined;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sending = false;
   /** the pass over the queue that is running, until its request is answered and dealt with */
@@ -264,7 +265,17 @@ export class PushService {
 
   /** One signed request, with a nonce fetched first when there's none. */
   private async post(body: string): Promise<{ status: number; json: unknown; retryAfter?: number }> {
-    const url = pushUrl(this.relayUrl());
+    const relay = this.relays.url;
+    try {
+      return await this.postTo(pushUrl(relay), body);
+    } catch (e) {
+      // the relay never answered at this address: the next try goes to its other one
+      this.relays.failed(relay);
+      throw e;
+    }
+  }
+
+  private async postTo(url: string, body: string): Promise<{ status: number; json: unknown; retryAfter?: number }> {
     // the relay pass: the hosted relay sends pushes only for an AppuBot account's computers
     const ticket = await this.ctx.s.connect.relayPass().catch(() => null);
     if (!this.nonce) {
@@ -291,8 +302,9 @@ export class PushService {
     return { status: res.status, json, ...(Number.isFinite(ra) && ra > 0 ? { retryAfter: ra } : {}) };
   }
 
-  private relayUrl(): string {
-    return this.ctx.deps.connect?.relayUrl ?? process.env.APPUBOT_CONNECT_URL ?? CONNECT_RELAY_URL;
+  /** the relay's addresses (protocol `CONNECT_RELAY_URLS`), or the one override */
+  private get relays(): RelayAddresses {
+    return (this.relayAddresses ??= new RelayAddresses(this.ctx.deps.connect?.relayUrl ?? process.env.APPUBOT_CONNECT_URL, this.ctx.deps.connect?.relayUrls));
   }
 }
 

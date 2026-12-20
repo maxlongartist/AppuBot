@@ -467,6 +467,24 @@ describe('AppuBot Connect', () => {
     await until(() => core.services.connect.info().state === 'up');
   });
 
+  it('an address of the relay that never answers is left for its next one, which it then keeps', async () => {
+    const relay = await newRelay();
+    const dead = new WebSocketServer({ port: 0 });
+    await new Promise((r) => dead.once('listening', r));
+    const deadUrl = `ws://127.0.0.1:${(dead.address() as AddressInfo).port}`;
+    await new Promise((r) => dead.close(r));
+    const core = makeCore(newRoot(), relay, { connect: { relayUrls: [deadUrl, relay.url], spreadMs: 0 } });
+    await core.start();
+    await core.services.devices.startPairing(120);
+    await until(() => core.services.connect.info().state === 'up');
+    expect(relay.hosts.size).toBe(1);
+    // dropped by the relay: it comes back at the address that worked
+    for (const ws of relay.hosts.values()) ws.terminate();
+    await until(() => core.services.connect.info().state !== 'up');
+    await until(() => core.services.connect.info().state === 'up');
+    expect(relay.hosts.size).toBe(1);
+  });
+
   it('a relay refusing this computer before the upgrade (429) is waited out, never dialled again at once', async () => {
     const relay = await newRelay();
     relay.refuseHosts = { status: 429, retryAfter: '60' };

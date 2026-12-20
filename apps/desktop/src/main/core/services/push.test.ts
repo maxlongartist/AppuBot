@@ -267,6 +267,27 @@ describe('the queue', () => {
     expect(relay.sent.map((m) => m.body)).toEqual(['Approval needed: send it?', 'other chat']);
   });
 
+  it('a relay address that never answers is left for the next one, which then keeps the pushes', async () => {
+    vi.useFakeTimers();
+    const tried: string[] = [];
+    const fetchFn = ((i: string | URL | Request, n?: RequestInit) => {
+      const url = String(i instanceof Request ? i.url : i);
+      tried.push(new URL(url).host);
+      return url.startsWith(RELAY) ? relay.fetch(i, n) : Promise.reject(new TypeError('fetch failed'));
+    }) as typeof fetch;
+    const core = (current = makeCore({ fetch: fetchFn, connect: { relayUrls: ['wss://relay-new.test', RELAY.replace('http', 'ws')] } }));
+    phone(core, 'p1');
+    core.services.push.notice(notice());
+    await settle();
+    await settle(RETRY_MS[0]!);
+    expect(relay.sent.map((m) => m.token)).toEqual(['fcm-p1']);
+    core.services.push.notice(notice({ nid: 'ntf_2', threadId: 'thr_2' }));
+    await settle();
+    expect(relay.sent).toHaveLength(2);
+    expect(tried[0]).toBe('relay-new.test');
+    expect(tried.slice(1).every((h) => h === 'relay.test')).toBe(true);
+  });
+
   it('drops what is still waiting for a phone switched off or revoked meanwhile', async () => {
     vi.useFakeTimers();
     const core = (current = makeCore(viaRelay()));

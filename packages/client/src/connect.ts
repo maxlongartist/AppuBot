@@ -18,9 +18,9 @@
  * or opened, in call or arrival order, and `InOrder` hands the answers on in that same order: sealed messages go out,
  * and opened ones are handled, strictly one after another, never a later one first.
  */
-import { CONNECT_RELAY_URL, SECURE_PATH, bytesText, hostRoute, hostUrl, textBytes, type FileAttachment } from '@appubot/protocol';
+import { SECURE_PATH, bytesText, hostRoute, hostUrl, textBytes, type FileAttachment } from '@appubot/protocol';
 import { GatewayError } from './errors';
-import { type BodySource, NULL_BODY, type RelayResponse, RelaySession, type RelaySessionOptions, concat, toBytes } from './relaySession';
+import { type BodySource, NULL_BODY, type RelayResponse, RelaySession, type RelaySessionOptions, concat, relayAddresses, toBytes } from './relaySession';
 export { type WebSocketLike, type RelayTransport, type RelayTransportCtor, NO_HOST_MESSAGE, RELAY_BUSY_MESSAGE, setRelayAllowed, type RelaySessionOptions, type RelayRequest, type RelayResponse, type BodySource, CLOUD_READY_TIMEOUT_MS, RelaySession, RelaySocket } from './relaySession';
 
 /* ---------- one session per room ---------- */
@@ -44,7 +44,8 @@ export function relaySession(opts: Omit<RelaySessionOptions, 'direct'> & { conne
   const key = opts.connectId;
   const live = sessions.get(key);
   if (live && live.state !== 'closed') {
-    if (sameBytes(live.macKey, opts.macKey) && live.relayUrl === (opts.relayUrl ?? CONNECT_RELAY_URL).replace(/\/+$/, '')) return live;
+    const sameRelay = opts.relayUrl ? live.relayUrl === opts.relayUrl.replace(/\/+$/, '') : relayAddresses.has(live.relayUrl);
+    if (sameBytes(live.macKey, opts.macKey) && sameRelay) return live;
     live.close();
   }
   const cool = cooldowns.get(key);
@@ -53,7 +54,8 @@ export function relaySession(opts: Omit<RelaySessionOptions, 'direct'> & { conne
   sessions.set(key, s);
   const settle = (closed: RelaySession) => {
     if (sessions.get(key) === closed) sessions.delete(key);
-    if (closed.everReady || !closed.error) { cooldowns.delete(key); return; }
+    // a dial that never reached the relay at one address goes straight to its other one
+    if (closed.everReady || !closed.error || closed.addressFailed) { cooldowns.delete(key); return; }
     const fails = (cooldowns.get(key)?.fails ?? 0) + 1;
     // ±20%: phones that lost the relay together (it restarted) don't come back in step
     const wait = Math.min(COOLDOWN_MAX_MS, COOLDOWN_BASE_MS * 2 ** (fails - 1)) * (0.8 + Math.random() * 0.4);

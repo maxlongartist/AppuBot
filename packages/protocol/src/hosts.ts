@@ -2,8 +2,9 @@
  * AppuBot's own addresses: the site (appu.bot) and the account backend (API, sign-in, the web account page), which is
  * served under https://appu.bot/app. They moved from appubot.com; the old hosts keep answering (the site redirects page
  * for page, account.appubot.com serves in full), so anything that checks a host accepts the old one as well as the new.
- * Not here: email stays on appubot.com, the AppuBot Connect relay stays at connect.appubot.com (`CONNECT_RELAY_URL`),
- * and the desktop app's updates stay on GitHub Releases.
+ * Not here: email stays on appubot.com, the AppuBot Connect relay has its own addresses (connect.ts
+ * `CONNECT_RELAY_URLS`: connect.appubot.com, and connect.appu.bot behind the move's switch), and the desktop app's
+ * updates stay on GitHub Releases.
  */
 
 /** the website */

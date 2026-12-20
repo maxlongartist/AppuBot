@@ -1,10 +1,10 @@
 /**
  * AppuBot Connect — the shared contract for the relay that lets a paired phone reach its computer from anywhere.
  *
- * Both the Mac and the phone dial out to one relay (connect.appubot.com); the relay pairs them by a *room* and copies
- * bytes it cannot read. This module is the part both ends (and the relay) must agree on: the relay address, how a room
- * id is derived from the Mac's key, and the end-to-end encryption that keeps the relay (which terminates TLS) from
- * reading the gateway traffic — including the device token.
+ * Both the Mac and the phone dial out to one relay (connect.appubot.com, and connect.appu.bot once the move's switch is
+ * on); the relay pairs them by a *room* and copies bytes it cannot read. This module is the part both ends (and the
+ * relay) must agree on: the relay address, how a room id is derived from the Mac's key, and the end-to-end encryption
+ * that keeps the relay (which terminates TLS) from reading the gateway traffic — including the device token.
  *
  * The key exchange and signatures are `@noble/*` (pure JS, and small) so the exact same code runs in Electron's Node main
  * and in the phone's React Native runtime, neither of which has WebCrypto X25519/Ed25519 everywhere. The bulk cipher,
@@ -27,8 +27,47 @@ import { sha256 } from '@noble/hashes/sha2';
 import { expand, extract } from '@noble/hashes/hkdf';
 import { CHANNEL_NONCE, CHANNEL_TAG, localChannelCipher, type ChannelCipher, type CipherResult, type SyncChannelCipher } from './channelCipher';
 
-/** The one relay everyone dials. Override in dev with a wss:// URL. */
-export const CONNECT_RELAY_URL = 'wss://connect.appubot.com';
+/** The relay's first address, served for good: every app before the move to appu.bot dials it. */
+export const LEGACY_CONNECT_RELAY_URL = 'wss://connect.appubot.com';
+/** The same relay on appu.bot: one process answers both names, so a computer and a phone meet whichever each dials. */
+export const APPU_BOT_CONNECT_RELAY_URL = 'wss://connect.appu.bot';
+/**
+ * The move's switch: off, apps dial connect.appubot.com alone; on, they dial connect.appu.bot first and fall back to
+ * connect.appubot.com. Turned on only once connect.appu.bot has its DNS record and the relay serves its certificate.
+ */
+export const CONNECT_RELAY_PREFERS_APPU_BOT = false;
+/** The relay's addresses, the one to dial first first. */
+export const CONNECT_RELAY_URLS: readonly string[] = CONNECT_RELAY_PREFERS_APPU_BOT ? [APPU_BOT_CONNECT_RELAY_URL, LEGACY_CONNECT_RELAY_URL] : [LEGACY_CONNECT_RELAY_URL];
+/** The relay everyone dials first. Override in dev with a wss:// URL. */
+export const CONNECT_RELAY_URL = CONNECT_RELAY_URLS[0]!;
+
+/**
+ * Which of the relay's addresses a client dials: the one that last reached the relay, moving to the next after a dial
+ * that never did (no DNS answer, no TLS, nothing said back). An override (a dev or test relay) is the only address.
+ */
+export class RelayAddresses {
+  readonly urls: readonly string[];
+  private at = 0;
+
+  constructor(override?: string, urls: readonly string[] = CONNECT_RELAY_URLS) {
+    this.urls = (override ? [override] : urls).map((u) => u.replace(/\/+$/, ''));
+  }
+
+  /** where to dial now */
+  get url(): string {
+    return this.urls[this.at]!;
+  }
+
+  /** one of these addresses */
+  has(url: string): boolean {
+    return this.urls.includes(url.replace(/\/+$/, ''));
+  }
+
+  /** a dial to `url` never reached the relay: the next dial tries the next address */
+  failed(url: string): void {
+    if (this.urls.length > 1 && this.urls[this.at] === url.replace(/\/+$/, '')) this.at = (this.at + 1) % this.urls.length;
+  }
+}
 
 /** Base32 (RFC 4648 lowercase, no padding) — matches the relay's own `base32`, so a room id reads the same everywhere. */
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';

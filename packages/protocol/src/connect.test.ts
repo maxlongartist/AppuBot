@@ -513,3 +513,36 @@ describe('relay framing', () => {
     expect(decodeRelayFrame(new Uint8Array([1, 0]))).toBeNull();
   });
 });
+
+import { APPU_BOT_CONNECT_RELAY_URL, LEGACY_CONNECT_RELAY_URL, RelayAddresses } from './connect';
+describe('relay addresses', () => {
+  const both = [APPU_BOT_CONNECT_RELAY_URL, LEGACY_CONNECT_RELAY_URL];
+
+  it('dials the old name alone while the switch is off', () => {
+    const a = new RelayAddresses();
+    expect(a.urls).toEqual([LEGACY_CONNECT_RELAY_URL]);
+    a.failed(a.url);
+    expect(a.url).toBe(LEGACY_CONNECT_RELAY_URL);
+  });
+
+  it('prefers appu.bot, falls back to the old name, and stays on the one that works', () => {
+    const a = new RelayAddresses(undefined, both);
+    expect(a.url).toBe('wss://connect.appu.bot');
+    a.failed('wss://connect.appu.bot');
+    expect(a.url).toBe('wss://connect.appubot.com');
+    // an older dial to the other address failing late doesn't move it back
+    a.failed('wss://connect.appu.bot/');
+    expect(a.url).toBe('wss://connect.appubot.com');
+    a.failed('wss://connect.appubot.com');
+    expect(a.url).toBe('wss://connect.appu.bot');
+    expect(a.has('wss://connect.appubot.com/')).toBe(true);
+    expect(a.has('wss://relay.test')).toBe(false);
+  });
+
+  it('an override is the only address', () => {
+    const a = new RelayAddresses('ws://127.0.0.1:9/', both);
+    expect(a.urls).toEqual(['ws://127.0.0.1:9']);
+    a.failed(a.url);
+    expect(a.url).toBe('ws://127.0.0.1:9');
+  });
+});

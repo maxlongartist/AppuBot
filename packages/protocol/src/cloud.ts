@@ -432,6 +432,11 @@ export const CloudCatalogSchema = z.object({
    * one); the plan's own price is charged when they end. Absent: the trial is free (or from a backend from before).
    */
   trialPrice: CloudPriceSchema.optional().catch(undefined),
+  /**
+   * The apps show their sign-in before anything else while nobody is signed in (first launch, after signing out).
+   * Absent or false: as before (a backend from before, or the switch off).
+   */
+  requireSignIn: z.boolean().optional().catch(undefined),
 });
 export type CloudCatalog = z.infer<typeof CloudCatalogSchema>;
 /**

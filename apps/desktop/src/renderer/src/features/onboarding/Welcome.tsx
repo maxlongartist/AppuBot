@@ -39,7 +39,8 @@ export function Welcome({ offer, onNext, onSignIn, signingIn }: {
   /** "Free on this Mac · Cloud computer from $19/mo" */
   offer: string;
   onNext: () => void;
-  onSignIn: () => void;
+  /** absent: already signed in (the sign-in screen came first), so no "I have an account" */
+  onSignIn?: () => void;
   signingIn?: boolean;
 }) {
   const t = useT();
@@ -63,12 +64,12 @@ export function Welcome({ offer, onNext, onSignIn, signingIn }: {
         </motion.div>
         <motion.div {...rise(0.25, 8)} className="mt-7 flex flex-col items-center gap-2 [@media(max-height:760px)]:mt-5">
           <Cta title={t('onboarding.continue')} onClick={onNext} />
-          <button
+          {onSignIn ? <button
             type="button" onClick={onSignIn} disabled={signingIn}
             className="no-drag ab-pill squircle flex h-9 items-center rounded-[10px] px-3 text-[15px] text-fg-2 hover:bg-surface-2 disabled:opacity-60"
           >
             <Trans k="onboarding.welcome.haveAccount" params={{ action: <span className="font-semibold text-fg">{signingIn ? t('onboarding.signingIn') : t('onboarding.signIn')}</span> }} />
-          </button>
+          </button> : null}
           <div className="flex gap-3">
             <LinkText title={t('onboarding.terms')} url={TERMS_URL} />
             <LinkText title={t('onboarding.privacy')} url={PRIVACY_URL} />

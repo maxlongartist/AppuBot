@@ -4,7 +4,8 @@
  *   scheduled (a downgrade waits for the period's end) | export-only | failed | suspended
  * `&on=cloud` starts with the cloud computer on screen (its bots, through a second mock gateway, which sends threads
  * without their slash commands as a real computer sends a paired device); `&teamcloud=<state>` puts the team's shared
- * computer in that state (`suspended`, `on-hold`…; asleep by default); `&catalog=0` answers without a catalog.
+ * computer in that state (`suspended`, `on-hold`…; asleep by default); `&catalog=0` answers without a catalog;
+ * `&signin=required`: the catalog asks for a sign-in before anything else (features/cloud/signInGate.ts).
  * Sign in, Subscribe, Change plan, Start now and Delete move the state along.
  * Teams (Work plans, no longer sold; teams that have one keep it): `team-admin` (no plan of your own, admin of Acme on Team: 3 people + 1 invite of 5 seats),
  * `team-member` (the same team as a member: read-only), `team-invite` (an invite to Acme waiting), `personal-team`
@@ -223,7 +224,7 @@ function computerFor(s: MockCloudState): CloudComputer | undefined {
 
 function catalog(): CloudCatalog | undefined {
   if (q().get('catalog') === '0') return undefined;
-  return { ...CATALOG, asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
+  return { ...CATALOG, asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('signin') === 'required' ? { requireSignIn: true } : {}), ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
 }
 /** the trial a first plan starts with in the mock, as the backend has it: 3 days for $1; `&trial=0` none, `&trial=on` the plan shown is on it; `&trialprice=0` its days are free */
 const mockTrialDays = (): number => (q().get('trial') === '0' ? 0 : 3);

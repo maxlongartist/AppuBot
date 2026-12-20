@@ -141,7 +141,7 @@ export function Onboarding() {
           key={step} custom={dir} variants={SLIDE} initial="enter" animate="center" exit="exit"
           className="flex min-h-0 flex-1 flex-col"
         >
-          {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={signIn} /> : null}
+          {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={view?.signedIn ? undefined : signIn} /> : null}
           {step === 'tour' ? <TourStep onNext={next} onSkip={skip} onBack={back} /> : null}
           {step === 'demo' ? <DemoStep onNext={next} onBack={back} /> : null}
           {step === 'heard' ? <HeardStep onNext={next} onSkip={skip} onBack={back} /> : null}

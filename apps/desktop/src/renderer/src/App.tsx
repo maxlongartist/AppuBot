@@ -29,9 +29,12 @@ import { openWorkflow } from './features/workflows/madeToast';
 import { openMarketApps, openMarketItem } from './features/marketplace/marketplaceStore';
 import { followHeld, followWhenReady } from './lib/heldLink';
 import { watchAnalytics } from './lib/analyticsWatch';
+import { signInGated, useSignInGate } from './features/cloud/signInGate';
 
 // first-run setup only: its code loads when it is shown (the splash stays up meanwhile)
 const Onboarding = lazy(() => import('./features/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
+// the sign-in before anything else, only while the backend asks for it (features/cloud/signInGate.ts)
+const SignInGate = lazy(() => import('./features/cloud/SignInGate').then((m) => ({ default: m.SignInGate })));
 
 export default function App() {
   const { error } = useGatewayBoot();
@@ -47,7 +50,8 @@ export default function App() {
     if (to === 'chat') { void openOnComputer(computer ?? 'local', { threadId: id, groupId }); return; }
     // mid-setup there are no Settings to open: the browser coming back from a sign-in or a checkout is followed by
     // setup's own screen (and Settings left open behind it would be the first thing seen after)
-    const ready = () => getState().settings?.onboarded || useCloudLink.getState().computer === 'cloud';
+    // (nor while the sign-in screen is up: what was asked for opens once it is done)
+    const ready = () => !signInGated() && (getState().settings?.onboarded || useCloudLink.getState().computer === 'cloud');
     if (to === 'settings') { if (ready()) openSettingsHere((id as SettingsSection | 'cloud' | undefined) ?? 'general'); }
     // a workflow, an app or a Marketplace item asked for mid-setup opens once setup is done
     else if (to === 'workflow') { if (id) followWhenReady(ready, () => openWorkflow(id, step)); }
@@ -70,6 +74,8 @@ export default function App() {
   const cloudKey = useCloudLink((s) => (s.computer === 'cloud' ? `cloud:${s.team ?? ''}` : ''));
   // a launch on its way to a cloud computer shows the splash until it is there, never this computer's bots first
   const placing = useCloudLink((s) => s.placing);
+  // while the backend asks everyone to sign in first and nobody is: the sign-in screen, before setup or the app
+  const gate = useSignInGate(hydrated, onboarded);
   const told = useRef(new Set<string>());
   useEffect(() => {
     if (!cloudReady || onboarded || told.current.has(cloudKey)) return;
@@ -97,14 +103,16 @@ export default function App() {
     return () => { window.removeEventListener('keydown', note, true); window.removeEventListener('pointerdown', note, true); };
   }, []);
   // setup done (or a cloud computer on screen): a link held meanwhile is followed now
-  useEffect(() => { if (hydrated && (onboarded || onCloud)) followHeld(); }, [hydrated, onboarded, onCloud]);
+  useEffect(() => { if (hydrated && gate === 'open' && (onboarded || onCloud)) followHeld(); }, [hydrated, gate, onboarded, onCloud]);
   // the computer used last comes back on screen at launch (the cloud computer, for someone who works there)
   useEffect(() => { if (hydrated && !isVoiceBarView()) void reopenLastComputer(); }, [hydrated]);
 
   return (
     <MotionConfig reducedMotion="user">
-      {!hydrated || placing ? <Splash error={error} /> : onboarded || onCloud ? <MainLayout /> : <Suspense fallback={<Splash error={error} />}><Onboarding /></Suspense>}
-      {hydrated ? <ModalHost /> : null}
+      {!hydrated || placing || gate === 'wait' ? <Splash error={error} />
+        : gate === 'sign-in' ? <Suspense fallback={<Splash error={error} />}><SignInGate /></Suspense>
+          : onboarded || onCloud ? <MainLayout /> : <Suspense fallback={<Splash error={error} />}><Onboarding /></Suspense>}
+      {hydrated && gate === 'open' ? <ModalHost /> : null}
       {/* a stopped version: over everything but the connection screen */}
       {hydrated ? <UpdateRequired /> : null}
       <Toaster />

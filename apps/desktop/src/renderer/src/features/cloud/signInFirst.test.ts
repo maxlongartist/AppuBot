@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudAccountView, CloudCatalog } from '@appubot/protocol';
-import { gateState } from './signInGate';
+import { gateState } from './signInFirst';
 
 const catalog = (requireSignIn?: boolean): CloudCatalog => ({ plans: [], asOf: 0, ...(requireSignIn === undefined ? {} : { requireSignIn }) });
 const out = (c?: CloudCatalog): CloudAccountView => ({ signedIn: false, paired: false, ...(c ? { catalog: c } : {}) });

@@ -5,7 +5,7 @@
  * `&on=cloud` starts with the cloud computer on screen (its bots, through a second mock gateway, which sends threads
  * without their slash commands as a real computer sends a paired device); `&teamcloud=<state>` puts the team's shared
  * computer in that state (`suspended`, `on-hold`…; asleep by default); `&catalog=0` answers without a catalog;
- * `&signin=required`: the catalog asks for a sign-in before anything else (features/cloud/signInGate.ts).
+ * `&signin=required`: the catalog asks for a sign-in before anything else (features/cloud/signInFirst.ts).
  * Sign in, Subscribe, Change plan, Start now and Delete move the state along.
  * Teams (Work plans, no longer sold; teams that have one keep it): `team-admin` (no plan of your own, admin of Acme on Team: 3 people + 1 invite of 5 seats),
  * `team-member` (the same team as a member: read-only), `team-invite` (an invite to Acme waiting), `personal-team`

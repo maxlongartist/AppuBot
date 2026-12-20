@@ -137,7 +137,7 @@ jobs:
         run: native/caramel/build.sh
       # the build's last step fetches Electron's release from GitHub for the Chromium notices, which answers 504 now and then
       # our releases only send usage analytics: Databuddy's Client ID is built in here, never kept in the source;
-      # VITE_APPUBOT_OFFICIAL marks the official app (a build from source can be let off the sign-in screen: signInGate.ts)
+      # VITE_APPUBOT_OFFICIAL marks the official app (a build from source can be let off the sign-in screen: signInFirst.ts)
       - env:
           MAIN_VITE_DATABUDDY_CLIENT_ID: ${{ vars.DATABUDDY_CLIENT_ID }}
           VITE_APPUBOT_OFFICIAL: '1'

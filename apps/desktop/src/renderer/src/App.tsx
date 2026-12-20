@@ -29,11 +29,11 @@ import { openWorkflow } from './features/workflows/madeToast';
 import { openMarketApps, openMarketItem } from './features/marketplace/marketplaceStore';
 import { followHeld, followWhenReady } from './lib/heldLink';
 import { watchAnalytics } from './lib/analyticsWatch';
-import { signInGated, useSignInGate } from './features/cloud/signInGate';
+import { signInGated, useSignInGate } from './features/cloud/signInFirst';
 
 // first-run setup only: its code loads when it is shown (the splash stays up meanwhile)
 const Onboarding = lazy(() => import('./features/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
-// the sign-in before anything else, only while the backend asks for it (features/cloud/signInGate.ts)
+// the sign-in before anything else, only while the backend asks for it (features/cloud/signInFirst.ts)
 const SignInGate = lazy(() => import('./features/cloud/SignInGate').then((m) => ({ default: m.SignInGate })));
 
 export default function App() {

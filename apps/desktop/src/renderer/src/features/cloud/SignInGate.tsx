@@ -17,7 +17,7 @@ function LinkText({ title, url }: { title: string; url: string }) {
 }
 
 /**
- * The sign-in before anything else (signInGate.ts): the crew, one headline, Sign in (the browser's page: Google, Apple
+ * The sign-in before anything else (signInFirst.ts): the crew, one headline, Sign in (the browser's page: Google, Apple
  * or an email) with Create account under it, and the Terms and Privacy. While the browser is out it says to finish
  * there, and Sign in becomes Open again. Signing in lifts it: setup follows on a new install, the app otherwise.
  */

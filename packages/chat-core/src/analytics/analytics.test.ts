@@ -237,6 +237,104 @@ describe('the client', () => {
     expect(client.pending()).toHaveLength(0);
   });
 
+  it('sends the first open at once, not on the next timer', async () => {
+    const { client, events } = rig();
+    client.start({ platform: 'android', version: '2026.1220.2' });
+    await Promise.resolve();
+    await client.flush();
+    expect(events().map((e) => e.name)).toEqual(['app_first_open']);
+    await client.stop(0);
+  });
+
+  describe('with keepQueue', () => {
+    type Reply = { ok: boolean; status: number };
+    function kept(storage = memory(), reply: () => Promise<Reply> = async () => ({ ok: true, status: 200 })) {
+      const sent: TrackItem[][] = [];
+      let n = 0;
+      const client = new AnalyticsClient({
+        clientId: 'cid_test', apiUrl: 'https://basket.test', app: 'phone', storage, keepQueue: true, flushAt: 1000,
+        newId: () => `id-${++n}`,
+        fetch: async (url, init) => { const r = await reply(); if (r.ok && url.includes('/track?')) sent.push(JSON.parse(init.body) as TrackItem[]); return r; },
+      });
+      return { client, storage, sent, names: () => sent.flat().map((e) => e.name) };
+    }
+    const never = () => new Promise<Reply>(() => {});
+
+    it('keeps the first open until Databuddy has it, so a restart before the send still sends it once', async () => {
+      const storage = memory();
+      const first = kept(storage, never);
+      first.client.start({ platform: 'ios', version: '2026.1218.2' });
+      expect(storage.data.get('opened')).toBe('1');
+      expect(JSON.parse(storage.data.get('queue')!)).toMatchObject([{ name: 'app_first_open', eventId: 'app_first_open:id-1' }]);
+
+      const next = kept(storage);
+      next.client.start({ platform: 'ios', version: '2026.1220.1' });
+      await next.client.flush();
+      expect(next.sent.flat()).toMatchObject([{ name: 'app_first_open', eventId: 'app_first_open:id-1', properties: { version: '2026.1218.2' } }]);
+      expect(storage.data.has('queue')).toBe(false);
+      await first.client.stop(0);
+      await next.client.stop(0);
+    });
+
+    it('keeps a failed batch for the next try and the next run, and forgets it once sent', async () => {
+      let ok = false;
+      const storage = memory();
+      const a = kept(storage, async () => (ok ? { ok: true, status: 200 } : { ok: false, status: 503 }));
+      a.client.track('bot_created', { from: 'blank' });
+      await a.client.flush();
+      a.client.track('feature_used', { feature: 'phone' });
+      expect(a.sent).toEqual([]);
+      expect((JSON.parse(storage.data.get('queue')!) as TrackItem[]).map((e) => e.name)).toEqual(['bot_created', 'feature_used']);
+
+      ok = true;
+      const b = kept(storage);
+      b.client.track('onboarding_completed', { skipped_steps: 0 });
+      b.client.start();
+      await b.client.flush();
+      expect(b.names()).toEqual(['bot_created', 'feature_used', 'onboarding_completed']);
+      expect(storage.data.has('queue')).toBe(false);
+      await b.client.stop(0);
+    });
+
+    it('keeps the batch on its way while it is sent', async () => {
+      let answer: (r: Reply) => void = () => {};
+      const storage = memory();
+      const { client, sent } = kept(storage, () => new Promise<Reply>((r) => { answer = r; }));
+      client.track('bot_created', { from: 'blank' });
+      const sending = client.flush();
+      client.track('feature_used', { feature: 'phone' });
+      expect((JSON.parse(storage.data.get('queue')!) as TrackItem[]).map((e) => e.name)).toEqual(['bot_created', 'feature_used']);
+      answer({ ok: true, status: 200 });
+      await sending;
+      expect(sent.flat().map((e) => e.name)).toEqual(['bot_created']);
+      expect((JSON.parse(storage.data.get('queue')!) as TrackItem[]).map((e) => e.name)).toEqual(['feature_used']);
+    });
+
+    it('drops what it kept for another Client ID, and anything unreadable', async () => {
+      const storage = memory();
+      storage.set('queue', JSON.stringify([{ eventId: 'x', name: 'bot_created', websiteId: 'other' }, null, 'junk']));
+      const { client, sent } = kept(storage);
+      client.start();
+      await client.flush();
+      expect(sent).toEqual([]);
+      expect(storage.data.has('queue')).toBe(false);
+      storage.set('queue', '{not json');
+      const again = kept(storage);
+      again.client.start();
+      await again.client.flush();
+      expect(again.sent).toEqual([]);
+      await client.stop(0);
+      await again.client.stop(0);
+    });
+  });
+
+  it('keeps nothing in storage without keepQueue', async () => {
+    const { client, storage } = rig();
+    client.track('bot_created', { from: 'blank' });
+    await client.flush();
+    expect(storage.data.has('queue')).toBe(false);
+  });
+
   it('sends errors to Databuddy\'s error tracking, scrubbed', async () => {
     const { client, sent } = rig();
     const anon = client.anonymousId;

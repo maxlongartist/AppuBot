@@ -46,10 +46,10 @@ export interface ErrorItem {
 
 /**
  * What the client keeps: `id` this install's anonymous id, `account` the signed-in account (the profile), `group`
- * the paying account, `opened` the install's first open was sent, `daily` the rollups, `first_task` the profiles
- * whose first finished task was sent.
+ * the paying account, `opened` the install's first open was queued, `daily` the rollups, `first_task` the
+ * profiles whose first finished task was sent, `queue` the events not sent yet (with `keepQueue`).
  */
-export type AnalyticsKey = 'id' | 'account' | 'group' | 'opened' | 'daily' | 'first_task';
+export type AnalyticsKey = 'id' | 'account' | 'group' | 'opened' | 'daily' | 'first_task' | 'queue';
 
 /**
  * Where the web app (appu.bot/app) keeps each key in its browser's localStorage. The site shares that origin and
@@ -79,6 +79,12 @@ export interface AnalyticsClientOptions {
   flushEveryMs?: number;
   flushAt?: number;
   maxQueue?: number;
+  /**
+   * Keep the events not sent yet in `storage` (`queue`) until Databuddy has them, and send them at the next start:
+   * for apps whose JavaScript can stop at any moment (the phone starts over on each update it puts on, and the OS ends
+   * it in the background).
+   */
+  keepQueue?: boolean;
   log?: (message: string, detail?: unknown) => void;
 }
 
@@ -115,6 +121,9 @@ export class AnalyticsClient {
   private queue: TrackItem[] = [];
   private errors: ErrorItem[] = [];
   private sending: Promise<void> | null = null;
+  /** the batch being sent right now: still kept (`keepQueue`) until Databuddy has it */
+  private inFlight: TrackItem[] = [];
+  private restored = false;
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private readonly apiUrl: string;
@@ -146,20 +155,53 @@ export class AnalyticsClient {
   get group(): string | null { return this.o.storage.get('group') || null; }
 
   /**
-   * Starts the timers and sends what is due: `app_first_open` once per install (`first`, the platform and version),
-   * and the rollups of days that ended.
+   * Starts the timers and sends what is due at once: what an earlier run kept (`keepQueue`), `app_first_open` once
+   * per install (`first`, the platform and version), and the rollups of days that ended.
    */
   start(first?: EventProps<'app_first_open'>): void {
     if (!this.on) return;
+    this.restoreQueue();
     if (first && !this.o.storage.get('opened')) {
-      this.o.storage.set('opened', '1');
       this.track('app_first_open', first, { eventId: `app_first_open:${this.anonymousId}` });
+      this.o.storage.set('opened', '1');
     }
     this.rollover();
     this.flushTimer ??= setInterval(() => { void this.flush(); }, this.o.flushEveryMs ?? 30_000);
     this.tickTimer ??= setInterval(() => this.rollover(), TICK_MS);
     (this.flushTimer as { unref?: () => void }).unref?.();
     (this.tickTimer as { unref?: () => void }).unref?.();
+    if (this.queue.length) void this.flush();
+  }
+
+  /** what an earlier run kept and never sent, ahead of this run's events */
+  private restoreQueue(): void {
+    if (!this.o.keepQueue || this.restored) return;
+    this.restored = true;
+    let kept: unknown;
+    try { kept = JSON.parse(this.o.storage.get('queue') ?? '[]'); } catch { kept = []; }
+    const have = new Set(this.queue.map((e) => e.eventId));
+    const earlier = (Array.isArray(kept) ? kept : []).filter((e): e is TrackItem => {
+      const t = e as Partial<TrackItem> | null;
+      return !!t && typeof t.eventId === 'string' && typeof t.name === 'string' && t.websiteId === this.o.clientId && !have.has(t.eventId);
+    });
+    this.queue.unshift(...earlier);
+    this.trimQueue();
+    this.saveQueue();
+  }
+
+  private trimQueue(): void {
+    const max = this.o.maxQueue ?? 500;
+    if (this.queue.length > max) this.queue.splice(0, this.queue.length - max);
+  }
+
+  /** keeps what is not sent yet (`keepQueue`): the batch on its way and the queue */
+  private saveQueue(): void {
+    if (!this.o.keepQueue) return;
+    try {
+      const all = [...this.inFlight, ...this.queue];
+      if (all.length) this.o.storage.set('queue', JSON.stringify(all));
+      else this.o.storage.remove('queue');
+    } catch (e) { this.o.log?.('keeping analytics failed', e); }
   }
 
   /** one catalog event; anything outside the catalog, and money events (the backend's alone), never leave */
@@ -308,6 +350,7 @@ export class AnalyticsClient {
   private push(name: string, properties: Record<string, string | number | boolean>, o: { profileId: string | null; group?: string | null; eventId?: string; timestamp?: number }): void {
     if (!this.on) return;
     const group = o.group === undefined ? this.group : o.group;
+    this.restoreQueue();
     const item: TrackItem = {
       eventId: o.eventId ?? this.newId(),
       name,
@@ -320,8 +363,8 @@ export class AnalyticsClient {
       anonymizeVisitorIds: false,
     };
     this.queue.push(item);
-    const max = this.o.maxQueue ?? 500;
-    if (this.queue.length > max) this.queue.splice(0, this.queue.length - max);
+    this.trimQueue();
+    this.saveQueue();
     if (this.queue.length >= (this.o.flushAt ?? 20)) void this.flush();
   }
 
@@ -343,20 +386,25 @@ export class AnalyticsClient {
     if (!res?.ok) throw new Error('not sent');
   }
 
-  /** sends what waits; on failure it is kept for the next try */
+  /** sends what waits (after the send under way, if any); on failure it is kept for the next try */
   flush(): Promise<void> {
-    if (!this.on || (!this.queue.length && !this.errors.length)) return this.sending ?? Promise.resolve();
-    this.sending ??= (async () => {
+    if (!this.on) return Promise.resolve();
+    if (this.sending) return this.sending.then(() => (this.queue.length || this.errors.length ? this.flush() : undefined));
+    if (!this.queue.length && !this.errors.length) return Promise.resolve();
+    this.sending = (async () => {
       const batch = this.queue.splice(0);
       const errors = this.errors.splice(0);
       const max = this.o.maxQueue ?? 500;
       if (batch.length) {
+        this.inFlight = batch;
         try {
           await this.post('/track', 'website_id', batch);
         } catch {
           const room = max - this.queue.length;
           if (room > 0) this.queue.unshift(...batch.slice(-room));
         }
+        this.inFlight = [];
+        this.saveQueue();
       }
       if (errors.length) {
         try { await this.post('/errors', 'client_id', errors); } catch { this.errors.unshift(...errors.slice(-(50 - this.errors.length))); }

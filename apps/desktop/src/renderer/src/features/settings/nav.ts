@@ -3,7 +3,7 @@ import {
   SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
 import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
-import { ACP_REGISTRY, heyAppuAvailable } from '@appubot/protocol';
+import { heyAppuAvailable } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
 import { machineParams, t } from '../../lib/i18n';
@@ -355,7 +355,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('global', key('general.language'), 'prefs.kw.replyLanguage'),
   entry('instructions', key('settings.page.about-you'), 'prefs.kw.aboutYou'),
   entry('instructions', key('settings.page.instructions'), 'prefs.kw.instructions'),
-  ...(ACP_REGISTRY ? [entry('providers', () => MORE_AGENTS_TITLE, 'prefs.kw.moreAgents')] : []),
+  entry('providers', () => MORE_AGENTS_TITLE, 'prefs.kw.moreAgents'),
   entry('providers', () => 'Tailscale', 'prefs.kw.tailscale'),
   entry('apps', () => DISCONNECT_APPS_TITLE, 'prefs.kw.disconnectApps'),
   entry('apps', key('prefs.apps.connected'), 'prefs.kw.connectedApps'),

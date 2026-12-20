@@ -80,7 +80,7 @@ export const en = {
   'prefs.kw.instructions': 'global custom instructions every bot all agents shared rules system prompt preferences behaviour behavior',
   'prefs.kw.replyLanguage': 'language reply replies write answer speak bots global',
   'prefs.kw.aboutYou': 'about me profile personal facts name family memory what bots know who i am',
-  'prefs.kw.moreAgents': 'acp registry add install gemini goose amp cline qwen kimi droid junie agents subscription',
+  'prefs.kw.moreAgents': 'acp registry add install gemini goose amp cline qwen kimi droid junie agents subscription model provider api key openrouter ollama lm studio bedrock groq',
   'prefs.kw.tailscale': 'tailnet network ip dns phone integrations',
   'prefs.kw.disconnectApps': 'apps account sign out log out disconnect remove access integrations',
   'prefs.kw.connectedApps': 'apps gmail slack github notion bots access reconnect disconnect',
@@ -488,12 +488,12 @@ export const en = {
   'prefs.providers.models_other': '{count} models',
   'prefs.providers.editNamed': 'Edit {name}',
   'prefs.providers.edit': 'Edit',
-  'prefs.providers.addCustom': 'Add custom',
+  'prefs.providers.add': 'Add',
   'prefs.providers.lastChecked': 'Last checked {time}',
   'prefs.providers.check': 'Check for updates',
   'prefs.providers.refreshAll': 'Refresh all',
   'prefs.providers.empty': 'Refresh to detect installed agents.',
-  'prefs.providers.customModels': 'Custom models',
+  'prefs.providers.modelConnections': 'Models',
   'prefs.providers.services': 'Services',
 
   // Settings › Usage

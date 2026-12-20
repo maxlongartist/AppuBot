@@ -1,19 +1,24 @@
-/** Dev-only: a few ACP registry entries for the mock gateway's Settings › Agents › More agents. */
-import type { FoundProfile, ProviderAuth, RegistryAgent } from '@appubot/protocol';
+/** Dev-only: the ACP registry as it ships with the app, for the mock gateway's Settings › Agents › Add, read as on an Intel Mac (two agents have no build for one). */
+import type { FoundProfile, ProviderAuth, RegistryAgent, RegistryUnavailableAgent } from '@appubot/protocol';
+import { registryAvailability, registryPlatforms } from '@appubot/agent-runtime/registry/catalog';
+import { REGISTRY_SNAPSHOT } from '@appubot/agent-runtime/registry/snapshot';
 
-const svg = (d: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" d="${d}"/></svg>`;
-const STAR = svg('M8 0q0 4 2 6t6 2q-4 0-6 2t-2 6q0-4-2-6T0 8q4 0 6-2t2-6');
-const RING = svg('M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1m0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8');
-const BOLT = svg('M9 0 2 9h5l-1 7 7-9H8z');
+const TARGET = 'darwin-x86_64';
 
-export const MOCK_REGISTRY: RegistryAgent[] = [
-  { id: 'gemini', name: 'Gemini CLI', version: '0.64.0', description: "Google's official CLI for Gemini", website: 'https://geminicli.com', iconSvg: STAR, install: 'npx' },
-  { id: 'goose', name: 'goose', version: '1.12.0', description: 'A local, extensible, open source AI agent that automates engineering tasks', iconSvg: RING, install: 'binary', providerId: 'goose', installedVersion: '1.11.2' },
-  { id: 'amp-acp', name: 'Amp', version: '0.10.0', description: 'ACP wrapper for Amp - the frontier coding agent', repository: 'https://github.com/tao12345666333/amp-acp', iconSvg: BOLT, install: 'binary' },
-  { id: 'qwen-code', name: 'Qwen Code', version: '0.25.1', description: "Alibaba's Qwen coding agent", install: 'npx' },
-  { id: 'fast-agent', name: 'fast-agent', version: '0.10.1', description: 'Code and build agents with comprehensive multi-provider support', install: 'uvx' },
-  { id: 'claude-acp', name: 'Claude Agent', version: '0.90.0', description: 'ACP wrapper for Anthropic\'s Claude', install: 'npx', builtinId: 'claude-code' },
-];
+export const MOCK_REGISTRY: RegistryAgent[] = [];
+export const MOCK_UNAVAILABLE: RegistryUnavailableAgent[] = [];
+for (const e of REGISTRY_SNAPSHOT.entries) {
+  const iconSvg = e.icon ? REGISTRY_SNAPSHOT.icons[e.icon] : undefined;
+  const about = { id: e.id, name: e.name, version: e.version, description: e.description ?? '', ...(e.website ? { website: e.website } : {}), ...(e.repository ? { repository: e.repository } : {}), ...(iconSvg ? { iconSvg } : {}) };
+  const how = registryAvailability(e, TARGET);
+  if (!how.ok) {
+    const platforms = registryPlatforms(e);
+    MOCK_UNAVAILABLE.push({ ...about, reason: how.reason, ...(how.aliasOf ? { aliasOf: how.aliasOf } : {}), ...(platforms !== 'any' ? { platforms } : {}) });
+    continue;
+  }
+  // goose is added, one version behind the registry
+  MOCK_REGISTRY.push({ ...about, install: how.install.kind, ...(how.builtinId ? { builtinId: how.builtinId } : {}), ...(e.id === 'goose' ? { providerId: 'goose', installedVersion: '1.11.2' } : {}) });
+}
 
 /** Profile folders on a Mac that has them (`~/.claude-*`, `~/.codex-*`), added as agents when Agents opens, with the login each one's check finds */
 export const MOCK_FOUND_PROFILES: (FoundProfile & { auth: ProviderAuth })[] = [

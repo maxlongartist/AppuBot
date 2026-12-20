@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ArrowUp, ChevronRight, Download, Globe, HardDrive, Pencil, Plus, RefreshCw, Trash2 } from '../../../components/ui/icons';
+import { ArrowUp, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from '../../../components/ui/icons';
 import type { ModelEndpoint, Provider, RegistryAgent } from '@appubot/protocol';
 import { intlLocale, providerLogin } from '@appubot/chat-core';
 import { Badge, Button, Icon, Input, Switch, cn } from '../../../components/ui';
@@ -12,15 +12,16 @@ import { native } from '../../../lib/native';
 import { agentRowId, byId, pushToast, setState, upsertBy, useStore } from '../../../lib/store';
 import { ProviderActions, ProviderMark, ProviderStatusBadge, refreshProviders } from '../../providers/ProviderRow';
 import { LowUsageBadge } from '../../providers/LowUsageBadge';
-import { AddCustomDialog, type AddCustomStep } from '../../providers/AddCustomDialog';
+import { AddMark } from '../../providers/providerLogos';
+import { AddDialog } from '../../providers/AddDialog';
 import { DeleteButton } from '../../../components/rare/DeleteButton';
 import { reloadEndpoints, useEndpoints } from '../../providers/endpoints';
-import { RegistryCatalog, useRegistry, type Registry } from '../../providers/RegistryCatalog';
+import { useRegistry, type Registry } from '../../providers/RegistryCatalog';
 import { AccountPools } from '../../providers/AccountPools';
 import { AddProfileRow, FoundProfileRow, PROFILE_ROW, shortPath, useFoundProfiles } from '../../providers/ProfilesGroup';
-import { ACP_REGISTRY, PROFILE_HOME_ENV } from '@appubot/protocol';
+import { PROFILE_HOME_ENV } from '@appubot/protocol';
 import { TailscaleSettingRow } from '../TailscaleSettingRow';
-import { settingAnchorId } from '../nav';
+import { MORE_AGENTS_TITLE, settingAnchorId } from '../nav';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, SettingsEmptyState, SettingsGroup } from './shared';
 
 /** where an agent that only installs with npm sends someone without Node.js */
@@ -231,9 +232,7 @@ function EndpointItem({ endpoint: e, onEdit }: { endpoint: ModelEndpoint; onEdit
   const models = e.models.length === 1 ? e.models[0]! : tn('prefs.providers.models', e.models.length);
   return (
     <div className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
-      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg-2">
-        <Icon icon={e.kind === 'openai' ? Globe : HardDrive} size={17} />
-      </span>
+      <AddMark mark={e.preset || e.kind !== 'openai' ? { connection: e.preset ?? e.kind } : { icon: 'server' }} name={e.name} size={34} />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <span className={cn('truncate', SETTINGS_ROW_TITLE)}>{e.name}</span>
@@ -254,7 +253,7 @@ export function ProvidersSection() {
   const providers = useStore((s) => s.providers);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [dialog, setDialog] = useState<'menu' | AddCustomStep | null>(null);
+  const [dialog, setDialog] = useState<{ edit?: ModelEndpoint } | null>(null);
   const endpoints = useEndpoints();
   const lastCheck = Math.max(0, ...providers.map((p) => p.update?.checkedAt ?? 0));
   const registry = useRegistry();
@@ -277,8 +276,8 @@ export function ProvidersSection() {
         title={t('settings.page.providers')}
         action={
           <div className="flex items-center gap-2">
-            <Button id={settingAnchorId(t('prefs.providers.addCustom'))} size="xs" variant="outline" icon={Plus} className="scroll-mt-24" onClick={() => setDialog('menu')}>
-              {t('prefs.providers.addCustom')}
+            <Button id={settingAnchorId(MORE_AGENTS_TITLE)} size="xs" variant="outline" icon={Plus} className="scroll-mt-24" onClick={() => setDialog({})}>
+              {t('prefs.providers.add')}
             </Button>
             <Button
               size="xs" variant="outline" icon={ArrowUp} loading={checking}
@@ -319,15 +318,13 @@ export function ProvidersSection() {
 
       <AccountPools />
 
-      {ACP_REGISTRY ? <RegistryCatalog registry={registry} /> : null}
-
       {endpoints.length ? (
         <SettingsGroup
           bare
-          title={t('prefs.providers.customModels')}
+          title={t('prefs.providers.modelConnections')}
         >
           <SettingsCard>
-            {endpoints.map((e) => <EndpointItem key={e.id} endpoint={e} onEdit={() => setDialog({ kind: 'endpoint', type: e.kind, edit: e })} />)}
+            {endpoints.map((e) => <EndpointItem key={e.id} endpoint={e} onEdit={() => setDialog({ edit: e })} />)}
           </SettingsCard>
         </SettingsGroup>
       ) : null}
@@ -338,7 +335,7 @@ export function ProvidersSection() {
         </SettingsGroup>
       )}
 
-      {dialog ? <AddCustomDialog start={dialog === 'menu' ? undefined : dialog} onClose={() => setDialog(null)} /> : null}
+      {dialog ? <AddDialog registry={registry} {...(dialog.edit ? { edit: dialog.edit } : {})} onClose={() => setDialog(null)} /> : null}
     </div>
   );
 }

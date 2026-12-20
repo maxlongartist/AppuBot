@@ -34,7 +34,14 @@ import { createCloudHandlers, createDeviceLoginHandlers, mockHostOf } from './mo
 import { mockUsageSummary } from './mockUsage';
 import { mockLimitHistory, mockLimits } from './mockLimits';
 import { mockCatalogs } from './mockCatalog';
-import { MOCK_FOUND_PROFILES, MOCK_REGISTRY } from './mockRegistry';
+import { MOCK_FOUND_PROFILES, MOCK_REGISTRY, MOCK_UNAVAILABLE } from './mockRegistry';
+
+/** What a provider's key finds, for the presets the renders open. */
+const MOCK_PRESET_MODELS: Record<string, string[]> = {
+  openrouter: ['anthropic/claude-sonnet-5', 'deepseek/deepseek-v4', 'google/gemini-3.5-pro', 'moonshotai/kimi-k3', 'openai/gpt-5.5', 'qwen/qwen3.5-coder', 'x-ai/grok-5', 'z-ai/glm-5.1', 'meta-llama/llama-5-70b', 'mistralai/devstral-2'],
+  anthropic: ['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5'],
+  together: ['openai/gpt-oss-120b', 'moonshotai/kimi-k3', 'qwen/qwen3.5-coder', 'deepseek-ai/deepseek-v4'],
+};
 
 /**
  * Settings › API in the mock: `?api=1` starts with two bots' keys and MCP on (a key's own characters are made up here,
@@ -481,6 +488,11 @@ export function createHandlers(g: MockGateway): Handlers {
     },
     'endpoints.list': () => mockEndpoints,
     'endpoints.probe': (p) => {
+      if (p.preset) {
+        return p.apiKey || p.id
+          ? { ok: true, models: MOCK_PRESET_MODELS[p.preset] ?? ['large', 'medium', 'small'], baseUrl: p.baseUrl }
+          : { ok: false, models: [], baseUrl: p.baseUrl, error: 'Enter your API key.' };
+      }
       const base = p.baseUrl.replace(/\/+$/, '');
       const baseUrl = /\/v1$/.test(base) ? base : `${base}/v1`;
       return base.includes('11434')
@@ -493,6 +505,7 @@ export function createHandlers(g: MockGateway): Handlers {
       const prev = mockEndpoints.find((e) => e.id === p.id);
       const e = {
         id: prev?.id ?? `ep_${Date.now().toString(36)}`, kind: p.kind, name: p.name, baseUrl: p.baseUrl, models: p.models,
+        ...(p.preset ? { preset: p.preset } : {}), ...(p.api ? { api: p.api } : {}), ...(p.fields ? { fields: p.fields } : {}),
         keySaved: p.apiKey === undefined ? !!prev?.keySaved : !!p.apiKey, providerKey: prev?.providerKey ?? (p.kind === 'openai' ? p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : p.kind),
         createdAt: prev?.createdAt ?? Date.now(),
       };
@@ -564,7 +577,7 @@ export function createHandlers(g: MockGateway): Handlers {
       const base = g.db.providers.find((x) => x.id === prev.profile!.of);
       return putProvider({ ...prev, name: `${base?.name ?? prev.profile.of} · ${p.name.trim()}`, profile: { ...prev.profile, name: p.name.trim() } });
     },
-    'providers.registry': () => ({ agents: registry.map((a) => ({ ...a, ...(g.db.providers.some((x) => x.id === a.providerId) ? {} : { providerId: undefined, installedVersion: undefined }) })), fetchedAt: Date.now() }),
+    'providers.registry': () => ({ agents: registry.map((a) => ({ ...a, ...(g.db.providers.some((x) => x.id === a.providerId) ? {} : { providerId: undefined, installedVersion: undefined }) })), unavailable: MOCK_UNAVAILABLE, fetchedAt: Date.now() }),
     'providers.addFromRegistry': async (p) => {
       const a = registry.find((x) => x.id === p.id);
       if (!a) throw notFound('Registry agent');

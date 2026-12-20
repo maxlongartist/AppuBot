@@ -12,6 +12,33 @@ import type { ReleaseNotes } from './whatsNew';
  */
 export const RELEASES: readonly ReleaseNotes[] = [
   {
+    version: '2026.1221.1',
+    headline: 'Every agent and every model provider, in one list',
+    features: [
+      {
+        id: 'add-anything',
+        icon: 'search',
+        title: 'Every agent and every model provider, in one list',
+        summary: 'Settings › Bots › Add lists every ACP agent and model provider. Search, pick one, add it.',
+        description: 'Settings › Bots › Add is one searchable list of every agent in the ACP registry and every model provider AppuBot connects to, each with its logo. Pick an agent and AppuBot downloads it and asks you to sign in. Pick a provider, paste its key, and its models are found for you to choose from. Claude, OpenAI, Gemini, Kimi, OpenCode and Ollama each have one row for both their agent and their key or plan.',
+      },
+      {
+        id: 'providers',
+        icon: 'key',
+        title: 'More model providers',
+        summary: 'OpenRouter, Bedrock, Vercel, Cloudflare, Fireworks, Together, NVIDIA and more, with a key each.',
+        description: 'Bots can now use models from Anthropic, OpenAI, OpenRouter, Google Gemini, xAI, Amazon Bedrock, Vercel AI Gateway, Cloudflare AI Gateway, Fireworks, Together AI, DeepInfra, Baseten, NVIDIA, Meta, Neon, Ramp Router, and the OpenCode Go, GLM, Ollama Cloud, Kimi Code and Morph plans. Plans with limits on use show a short note when you add them. Your own server can speak the OpenAI, OpenAI Responses or Anthropic API.',
+      },
+      {
+        id: 'agents-anywhere',
+        icon: 'computer',
+        title: 'Registry agents run without Node.js or uv',
+        summary: 'An agent installed from npm or Python gets its own Node.js or uv, on a Mac, a PC or a cloud computer.',
+        description: 'AppuBot downloads the Node.js or uv an agent needs when the computer has none, so agents from the ACP registry install on any Mac, PC or cloud computer. When the registry can’t be reached, the list that ships with the app is used, and an agent with no build for your computer says so.',
+      },
+    ],
+  },
+  {
     version: '2026.1220.1',
     headline: 'Starter and Pro start for $1',
     features: [

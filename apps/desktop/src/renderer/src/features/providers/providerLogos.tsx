@@ -3,13 +3,17 @@
  * the text colour so they flip with the theme. Custom agents get their initials.
  */
 import type { Provider } from '@appubot/protocol';
-import { providerInitials, providerMark } from '@appubot/chat-core';
-import { cn } from '../../components/ui';
+import { connectionMark, providerInitials, providerMark, type ProviderMark as Mark } from '@appubot/chat-core';
+import { Icon, cn } from '../../components/ui';
+import { Server, Terminal } from '../../components/ui/icons';
 
 /** The bare mark, `size` px square (nothing for agents without one). */
 export function ProviderLogo({ id, size = 16, className }: { id: string; size?: number; className?: string }) {
   const mark = providerMark(id);
-  if (!mark) return null;
+  return mark ? <MarkSvg mark={mark} size={size} className={className} /> : null;
+}
+
+function MarkSvg({ mark, size, className }: { mark: Mark; size: number; className?: string | undefined }) {
   return (
     <svg viewBox={mark.viewBox} width={size} height={size} className={cn('shrink-0', className)} aria-hidden preserveAspectRatio="xMidYMid meet">
       {mark.paths.map((p, i) => (
@@ -34,14 +38,29 @@ export function RegistryIcon({ svg, size = 16, className }: { svg: string; size?
   );
 }
 
+const TILE = 'ab-pill inline-flex shrink-0 items-center justify-center rounded-[10px] bg-surface text-fg shadow-[inset_0_0_0_.5px_var(--ab-hairline),0_.5px_1px_color-mix(in_srgb,#000_6%,transparent)]';
+
+/**
+ * A row's mark in Settings › Agents › Add: an agent's (built-in, or its registry icon), a model provider's
+ * (`connection`: a preset id, `ollama`, `lmstudio`), or a line icon for a server or agent of the person's own.
+ */
+export function AddMark({ mark, name, size = 28, className }: { mark: { agentId?: string; iconSvg?: string; connection?: string; icon?: 'server' | 'command' }; name: string; size?: number; className?: string }) {
+  if (mark.agentId || (mark.iconSvg && !mark.connection)) return <ProviderMark provider={{ id: mark.agentId ?? '', name, ...(mark.iconSvg ? { iconSvg: mark.iconSvg } : {}) }} size={size} {...(className ? { className } : {})} />;
+  const conn = mark.connection ? connectionMark(mark.connection) : undefined;
+  return (
+    <span className={cn(TILE, className)} style={{ width: size, height: size }}>
+      {conn ? <MarkSvg mark={conn} size={Math.round(size * 0.54)} />
+        : mark.icon ? <Icon icon={mark.icon === 'server' ? Server : Terminal} size={Math.round(size * 0.5)} className="text-fg-2" />
+          : <span className="font-display font-medium text-fg-2" style={{ fontSize: size * 0.36 }}>{providerInitials(name)}</span>}
+    </span>
+  );
+}
+
 /** The mark on a tile (rows, onboarding); a registry agent's own icon, else initials for custom agents. */
 export function ProviderMark({ provider, size = 36, className }: { provider: Pick<Provider, 'id' | 'name'> & { iconSvg?: string }; size?: number; className?: string }) {
   const mark = providerMark(provider.id);
   return (
-    <span
-      className={cn('ab-pill inline-flex shrink-0 items-center justify-center rounded-[10px] bg-surface text-fg shadow-[inset_0_0_0_.5px_var(--ab-hairline),0_.5px_1px_color-mix(in_srgb,#000_6%,transparent)]', className)}
-      style={{ width: size, height: size }}
-    >
+    <span className={cn(TILE, className)} style={{ width: size, height: size }}>
       {mark ? (
         <ProviderLogo id={provider.id} size={Math.round(size * 0.54)} />
       ) : provider.iconSvg ? (

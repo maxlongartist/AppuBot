@@ -187,6 +187,17 @@ export const RegistryAgentSchema = z.object({
 });
 export type RegistryAgent = z.infer<typeof RegistryAgentSchema>;
 
+/**
+ * An agent in the ACP registry that can't be added on this computer, and why: `platform`, no build for this OS and
+ * chip (`platforms`: the ones it has); `alias`, another entry's old id (`aliasOf`: the entry it is).
+ */
+export const RegistryUnavailableAgentSchema = RegistryAgentSchema.pick({ id: true, name: true, version: true, description: true, website: true, repository: true, iconSvg: true }).extend({
+  reason: z.enum(['platform', 'alias']),
+  aliasOf: z.string().optional(),
+  platforms: z.array(z.string()).optional(),
+});
+export type RegistryUnavailableAgent = z.infer<typeof RegistryUnavailableAgentSchema>;
+
 export const SessionModeSchema = z.object({ id: z.string(), name: z.string(), description: z.string().optional() });
 export const SlashCommandSchema = z.object({ name: z.string(), description: z.string().default(''), hint: z.string().optional() });
 export type SessionMode = z.infer<typeof SessionModeSchema>;

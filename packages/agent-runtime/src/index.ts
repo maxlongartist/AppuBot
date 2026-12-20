@@ -29,6 +29,7 @@ export * from './sessionConfig';
 export * from './runtimeModel';
 export * from './acpProbe';
 export * from './acpRegistryModels';
+export * from './registry';
 export * from './learnedModelOptions';
 export * from './agentModels';
 export {

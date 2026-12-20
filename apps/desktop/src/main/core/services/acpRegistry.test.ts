@@ -126,8 +126,9 @@ const providers = () => core.services.providers;
 
 describe('ACP registry', () => {
   it('lists the agents that can run here, marks built-ins and keeps only clean icons', async () => {
-    const { agents, fetchedAt, error } = await registry().list();
+    const { agents, unavailable, fetchedAt, error } = await registry().list();
     expect(error).toBeUndefined();
+    expect(unavailable).toEqual([{ id: 'elsewhere', name: 'Elsewhere', version: '1.0.0', description: '', reason: 'platform', platforms: ['plan9-mips'] }]);
     expect(fetchedAt).toBeGreaterThan(0);
     expect(agents.map((a) => [a.id, a.install])).toEqual([['zapper', 'binary'], ['gemini', 'npx'], ['fast-agent', 'uvx'], ['npmbroken', 'npx'], ['claude-acp', 'npx'], ['tampered', 'binary']]);
     expect(agents.find((a) => a.id === 'claude-acp')!.builtinId).toBe('claude-code');

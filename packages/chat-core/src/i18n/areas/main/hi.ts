@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'सर्वर ने {status} जवाब दिया। पता जाँचें।',
   'main.modelEndpoints.noModels': 'सर्वर पर अभी कोई चैट मॉडल नहीं है।',
   'main.modelEndpoints.timeout': 'सर्वर ने जवाब नहीं दिया। क्या यह चल रहा है?',
+  'main.modelEndpoints.needField': '{field} डालें।',
   'main.modelEndpoints.nothingThere': 'उस पते पर कुछ भी जवाब नहीं देता। क्या सर्वर चल रहा है?',
   'main.modelEndpoints.saveFailed': 'एंडपॉइंट सेव नहीं हो सका: {error}',
   'main.limits.notSetUp': 'एजेंट सेट अप नहीं है',

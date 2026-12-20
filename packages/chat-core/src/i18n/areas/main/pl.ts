@@ -434,6 +434,7 @@ export default {
   'main.modelEndpoints.status': 'Serwer odpowiedział {status}. Sprawdź adres.',
   'main.modelEndpoints.noModels': 'Serwer nie udostępnia jeszcze modeli czatu.',
   'main.modelEndpoints.timeout': 'Serwer nie odpowiedział. Czy działa?',
+  'main.modelEndpoints.needField': 'Wpisz {field}.',
   'main.modelEndpoints.nothingThere': 'Pod tym adresem nic nie odpowiada. Czy serwer działa?',
   'main.modelEndpoints.saveFailed': 'Nie udało się zapisać punktu końcowego: {error}',
   'main.limits.notSetUp': 'agent nie jest skonfigurowany',

@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': 'Server menjawab {status}. Periksa alamatnya.',
   'main.modelEndpoints.noModels': 'Server belum menyediakan model chat.',
   'main.modelEndpoints.timeout': 'Server tidak menjawab. Apakah sedang berjalan?',
+  'main.modelEndpoints.needField': 'Masukkan {field}.',
   'main.modelEndpoints.nothingThere': 'Tidak ada yang menjawab di alamat itu. Apakah servernya berjalan?',
   'main.modelEndpoints.saveFailed': 'Tidak bisa menyimpan endpoint: {error}',
   'main.limits.notSetUp': 'agen belum disiapkan',

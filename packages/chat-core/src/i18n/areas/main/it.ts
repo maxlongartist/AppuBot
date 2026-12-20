@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'Il server ha risposto {status}. Controlla l’indirizzo.',
   'main.modelEndpoints.noModels': 'Il server non elenca ancora modelli di chat.',
   'main.modelEndpoints.timeout': 'Il server non ha risposto. È in esecuzione?',
+  'main.modelEndpoints.needField': 'Inserisci {field}.',
   'main.modelEndpoints.nothingThere': 'Non risponde nulla a quell’indirizzo. Il server è in esecuzione?',
   'main.modelEndpoints.saveFailed': 'Impossibile salvare l’endpoint: {error}',
   'main.limits.notSetUp': 'l’agente non è configurato',

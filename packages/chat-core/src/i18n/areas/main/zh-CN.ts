@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': '服务器返回 {status}。请检查地址。',
   'main.modelEndpoints.noModels': '服务器尚未提供聊天模型。',
   'main.modelEndpoints.timeout': '服务器没有响应。它在运行吗？',
+  'main.modelEndpoints.needField': '请输入{field}。',
   'main.modelEndpoints.nothingThere': '该地址没有任何响应。服务器在运行吗？',
   'main.modelEndpoints.saveFailed': '无法保存端点：{error}',
   'main.limits.notSetUp': '智能体尚未设置',

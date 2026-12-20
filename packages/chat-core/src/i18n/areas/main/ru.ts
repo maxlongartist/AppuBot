@@ -434,6 +434,7 @@ export default {
   'main.modelEndpoints.status': 'Сервер ответил {status}. Проверьте адрес.',
   'main.modelEndpoints.noModels': 'На сервере пока нет моделей для чата.',
   'main.modelEndpoints.timeout': 'Сервер не ответил. Он запущен?',
+  'main.modelEndpoints.needField': 'Укажите {field}.',
   'main.modelEndpoints.nothingThere': 'По этому адресу никто не отвечает. Сервер запущен?',
   'main.modelEndpoints.saveFailed': 'Не удалось сохранить эндпоинт: {error}',
   'main.limits.notSetUp': 'агент не настроен',

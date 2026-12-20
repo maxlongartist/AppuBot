@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'Sunucu {status} yanıtını verdi. Adresi kontrol edin.',
   'main.modelEndpoints.noModels': 'Sunucu henüz sohbet modeli listelemiyor.',
   'main.modelEndpoints.timeout': 'Sunucu yanıt vermedi. Çalışıyor mu?',
+  'main.modelEndpoints.needField': '{field} girin.',
   'main.modelEndpoints.nothingThere': 'Bu adreste yanıt veren bir şey yok. Sunucu çalışıyor mu?',
   'main.modelEndpoints.saveFailed': 'Uç nokta kaydedilemedi: {error}',
   'main.limits.notSetUp': 'ajan kurulmamış',

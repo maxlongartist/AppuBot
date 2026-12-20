@@ -430,6 +430,7 @@ export const en = {
   'main.modelEndpoints.noModels': 'The server lists no chat models yet.',
   'main.modelEndpoints.timeout': 'The server didn’t answer. Is it running?',
   'main.modelEndpoints.nothingThere': 'Nothing answers at that address. Is the server running?',
+  'main.modelEndpoints.needField': 'Enter the {field}.',
   'main.modelEndpoints.saveFailed': 'Could not save the endpoint: {error}',
   'main.limits.notSetUp': 'the agent is not set up',
   'main.limits.notInstalled': '{name} is not installed',

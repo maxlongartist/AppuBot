@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': 'เซิร์ฟเวอร์ตอบกลับ {status} ตรวจสอบที่อยู่',
   'main.modelEndpoints.noModels': 'เซิร์ฟเวอร์ยังไม่มีโมเดลแชต',
   'main.modelEndpoints.timeout': 'เซิร์ฟเวอร์ไม่ตอบ กำลังทำงานอยู่หรือไม่',
+  'main.modelEndpoints.needField': 'ใส่ {field}',
   'main.modelEndpoints.nothingThere': 'ไม่มีอะไรตอบที่ที่อยู่นั้น เซิร์ฟเวอร์กำลังทำงานอยู่หรือไม่',
   'main.modelEndpoints.saveFailed': 'บันทึกปลายทางไม่ได้: {error}',
   'main.limits.notSetUp': 'ยังไม่ได้ตั้งค่าเอเจนต์',

@@ -32,6 +32,7 @@
     "@appubot/agent-runtime": "workspace:*",
     "@appubot/chat-core": "workspace:*",
     "@appubot/client": "workspace:*",
+    "@appubot/connections": "workspace:*",
     "@appubot/mcp-bridge": "workspace:*",
     "@appubot/protocol": "workspace:*",
     "@appubot/theme": "workspace:*",

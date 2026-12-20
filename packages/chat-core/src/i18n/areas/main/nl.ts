@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'De server antwoordde {status}. Controleer het adres.',
   'main.modelEndpoints.noModels': 'De server biedt nog geen chatmodellen aan.',
   'main.modelEndpoints.timeout': 'De server antwoordde niet. Draait hij?',
+  'main.modelEndpoints.needField': 'Vul {field} in.',
   'main.modelEndpoints.nothingThere': 'Er antwoordt niets op dat adres. Draait de server?',
   'main.modelEndpoints.saveFailed': 'Kon het endpoint niet opslaan: {error}',
   'main.limits.notSetUp': 'de agent is niet ingesteld',

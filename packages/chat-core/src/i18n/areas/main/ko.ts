@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': '서버가 {status}(으)로 응답했습니다. 주소를 확인하세요.',
   'main.modelEndpoints.noModels': '서버에 아직 채팅 모델이 없습니다.',
   'main.modelEndpoints.timeout': '서버가 응답하지 않았습니다. 실행 중인가요?',
+  'main.modelEndpoints.needField': '{field}을(를) 입력하세요.',
   'main.modelEndpoints.nothingThere': '그 주소에서 응답하는 것이 없습니다. 서버가 실행 중인가요?',
   'main.modelEndpoints.saveFailed': '엔드포인트를 저장할 수 없습니다: {error}',
   'main.limits.notSetUp': '에이전트가 설정되지 않았습니다',

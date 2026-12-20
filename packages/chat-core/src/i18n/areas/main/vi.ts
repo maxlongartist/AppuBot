@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': 'Máy chủ trả lời {status}. Hãy kiểm tra địa chỉ.',
   'main.modelEndpoints.noModels': 'Máy chủ chưa có mô hình trò chuyện nào.',
   'main.modelEndpoints.timeout': 'Máy chủ không trả lời. Nó có đang chạy không?',
+  'main.modelEndpoints.needField': 'Nhập {field}.',
   'main.modelEndpoints.nothingThere': 'Không có gì trả lời ở địa chỉ đó. Máy chủ có đang chạy không?',
   'main.modelEndpoints.saveFailed': 'Không lưu được endpoint: {error}',
   'main.limits.notSetUp': 'tác tử chưa được thiết lập',

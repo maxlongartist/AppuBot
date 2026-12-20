@@ -440,6 +440,7 @@ export default {
   'main.modelEndpoints.status': 'ردّ الخادم بـ {status}. تحقق من العنوان.',
   'main.modelEndpoints.noModels': 'لا يعرض الخادم أي نماذج دردشة بعد.',
   'main.modelEndpoints.timeout': 'لم يردّ الخادم. هل هو قيد التشغيل؟',
+  'main.modelEndpoints.needField': 'أدخل {field}.',
   'main.modelEndpoints.nothingThere': 'لا شيء يردّ على هذا العنوان. هل الخادم قيد التشغيل؟',
   'main.modelEndpoints.saveFailed': 'تعذّر حفظ نقطة النهاية: {error}',
   'main.limits.notSetUp': 'الوكيل غير مُعدّ',

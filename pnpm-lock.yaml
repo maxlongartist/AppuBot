@@ -47,6 +47,9 @@ importers:
       '@appubot/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@appubot/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
       '@appubot/mcp-bridge':
         specifier: workspace:*
         version: link:../../packages/mcp-bridge
@@ -303,6 +306,12 @@ importers:
       zod:
         specifier: ^4.1.0
         version: 4.6.6
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  packages/connections:
     devDependencies:
       typescript:
         specifier: ^5.9.0

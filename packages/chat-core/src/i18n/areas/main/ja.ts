@@ -425,6 +425,7 @@ export default {
   'main.modelEndpoints.status': 'サーバーが {status} を返しました。アドレスを確認してください。',
   'main.modelEndpoints.noModels': 'サーバーにはまだチャットモデルがありません。',
   'main.modelEndpoints.timeout': 'サーバーが応答しませんでした。起動していますか？',
+  'main.modelEndpoints.needField': '{field}を入力してください。',
   'main.modelEndpoints.nothingThere': 'そのアドレスでは何も応答しません。サーバーは起動していますか？',
   'main.modelEndpoints.saveFailed': 'エンドポイントを保存できませんでした: {error}',
   'main.limits.notSetUp': 'エージェントが設定されていません',

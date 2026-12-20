@@ -24,6 +24,8 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
   if (url === 'http://127.0.0.1:11434/v1/models') return json({ data: [{ id: 'qwen3-coder:30b' }, { id: 'nomic-embed-text' }, { id: 'gemma3:12b' }] });
   if (url.startsWith('http://127.0.0.1:11434')) return json({ error: 'not found' }, 404);
   if (url === 'https://api.example.com/v1/models') return auth === 'Bearer sk-good' ? json({ data: [{ id: 'big-model' }] }) : json({ error: 'no' }, 401);
+  // a provider from the list: Z.ai's Messages server, which takes the key either way
+  if (url.startsWith('https://api.z.ai/api/anthropic/v1/models')) return (init?.headers as Record<string, string>)['x-api-key'] === 'zk' ? json({ data: [{ id: 'glm-5' }], has_more: false }) : json({ error: { message: 'bad key' } }, 401);
   throw new TypeError('fetch failed');
 }) as typeof fetch;
 
@@ -71,6 +73,23 @@ describe('model endpoint helpers', () => {
     expect(config.provider.ollama).toEqual({
       npm: '@ai-sdk/openai-compatible', name: 'Ollama', options: { baseURL: 'http://127.0.0.1:11434/v1', apiKey: 'k' }, models: { m1: { name: 'm1' } },
     });
+  });
+
+  it('hands each request shape to the SDK inside OpenCode that speaks it, with the headers its provider asks for', () => {
+    const base = { kind: 'openai' as const, models: ['m'], createdAt: 1, apiKey: 'k' };
+    const config = JSON.parse(openCodeConfig([
+      { ...base, id: 'a', name: 'GLM Coding Plan', baseUrl: 'https://api.z.ai/api/anthropic/v1', providerKey: 'zai', preset: 'zai', api: 'anthropic' },
+      { ...base, id: 'b', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', providerKey: 'openai-custom', preset: 'openai', api: 'responses' },
+      { ...base, id: 'ep_go', name: 'OpenCode Go', baseUrl: 'https://opencode.ai/zen/go/v1', providerKey: 'opencode-go', preset: 'opencode-go' },
+      { ...base, id: 'd', name: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', providerKey: 'anthropic-custom', preset: 'anthropic', api: 'anthropic' },
+    ]));
+    expect(config.provider.zai).toMatchObject({ npm: '@ai-sdk/anthropic', options: { baseURL: 'https://api.z.ai/api/anthropic/v1', apiKey: 'k', headers: { authorization: 'Bearer k' } } });
+    expect(config.provider['openai-custom']).toMatchObject({ npm: '@ai-sdk/openai', options: { baseURL: 'https://api.openai.com/v1', apiKey: 'k' } });
+    expect(config.provider['openai-custom'].options.headers).toBeUndefined();
+    expect(config.provider['opencode-go']).toMatchObject({ npm: '@ai-sdk/openai-compatible', options: { headers: { 'x-opencode-session': 'ep_go' } } });
+    expect(config.provider['anthropic-custom'].options.headers).toBeUndefined();
+    expect(providerKeyFor({ kind: 'openai', name: 'Anything', preset: 'zai' }, new Set())).toBe('zai-custom');
+    expect(providerKeyFor({ kind: 'openai', name: 'Anything', preset: 'ramp' }, new Set())).toBe('ramp');
   });
 
   // OpenCode 2 keeps a session's MCP tools behind its `execute` tool; with that denied the model is offered them itself
@@ -132,6 +151,16 @@ describe('model endpoints', () => {
     const renamed = await s.endpoints.save({ id: hosted.id, kind: 'openai', name: 'Renamed', baseUrl: hosted.baseUrl, models: ['big-model'] });
     expect(renamed).toMatchObject({ providerKey: 'example', keySaved: true });
     expect((await s.endpoints.save({ id: hosted.id, kind: 'openai', name: 'Renamed', baseUrl: hosted.baseUrl, models: ['big-model'], apiKey: '' })).keySaved).toBe(false);
+
+    // a provider from the list: its own address, models read with its key, saved in its shape
+    expect((await s.endpoints.probe({ preset: 'zai', api: 'anthropic', baseUrl: 'ignored', apiKey: 'nope' })).error).toMatch(/API key/);
+    expect(await s.endpoints.probe({ preset: 'zai', api: 'anthropic', baseUrl: 'ignored', apiKey: 'zk' })).toEqual({ ok: true, models: ['glm-5'], baseUrl: 'https://api.z.ai/api/anthropic/v1' });
+    const zai = await s.endpoints.save({ kind: 'openai', preset: 'zai', api: 'anthropic', name: 'GLM Coding Plan', baseUrl: 'ignored', apiKey: 'zk', models: ['glm-5'] });
+    expect(zai).toMatchObject({ preset: 'zai', api: 'anthropic', baseUrl: 'https://api.z.ai/api/anthropic/v1', providerKey: 'zai-custom' });
+    expect(JSON.parse(runtime.hooks.secretEnv?.('opencode')!.OPENCODE_CONFIG_CONTENT!).provider['zai-custom'].npm).toBe('@ai-sdk/anthropic');
+    // one whose address needs a value says which
+    await expect(s.endpoints.save({ kind: 'openai', preset: 'cloudflare', name: 'Cloudflare AI Gateway', baseUrl: 'x', apiKey: 'c', models: ['openai/gpt-x'] })).rejects.toThrow(/Account ID/);
+    await s.endpoints.delete(zai.id);
 
     await s.endpoints.delete(ollama.id);
     await s.endpoints.delete(hosted.id);

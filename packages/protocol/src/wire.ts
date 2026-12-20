@@ -10,7 +10,7 @@ import { UsageRange, UsageScope, UsageSummarySchema } from './usage';
 import { LimitSampleSchema, ProviderLimitsSchema } from './limits';
 import { AgentCatalogSchema } from './modelCatalog';
 import { CHARACTER_BODY_MAX, CHARACTER_NAME_MAX, CHARACTER_PHOTO_BYTES, CHARACTER_PROMPT_MAX, CharacterDraftSchema, CharacterFaceSchema, CharacterSchema } from './characters';
-import { EndpointKind, ModelEndpointSchema } from './endpoints';
+import { EndpointApi, EndpointFields, EndpointKind, ModelEndpointSchema } from './endpoints';
 import { BotExportIncludeSchema, BotExportIncludedSchema, ExportableSchema, SharedSkillTextSchema } from './transfer';
 import { DashboardParamsSchema, DataQueryParamsSchema, DocumentParamsSchema } from './documents';
 import { PasswordManagerId, PasswordManagerStateSchema, VAULT_SAVE_MANY_MAX, VaultItemFieldsSchema, VaultItemSchema, VaultKind, VaultSecretField } from './vault';
@@ -652,7 +652,12 @@ export const Methods = {
    * when no `apiKey` is given. Owner only.
    */
   'endpoints.probe': {
-    params: z.object({ id: Id.optional(), baseUrl: z.string().trim().min(1), apiKey: z.string().max(4096).optional() }),
+    params: z.object({
+      id: Id.optional(), baseUrl: z.string().trim().min(1), apiKey: z.string().max(4096).optional(),
+      preset: z.string().max(40).optional(), api: EndpointApi.optional(), fields: EndpointFields.optional(),
+      /** for a provider with no model list: the model to ask once, to check the key */
+      model: z.string().max(200).optional(),
+    }),
     /** `baseUrl`: the address that answered (`/v1` added when the server wanted it) */
     result: z.object({ ok: z.boolean(), models: z.array(z.string()), baseUrl: z.string(), error: z.string().optional() }),
   },
@@ -664,6 +669,7 @@ export const Methods = {
     params: z.object({
       id: Id.optional(), kind: EndpointKind, name: z.string().trim().min(1).max(40), baseUrl: z.string().trim().min(1),
       apiKey: z.string().max(4096).optional(), models: z.array(z.string().trim().min(1)).min(1).max(200),
+      preset: z.string().max(40).optional(), api: EndpointApi.optional(), fields: EndpointFields.optional(),
     }),
     result: ModelEndpointSchema,
   },

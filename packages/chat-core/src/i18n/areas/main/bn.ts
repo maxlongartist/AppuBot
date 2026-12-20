@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'সার্ভার {status} উত্তর দিয়েছে। ঠিকানাটি দেখুন।',
   'main.modelEndpoints.noModels': 'সার্ভারে এখনো কোনো চ্যাট মডেল নেই।',
   'main.modelEndpoints.timeout': 'সার্ভার উত্তর দেয়নি। এটি কি চলছে?',
+  'main.modelEndpoints.needField': '{field} লিখুন।',
   'main.modelEndpoints.nothingThere': 'সেই ঠিকানায় কিছুই উত্তর দেয় না। সার্ভার কি চলছে?',
   'main.modelEndpoints.saveFailed': 'এন্ডপয়েন্ট সেভ করা যায়নি: {error}',
   'main.limits.notSetUp': 'এজেন্ট সেট আপ করা নেই',

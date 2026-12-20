@@ -428,6 +428,7 @@ export default {
   'main.modelEndpoints.status': 'Le serveur a répondu {status}. Vérifiez l’adresse.',
   'main.modelEndpoints.noModels': 'Le serveur ne propose encore aucun modèle de chat.',
   'main.modelEndpoints.timeout': 'Le serveur n’a pas répondu. Est-il lancé ?',
+  'main.modelEndpoints.needField': 'Saisissez {field}.',
   'main.modelEndpoints.nothingThere': 'Rien ne répond à cette adresse. Le serveur est-il lancé ?',
   'main.modelEndpoints.saveFailed': 'Impossible d’enregistrer le point d’accès : {error}',
   'main.limits.notSetUp': 'l’agent n’est pas configuré',

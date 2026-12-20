@@ -56,7 +56,7 @@ export interface ModelDeps {
   /** AppuBot AI's lane; null signed out */
   lane: CloudLane | null;
   /** a custom model server by the provider key OpenCode knows it as, with its key */
-  endpoint?(providerKey: string): { baseUrl: string; apiKey?: string; name?: string } | undefined;
+  endpoint?(providerKey: string): { baseUrl: string; apiKey?: string; name?: string; api?: 'chat' | 'responses' | 'anthropic' } | undefined;
   /** the agent's CLI as its sessions run it (its env, keys and login home) */
   codexCli?(providerId: string): Promise<ProgramCli | undefined>;
   claudeCli?(providerId: string): Promise<ProgramCli | undefined>;
@@ -126,7 +126,8 @@ export async function plannerFor(pick: HeyAppuModelPick, deps: ModelDeps): Promi
       return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: heyAppuCompany(providerId, modelId)!, baseUrl: known.baseUrl, model: m.model, apiKey: key, ...(m.provider === 'openai' ? { completionTokens: true } : {}), ...f }) };
     }
     const server = deps.endpoint?.(m.provider);
-    if (!server) return { reason: 'no-fast-path' };
+    // the planner speaks Chat Completions; a Responses or Messages server runs through OpenCode only
+    if (!server || (server.api && server.api !== 'chat')) return { reason: 'no-fast-path' };
     return { model: new OpenAiCompatiblePlanner({ provider: m.provider, company: isLocalUrl(server.baseUrl) ? THIS_COMPUTER : m.provider, baseUrl: server.baseUrl, model: m.model, ...(server.apiKey ? { apiKey: server.apiKey } : {}), ...f }) };
   }
   return { reason: 'no-fast-path' };

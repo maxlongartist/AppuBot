@@ -885,6 +885,8 @@ export const CloudOverviewSchema = z.object({
    * team routes with their account id. Absent from a backend from before it.
    */
   workspace: z.lazy(() => CloudTeamSchema).optional().catch(undefined),
+  /** the cloud brain is on for this account (protocol `brain.ts`): only then do apps call `/v1/brain`. Absent: off */
+  brain: z.boolean().optional().catch(undefined),
 });
 export type CloudOverview = z.infer<typeof CloudOverviewSchema>;
 

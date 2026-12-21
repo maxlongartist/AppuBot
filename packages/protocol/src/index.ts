@@ -46,3 +46,4 @@ export * from './model';
 export * from './approvals';
 export * from './botFile';
 export * from './marketplace';
+export * from './brain';

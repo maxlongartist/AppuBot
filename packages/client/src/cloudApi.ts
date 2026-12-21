@@ -120,6 +120,8 @@ export class CloudApi {
   }
   session(): Promise<CloudSession> { return this.call('GET', '/auth/session', CloudSessionSchema); }
   async signOut(): Promise<void> { try { await this.call('POST', '/auth/signout', okSchema, {}); } finally { this.token = null; } }
+  /** the account deleted for good (only where it says `canDelete`); the session goes with it */
+  async deleteAccount(): Promise<void> { await this.call('POST', '/account/delete', okSchema, { confirm: 'delete' }); this.token = null; }
 
   // --- the account and the computer ---
   // Every computer and billing call takes an optional `team`: absent, the person's own cloud computer; a team's id,

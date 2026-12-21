@@ -672,6 +672,18 @@ export class CloudAccountService {
     return { ok: true };
   }
 
+  /**
+   * The person deletes their account for good (Settings › Account › Delete account, asked first): only where the
+   * account says `canDelete`. The backend closes it as support would; then this Mac forgets the session.
+   */
+  async deleteAccount(): Promise<{ ok: true }> {
+    this.signedIn();
+    try { await this.api.deleteAccount(); } catch (e) { throw this.wrap(e); }
+    this.ctx.log.info('cloud: the account was deleted');
+    this.forget();
+    return { ok: true };
+  }
+
   /** the backend answered 401: the session is gone (expired, revoked) */
   private sessionRefused(): void {
     if (!this.account) return;

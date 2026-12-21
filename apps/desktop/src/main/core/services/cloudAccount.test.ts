@@ -198,6 +198,23 @@ describe('the cloud account', () => {
     expect((await acc.status()).signedIn).toBe(false);
   });
 
+  it('deletes the account only where the backend offers it, then forgets the session here', async () => {
+    const acc = mac.services.cloudAccount;
+    fake.set('running');
+    const { state } = await acc.startSignIn();
+    await acc.finishSignIn({ code: 'c-del', state });
+    expect((await acc.refresh()).account?.canDelete).toBeUndefined();
+    await expect(acc.deleteAccount()).rejects.toBeTruthy();
+    expect((await acc.status()).signedIn).toBe(true);
+    fake.offerDelete(true);
+    expect((await acc.refresh()).account?.canDelete).toBe(true);
+    expect(await acc.deleteAccount()).toEqual({ ok: true });
+    expect(fake.requests.at(-1)).toMatchObject({ method: 'POST', path: '/account/delete', body: { confirm: 'delete' } });
+    expect((await acc.status()).signedIn).toBe(false);
+    expect(existsSync(join(root, 'mac', 'data', 'cloud-account.json'))).toBe(false);
+    fake.offerDelete(false);
+  });
+
   it('pairs in its old place after signing out and in again, and a full cloud computer’s refusal has a code of its own', async () => {
     // a cloud computer keeps a few devices only; a Mac whose every sign-in was a new device there locked itself out
     const acc = mac.services.cloudAccount;

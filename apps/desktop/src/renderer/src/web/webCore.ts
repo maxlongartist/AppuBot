@@ -344,6 +344,7 @@ export class WebCore implements GatewayLike {
     'cloudAccount.status': (p) => this.status(p.refresh),
     'cloudAccount.signIn': () => { location.assign(signInUrl()); return { url: `${this.origin}${signInUrl()}`, state: '' }; },
     'cloudAccount.signOut': () => this.signOut(),
+    'cloudAccount.deleteAccount': async () => { await this.act(() => this.api.deleteAccount()); return this.signOut(); },
     'cloudAccount.checkout': (p) => this.act(() => this.api.checkout(p)),
     'cloudAccount.addComputer': (p) => this.act(() => this.api.addComputer(p)),
     'cloudAccount.renameComputer': (p) => this.act(() => this.api.renameComputer(p.computer, p.name), true),

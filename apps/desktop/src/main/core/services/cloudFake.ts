@@ -49,6 +49,8 @@ export interface FakeCloudFile {
   /** a launch gift is on (the free Claude day: `GET /promo` says open for the next `giftHours`, default 24; its token is a stand-in, so the card and pickers show but Claude doesn't answer) */
   gift?: boolean;
   giftHours?: number;
+  /** the backend offers Delete account (its switch on): `canDelete` on the account, and `POST /account/delete` answers */
+  canDelete?: boolean;
 }
 
 export interface CloudFakeOptions {
@@ -206,6 +208,9 @@ export class CloudFakeBackend {
     if (!this.token) this.signedOutByState = false;
   }
 
+  /** the backend's Delete account switch, as `canDelete` in the watched file sets it */
+  offerDelete(on: boolean): void { this.file = { ...this.file, canDelete: on }; }
+
   private readFile(): void {
     if (!this.o.file || !existsSync(this.o.file)) return;
     try {
@@ -252,6 +257,7 @@ export class CloudFakeBackend {
       id: ME, email: this.file.email ?? 'you@example.com', createdAt: now - 40 * DAY, signupsOpen: this.state !== 'sold-out', emailVerified: true,
       teams: this.teams.map((t) => this.teamSummary(t)),
       invites: this.invitesForMe.filter((i) => i.expiresAt > now).map(({ team: _t, ...i }) => i),
+      ...(this.file.canDelete ? { canDelete: true } : {}),
     };
     // a first plan starts with the trial (as the real backend offers it)
     if (['no-plan', 'sold-out'].includes(this.state)) return { ...base, trialDays: this.teams.length ? 0 : FAKE_TRIAL_DAYS };
@@ -427,6 +433,12 @@ export class CloudFakeBackend {
     }
     if (path === '/auth/session') return this.json(200, session());
     if (path === '/auth/signout' && method === 'POST') { this.token = null; return this.json(200, { ok: true }); }
+    if (path === '/account/delete' && method === 'POST') {
+      if (!this.file.canDelete) return this.error(404, 'not_found', 'Not found.');
+      if ((body as { confirm?: string } | undefined)?.confirm !== 'delete') return this.error(400, 'bad_request', 'Say delete to delete the account.');
+      this.token = null;
+      return this.json(200, { ok: true });
+    }
     if (path === '/account') return this.json(200, this.account());
     if (path === '/computer') return this.json(200, this.computer());
     // the account views in one request, as the backend answers them

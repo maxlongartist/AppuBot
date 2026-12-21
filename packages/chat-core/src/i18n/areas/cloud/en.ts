@@ -396,6 +396,9 @@ export const en = {
   'cloud.account.sameAccount': 'The same account on this {machine}, your phone and the web.',
   'cloud.account.signOut': 'Sign out',
   'cloud.account.signOut.desc': 'Only on this {machine}. Your bots stay here.',
+  'cloud.account.delete': 'Delete account',
+  'cloud.account.delete.ask': 'Delete your account?',
+  'cloud.account.delete.body': 'Your AppuBot account, its cloud bots, chats and files, and your plan are deleted for good. Bots on this {machine} stay.',
   'cloud.account.updateApp': 'Update AppuBot to sign in.',
   // the plan cards (the paywall)
   'cloud.paywall.plansFor': 'Plans for',
@@ -424,6 +427,7 @@ export const en = {
   // toasts when an account action fails (titles) or succeeds
   'cloud.account.err.signIn': 'Couldn’t start signing in',
   'cloud.account.err.signOut': 'Couldn’t sign out',
+  'cloud.account.err.delete': 'Couldn’t delete your account',
   'cloud.account.err.checkout': 'Couldn’t open the checkout',
   'cloud.account.err.preview': 'Couldn’t read the plan change',
   'cloud.account.err.seats': 'Couldn’t change the seats',

@@ -302,6 +302,8 @@ export const CloudAccountSchema = z.object({
   teams: z.array(z.lazy(() => CloudTeamSummarySchema)).optional(),
   /** team invites waiting for this person's email */
   invites: z.array(z.lazy(() => CloudInviteForMeSchema)).optional(),
+  /** the person may delete their account from the app (`POST /v1/account/delete`); absent: the app offers no Delete account */
+  canDelete: z.boolean().optional().catch(undefined),
 });
 export type CloudAccount = z.infer<typeof CloudAccountSchema>;
 
@@ -1184,6 +1186,8 @@ export const CloudGatewayMethods = {
   /** the deep link came back (`appubot://cloud/signed-in?code&state`); main calls this itself */
   'cloudAccount.finishSignIn': { params: z.object({ code: z.string(), state: z.string() }), result: CloudAccountViewSchema },
   'cloudAccount.signOut': { params: z.object({}), result: ok },
+  /** the account deleted for good (`POST /v1/account/delete`), then signed out here; only where the account says `canDelete` */
+  'cloudAccount.deleteAccount': { params: z.object({}), result: ok },
   /** a Dodo checkout link for a plan (a Work plan with its `members`), opened in the browser */
   'cloudAccount.checkout': { params: CloudCheckoutRequestSchema, result: CloudCheckoutResponseSchema },
   /**

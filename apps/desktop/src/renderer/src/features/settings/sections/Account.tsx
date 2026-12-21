@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { computerDisplayName, computerSlot, ownServers, repairActive, fixOffer, serverSpecsText, serverState, type ServerState } from '@appubot/chat-core';
 import type { CloudAccountView, CloudComputer, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
-import { ChevronDown, ChevronRight, LogOut } from '../../../components/ui/icons';
+import { ChevronDown, ChevronRight, LogOut, Trash2 } from '../../../components/ui/icons';
 import {
-  Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, Spinner, cn, type BadgeTone,
+  Badge, Button, Dialog, Icon, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, Spinner, cn, type BadgeTone,
 } from '../../../components/ui';
 import { useNow } from '../../../lib/hooks';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
 import { useMacName } from '../../../lib/macName';
 import { ui } from '../../../lib/store';
-import { fixStart, signOutOfCloud, useCloud } from '../../cloud/cloudAccount';
+import { deleteCloudAccount, fixStart, signOutOfCloud, useCloud } from '../../cloud/cloudAccount';
 import { forgetCloud } from '../../cloud/cloudClient';
 import { CloudSignIn } from '../../cloud/CloudSignIn';
 import { InvitesGroup, PersonAvatar } from '../../cloud/CloudTeams';
@@ -25,8 +25,8 @@ import { SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from '.
  * Settings › Account (the redesign, PROPOSAL.md §3.2): who you are (the email, Sign out), your computers (the AppuBot
  * computer with Awake / Asleep, each team's, this Mac by its own name), each with a Manage that holds Fix your computer (Update /
  * Recover / Reset) and nothing else, then the ways to the plan (the Billing popup) and to what was used (the Usage
- * page). No "Download my bots" (owner's call, 2026-11-07). There is no
- * Delete account (2026-11-06: people can't close their account themselves; support does). Watching a computer's screen
+ * page). No "Download my bots" (owner's call, 2026-11-07). Delete account sits under Sign out, asked first, only
+ * where the account says `canDelete` (the backend's switch). Watching a computer's screen
  * lives in the right panel's Computer tab, switching computers in the sidebar's switcher; money is Billing's. A team's
  * people follow on the page (Team.tsx), and Sign out is set apart at its foot.
  */
@@ -226,17 +226,49 @@ function PlanGroup({ view }: { view: CloudAccountView }) {
   );
 }
 
-/** Sign out, set apart at the foot of the page (nothing while signed out). */
+/** "Delete your account?", Delete account / Cancel: the account closed for good, then signed out here. */
+function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  const busy = useCloud((s) => !!s.busy.deleteAccount);
+  const remove = async () => {
+    if (await deleteCloudAccount()) { forgetCloud(); onClose(); }
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={busy ? () => undefined : onClose}
+      size="md"
+      title={t('cloud.account.delete.ask')}
+      description={t('cloud.account.delete.body', machineParams())}
+      footer={(
+        <>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="danger" loading={busy} onClick={() => void remove()}>{t('cloud.account.delete')}</Button>
+        </>
+      )}
+    />
+  );
+}
+
+/** Sign out, set apart at the foot of the page, and Delete account under it where the account offers it (nothing while signed out). */
 export function AccountSignOut() {
   const t = useT();
   const signedIn = useCloud((s) => !!s.view?.signedIn);
+  const canDelete = useCloud((s) => !!s.view?.account?.canDelete);
   const busy = useCloud((s) => !!s.busy.signOut);
+  const [asking, setAsking] = useState(false);
   if (!signedIn) return null;
   return (
     <SettingsCard>
       <SettingRow title={t('cloud.account.signOut')} description={t('cloud.account.signOut.desc', machineParams())}>
         <Button size="sm" variant="secondary" icon={LogOut} loading={busy} onClick={async () => { if (await signOutOfCloud()) forgetCloud(); }}>{t('cloud.account.signOut')}</Button>
       </SettingRow>
+      {canDelete ? (
+        <SettingRow title={t('cloud.account.delete')}>
+          <Button size="sm" variant="danger" icon={Trash2} onClick={() => setAsking(true)}>{t('cloud.account.delete')}</Button>
+        </SettingRow>
+      ) : null}
+      <DeleteAccountDialog open={asking} onClose={() => setAsking(false)} />
     </SettingsCard>
   );
 }

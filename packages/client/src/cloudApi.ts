@@ -170,6 +170,8 @@ export class CloudApi {
   desktopLink(team?: CloudScope): Promise<CloudDesktopLink> { return this.call('POST', `${computerPath(team)}/desktop`, CloudDesktopLinkSchema, {}); }
   notices(after: number, team?: CloudScope): Promise<CloudNotices> { return this.call('GET', `${computerPath(team)}/notices?after=${after}`, CloudNoticesSchema); }
   accessLog(team?: CloudScope): Promise<CloudAccessLog> { return this.call('GET', `${computerPath(team)}/access-log`, CloudAccessLogSchema); }
+  /** `GET /v1/brain/access-log`: the account's cloud brain's log, in the computer's shape (its vault's releases and refusals too) */
+  brainAccessLog(): Promise<CloudAccessLog> { return this.call('GET', '/brain/access-log', CloudAccessLogSchema); }
   /** wakes a live computer for "Download my bots" (refused on hold or after the plan ended) */
   exportStart(team?: CloudScope): Promise<CloudComputer> { return this.call('POST', `${computerPath(team)}/export-start`, CloudComputerSchema, {}); }
   /** Fix your computer (owners; a team's admins): its saved copies, newest first (an Agent37 read: never wakes it) */

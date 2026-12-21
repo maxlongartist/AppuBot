@@ -35,6 +35,7 @@ const backend: typeof fetch = async (input, init) => {
     if (path === '/brain/gw/api/health') return st.wire === 200 ? json(200, { ok: true, version: 'cloud', hostName: 'AppuBot Cloud' }) : json(st.wire, { error: { code: st.wire === 404 ? 'not_found' : 'brain_off', message: 'no' } });
     if (path === '/brain/ticket' && method === 'POST') return st.ticket === 200 ? json(200, { ticket: 'bt1.x.y', url: 'wss://cloud.test/v1/brain/socket?ticket=bt1.x.y', expiresAt: Date.now() + 60_000 }) : json(403, { error: { code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' } });
     if (path === '/brain' && method === 'GET') return json(200, { enabled: true, plan: 'free', caps: null, usage: null, home: null });
+    if (path === '/brain/access-log' && method === 'GET') return json(200, { items: [{ at: 1_700_000_000_000, action: 'vault.release', actor: 'system', reason: 'Scout signed in to github.com' }] });
     return json(404, { error: { code: 'not_found', message: 'no' } });
   }
   return fake.fetch(input, init);
@@ -119,6 +120,13 @@ describe('the brain’s gateway on the Mac’s account', () => {
     const r = await mac.services.cloudAccount.brainWireFetch('/files/f_1');
     expect(r.status).toBe(404);
     expect(asked).toContain('GET /brain/gw/files/f_1');
+  });
+
+  it('the access log of an account whose cloud is its brain is the brain’s', async () => {
+    asked.length = 0;
+    const log = await mac.services.cloudAccount.accessLog();
+    expect(log.items.map((i) => i.action)).toEqual(['vault.release']);
+    expect(asked).toEqual(['GET /brain/access-log']);
   });
 
   it('a refused ticket keeps the backend’s code and words', async () => {

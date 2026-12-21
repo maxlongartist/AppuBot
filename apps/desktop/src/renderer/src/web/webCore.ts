@@ -15,7 +15,7 @@ import {
   type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
   type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Settings, type Snapshot,
 } from '@appubot/protocol';
-import { computerOfSlot, computerSlot, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
+import { computerOfSlot, computerSlot, hasComputer, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
 import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
@@ -390,7 +390,8 @@ export class WebCore implements GatewayLike {
     'cloudAccount.desktopLink': (p) => this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team))),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },
     'cloudAccount.notices': (p) => this.act(() => this.api.notices(p.after, this.on(p.computer ? computerSlot(p.computer) : p.team))),
-    'cloudAccount.accessLog': (p) => this.act(() => this.api.accessLog(this.on(p.computer ? computerSlot(p.computer) : p.team))),
+    // the account's own cloud is its brain (no computer of its own): the brain's log
+    'cloudAccount.accessLog': (p) => this.act(() => (!p.computer && !p.team && this.view.brain === true && !hasComputer(this.view) ? this.api.brainAccessLog() : this.api.accessLog(this.on(p.computer ? computerSlot(p.computer) : p.team)))),
     'cloudAccount.exportStart': (p) => this.act(() => this.api.exportStart(this.on(p.computer ? computerSlot(p.computer) : p.team)), true),
     'cloudAccount.backups': (p) => this.act(() => this.api.backups(this.on(p.computer ? computerSlot(p.computer) : p.team))),
     'cloudAccount.repair': (p) => { const { team, computer, ...b } = p; return this.act(() => this.api.repair(b, this.on(computer ? computerSlot(computer) : team)), true); },

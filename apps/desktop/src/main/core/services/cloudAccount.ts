@@ -37,7 +37,7 @@ import {
   type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
-import { cloudNoticeTitle, computerOfSlot, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
+import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { writeFileAtomic } from '../store';
 import { installIdFor } from './installId';
@@ -865,7 +865,11 @@ export class CloudAccountService {
   }
 
   notices(after: number, team?: string): Promise<{ seq: number; items: CloudNotice[] }> { return this.call(() => this.api.notices(after, this.on(team, true))); }
-  accessLog(team?: string): Promise<{ items: { at: number; action: string; actor: 'system' | 'user' | 'support'; reason?: string }[] }> { return this.call(() => this.api.accessLog(this.on(team, true))); }
+  accessLog(team?: string): Promise<{ items: { at: number; action: string; actor: 'system' | 'user' | 'support'; reason?: string }[] }> {
+    // the account's own cloud is its brain (no computer of its own): the brain's log
+    if (!team && this.view.brain === true && !hasComputer(this.view)) return this.call(() => this.api.brainAccessLog());
+    return this.call(() => this.api.accessLog(this.on(team, true)));
+  }
 
   /** Fix your computer: the saved copies Reset can go back to (owners; a team's admins). */
   backups(team?: string): Promise<CloudBackupList> { return this.call(() => this.api.backups(this.on(team))); }

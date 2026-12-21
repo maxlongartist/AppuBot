@@ -223,9 +223,11 @@ function computerFor(s: MockCloudState): CloudComputer | undefined {
   }
 }
 
+/** each plan's cloud storage, which the catalog carries once the cloud brain is on (`&brain=<state>`) */
+const BRAIN_STORAGE_GB: Partial<Record<CloudPlanId, number>> = { starter: 1, pro: 5, max: 10, ultra: 20 };
 function catalog(): CloudCatalog | undefined {
   if (q().get('catalog') === '0') return undefined;
-  return { ...CATALOG, asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('signin') === 'required' ? { requireSignIn: true } : {}), ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
+  return { ...CATALOG, ...(mockBrainState() ? { plans: CATALOG.plans.map((p) => ({ ...p, storageQuotaBytes: BRAIN_STORAGE_GB[p.id]! * 1024 ** 3 })) } : {}), asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('signin') === 'required' ? { requireSignIn: true } : {}), ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
 }
 /** the trial a first plan starts with in the mock, as the backend has it: 3 days for $1; `&trial=0` none, `&trial=on` the plan shown is on it; `&trialprice=0` its days are free */
 const mockTrialDays = (): number => (q().get('trial') === '0' ? 0 : 3);

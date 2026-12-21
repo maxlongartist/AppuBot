@@ -920,6 +920,7 @@ export default {
   'shared.app.noBots': 'Tidak ada bot',
   'shared.app.someBots': '{count} dari {total} bot',
   'shared.cloud.shape': 'RAM {memory} GB · {cpu} vCPU · disk {disk} GB',
+  'shared.cloud.shapeStorage': 'RAM {memory} GB · {cpu} vCPU · penyimpanan {disk} GB',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'per bulan',
   'shared.cloud.aYear': 'per tahun',

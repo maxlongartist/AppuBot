@@ -8,7 +8,7 @@
 import type { CloudAccountView, CloudCredit, CloudInterval, CloudPlanId, CloudPrice, CloudTeam, CloudTeamMember, CloudTeamView, CloudWorkCatalogPlan, SystemInfo } from '@appubot/protocol';
 import {
   CLOUD_ENDED_KEEP_DAYS, keepDaysText, inviteStatusText, moneyText, planTitle, priceText, scheduledChangeText,
-  scheduledSeatsText, seatsText, shapeText, shortDate, computerDisplayName, teamRoleText, workPrice,
+  scheduledSeatsText, seatsText, shapeText, planShapeText, catalogStorageQuota, shortDate, computerDisplayName, teamRoleText, workPrice,
   personalPaywall as cardsPersonal, workPaywall as cardsWork, paywallIntervals as intervalsOf,
   type PaywallCard, type PaywallKind, trialBadge,
   cloudPhase, hasComputer, teamAsView, type CloudPhase,
@@ -90,7 +90,7 @@ export function planCard(v: CloudAccountView | null | undefined, phase: CloudPha
   if (!sub) return null;
   const plan = v?.computer?.plan;
   const name = plan?.name ?? planName(v, sub.plan);
-  const shape = plan?.shape ? shapeText(plan.shape) : '';
+  const shape = plan?.shape ? planShapeText(plan.shape, catalogStorageQuota(v?.catalog, plan.id)) : '';
   const actual = v?.computer?.computer?.shape;
   const differs = !!actual && !!plan?.shape && (actual.cpu !== plan.shape.cpu || actual.memory !== plan.shape.memory || actual.disk !== plan.shape.disk);
   const attention = phase === 'on-hold' || phase === 'past-due';
@@ -118,7 +118,7 @@ export function planName(v: CloudAccountView | null | undefined, id: CloudPlanId
 
 /** The plans the picker can sell at an interval (those the catalog prices), in the catalog's order. */
 export function pickerPlans(v: CloudAccountView | null | undefined, interval: CloudInterval): { id: CloudPlanId; name: string; blurb: string; shape: string; price: string }[] {
-  return (v?.catalog?.plans ?? []).filter((p) => p[interval]).map((p) => ({ id: p.id, name: p.name, blurb: p.blurb, shape: shapeText(p.shape), price: priceText(p[interval]!) }));
+  return (v?.catalog?.plans ?? []).filter((p) => p[interval]).map((p) => ({ id: p.id, name: p.name, blurb: p.blurb, shape: planShapeText(p.shape, p.storageQuotaBytes), price: priceText(p[interval]!) }));
 }
 
 /** What `SystemInfo.cloud` turns off: a cloud computer is Linux in a data centre (plan §4.2). */

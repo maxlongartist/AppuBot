@@ -978,6 +978,7 @@ export default {
   'shared.app.noBots': 'Keine Bots',
   'shared.app.someBots': '{count} von {total} Bots',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB Speicher',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB Speicher',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'pro Monat',
   'shared.cloud.aYear': 'pro Jahr',

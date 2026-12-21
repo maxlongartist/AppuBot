@@ -978,6 +978,7 @@ export default {
   'shared.app.noBots': 'কোনো বট নেই',
   'shared.app.someBots': '{total}টির মধ্যে {count}টি বট',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB ডিস্ক',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB স্টোরেজ',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'প্রতি মাসে',
   'shared.cloud.aYear': 'প্রতি বছরে',

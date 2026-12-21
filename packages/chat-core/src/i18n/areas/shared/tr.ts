@@ -978,6 +978,7 @@ export default {
   'shared.app.noBots': 'Bot yok',
   'shared.app.someBots': '{total} bottan {count}',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB disk',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB depolama',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'aylık',
   'shared.cloud.aYear': 'yıllık',

@@ -5,7 +5,7 @@
  * is hidden ("Ada finished", "Ada needs you"). Pure functions over plain numbers and the protocol's `CloudState`.
  * Prices and plan names come from the backend's catalog (the backend's config is the one place they live).
  */
-import { APPUBOT_AI_PROVIDER_ID, CLOUD_TEAM_MEMBERS, cloudPaidSeats, type CloudCredit, type CloudCreditStatus, type CloudInterval, type CloudPrice, type CloudShape, type CloudState, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudWorkCatalogPlan, type PushKind } from '@appubot/protocol';
+import { APPUBOT_AI_PROVIDER_ID, CLOUD_TEAM_MEMBERS, cloudPaidSeats, type CloudCatalog, type CloudCredit, type CloudCreditStatus, type CloudInterval, type CloudPlanId, type CloudPrice, type CloudShape, type CloudState, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudWorkCatalogPlan, type PushKind } from '@appubot/protocol';
 import { intlLocale, t, tn } from './i18n';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -46,6 +46,21 @@ export function personInitials(email: string, name?: string | null): string {
 /** "4 vCPU · 8 GB RAM · 20 GB disk" (a plan's size, or what the computer actually has). */
 export function shapeText(s: CloudShape): string {
   return t('shared.cloud.shape', { memory: s.memory, cpu: s.cpu, disk: s.disk });
+}
+
+/** A plan's storage in GB: the catalog's `storageQuotaBytes` once the cloud brain is on, else its computer's disk. */
+export function planStorageGb(s: Pick<CloudShape, 'disk'>, quotaBytes?: number): number {
+  return quotaBytes === undefined ? s.disk : Math.round((quotaBytes / 1024 ** 3) * 10) / 10;
+}
+
+/** A plan's size as `shapeText`, with its cloud storage in place of the disk once the catalog gives it. */
+export function planShapeText(s: CloudShape, quotaBytes?: number): string {
+  return quotaBytes === undefined ? shapeText(s) : t('shared.cloud.shapeStorage', { memory: s.memory, cpu: s.cpu, disk: planStorageGb(s, quotaBytes) });
+}
+
+/** The catalog's `storageQuotaBytes` for a plan (absent until the cloud brain is on). */
+export function catalogStorageQuota(catalog: CloudCatalog | null | undefined, id: CloudPlanId | undefined): number | undefined {
+  return id ? catalog?.plans.find((p) => p.id === id)?.storageQuotaBytes : undefined;
 }
 
 /** "4 vCPU / 8 GB" for a short label (the plan card's second line, the switcher). */

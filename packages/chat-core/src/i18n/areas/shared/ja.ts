@@ -920,6 +920,7 @@ export default {
   'shared.app.noBots': 'ボットなし',
   'shared.app.someBots': '{count}/{total}体のボット',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB ディスク',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB ストレージ',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': '/ 月',
   'shared.cloud.aYear': '/ 年',

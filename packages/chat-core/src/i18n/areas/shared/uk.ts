@@ -1093,6 +1093,7 @@ export default {
   'shared.app.noBots': 'Немає ботів',
   'shared.app.someBots': '{count} з {total} ботів',
   'shared.cloud.shape': '{memory} ГБ ОЗП · {cpu} vCPU · {disk} ГБ диска',
+  'shared.cloud.shapeStorage': '{memory} ГБ ОЗП · {cpu} vCPU · {disk} ГБ сховища',
   'shared.cloud.shapeShort': '{memory} ГБ / {cpu} vCPU',
   'shared.cloud.aMonth': 'на місяць',
   'shared.cloud.aYear': 'на рік',

@@ -93,6 +93,12 @@ describe('words', async () => {
     expect(pickerPlans(view(), 'monthly')[1]!.shape).toBe('8 GB RAM · 4 vCPU · 20 GB disk');
     expect(pickerPlans({ signedIn: true, paired: false }, 'monthly')).toEqual([]);
   });
+  it('the plan card and the picker show a plan\'s cloud storage once the catalog gives it, the disk until then', () => {
+    const GB = 1024 ** 3;
+    const v = { ...view(), catalog: { ...catalog, plans: catalog.plans.map((p) => (p.id === 'pro' ? { ...p, storageQuotaBytes: 5 * GB } : p)) } };
+    expect(planCard(v, 'asleep', now)!.shape).toBe('8 GB RAM · 4 vCPU · 5 GB storage');
+    expect(pickerPlans(v, 'monthly').map((p) => p.shape)).toEqual(['4 GB RAM · 2 vCPU · 12 GB disk', '8 GB RAM · 4 vCPU · 5 GB storage', '16 GB RAM · 4 vCPU · 40 GB disk']);
+  });
   it('turns off what a cloud computer lacks, nothing on a Mac', () => {
     expect(Object.values(cloudLacks({ cloud: undefined })).some(Boolean)).toBe(false);
     expect(cloudLacks({ cloud: { state: 'ok' } })).toEqual({ voice: true, power: true, permissions: true, teach: false, agentCursor: true, vaultCards: true, background: true });

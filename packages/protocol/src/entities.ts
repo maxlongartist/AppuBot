@@ -1497,6 +1497,12 @@ export const SettingsSchema = z.object({
   /** the language every bot writes to the user in (a language tag, Settings › Global); absent or empty: the device's */
   replyLanguage: z.string().max(35).optional(),
   /**
+   * The person's time zone (an IANA name), for an account in AppuBot Cloud with no computer of its own: the bots'
+   * sense of the time and the routines made without a zone use it. Absent: the zone the account was last read from.
+   * A computer runs on its own clock (`SystemInfo.timeZone`) and leaves it unused.
+   */
+  timeZone: z.string().max(64).optional(),
+  /**
    * Speech on this computer (voice mode, dictation, Telegram voice notes): which speech-to-text model hears you
    * (`sttModel`, see `VOICE_MODELS`), the language it should expect (`auto`: the model finds it; it applies only to
    * models that take one, `VoiceModelInfo.languages`), which model reads replies aloud (`ttsModel`) and in which of

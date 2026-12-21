@@ -7,7 +7,7 @@
  * Put on screen by the computer switcher in place of the person's own cloud computer while the account's switch is
  * on (cloudClient.ts).
  */
-import { BRAIN_LIMITS, SettingsSchema, type Bot, type BrainChat, type BrainEntry, type EventName, type FileAttachment, type Message, type MethodName, type MethodParams, type MethodResult, type Snapshot, type Thread } from '@appubot/protocol';
+import { BRAIN_LIMITS, ComputerStatusSchema, SettingsSchema, type Bot, type BrainChat, type BrainEntry, type EventName, type FileAttachment, type Message, type MethodName, type MethodParams, type MethodResult, type Snapshot, type Thread } from '@appubot/protocol';
 import { brainMessages, brainPreview, brainReplyId, brainTaskActive, brainThread } from '@appubot/chat-core';
 import { GatewayError, localGateway, type CallOptions, type ConnectionState, type GatewayLike } from '../../lib/gateway';
 import { t } from '../../lib/i18n';
@@ -24,8 +24,8 @@ export const BRAIN_CLIENT = Symbol('brain');
 function emptySystem(): Snapshot['system'] {
   return {
     version: '', hostName: 'AppuBot Cloud', platform: 'linux', arch: 'x64', homeDir: '/', dataDir: '/', uptimeSec: 0,
-    tailscale: { installed: false, running: false }, gateway: { port: 0, bind: 'loopback' },
-  } as unknown as Snapshot['system'];
+    tailscale: { installed: false, running: false, ips: [] }, gateway: { port: 0, hosts: [] },
+  };
 }
 
 export class BrainGateway implements GatewayLike {
@@ -100,7 +100,7 @@ export class BrainGateway implements GatewayLike {
     const settings = localGateway().snapshot?.settings ?? SettingsSchema.parse({});
     this.snapshot = {
       bots: this.bots(), threads: this.threads(s), providers: [], pendingPermissions: [], devices: [], routines: [], channels: [], skills: [], groups: [], characters: [],
-      computer: { backend: 'none', available: false, permissions: { accessibility: false, screenRecording: false } } as unknown as Snapshot['computer'],
+      computer: ComputerStatusSchema.parse({ backend: 'none', available: false, permissions: { accessibility: false, screenRecording: false } }),
       settings, system: emptySystem(),
     };
     for (const b of this.snapshot.bots) this.botsSent.set(b.id, JSON.stringify(b));

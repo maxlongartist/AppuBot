@@ -18,6 +18,7 @@ import {
 import { computerOfSlot, computerSlot, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
+import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
 
 /** where the app and the backend live: `/app` on this host (the dev server proxies it) */
 export const WEB_BASE = (import.meta.env.BASE_URL || '/app/').replace(/\/+$/, '');
@@ -34,6 +35,8 @@ const SETTINGS_KEY = 'appubot:web:settings';
 const DEVICE_KEY = 'appubot:web:deviceId';
 const SIGN_IN_AT_KEY = 'appubot:web:signInAt';
 const PAIR_TIMEOUT_MS = 240_000;
+/** how long the brain's gateway's answer (whether it is on for this account) holds */
+const WIRE_CHECK_MS = 10 * 60_000;
 
 interface Pairing { publicUrl: string; key: string; token: string; deviceId: string; hostName: string; role: 'owner' | 'full'; pairedAt: number; team?: string; computer?: string }
 
@@ -92,12 +95,26 @@ export class WebCore implements GatewayLike {
   private push: WebSocket | null = null;
   private pushRetry: ReturnType<typeof setTimeout> | null = null;
   private signedOut = false;
+  /** whether the brain's gateway answers for this account, and when that was asked */
+  private wire: { on: boolean | undefined; at: number } = { on: undefined, at: 0 };
 
   constructor(private origin = location.origin) {
     const c = webCryptoChannelCipher();
     if (c) setChannelCipher(c);
     this.settings = this.loadSettings();
     this.api = new CloudApi({ baseUrl: `${origin}${WEB_BASE}`, token: null, fetch: webFetch(), onUnauthorized: () => this.toSignIn() });
+    // the brain's gateway on this origin: its ticket and files with the page's own cookie (features/brain/brainWire.ts)
+    setWebBrainTransport(() => webTransport({ origin, base: WEB_BASE, header: WEB_HEADER, deviceId: () => this.pairId(), deviceName: this.device().name }));
+  }
+
+  /** Asks the brain's gateway whether it answers for this account, while the account's brain is on (then every WIRE_CHECK_MS). */
+  private async wireFor(brain: boolean): Promise<boolean | undefined> {
+    if (!brain) { this.wire = { on: undefined, at: 0 }; return undefined; }
+    if (this.wire.at && Date.now() - this.wire.at < WIRE_CHECK_MS) return this.wire.on;
+    const on = await webWireAnswers({ origin: this.origin, base: WEB_BASE, header: WEB_HEADER });
+    // no answer: asked again with the next read a minute on, keeping what was known
+    this.wire = on === undefined ? { on: this.wire.on, at: Date.now() - WIRE_CHECK_MS + 60_000 } : { on, at: Date.now() };
+    return this.wire.on;
   }
 
   /* ---------- GatewayLike ---------- */
@@ -230,7 +247,12 @@ export class WebCore implements GatewayLike {
         const o = await this.api.overview();
         await this.loadPairings(o.account.id);
         const catalog = this.view.catalog ?? (await this.api.catalog().catch(() => undefined));
-        return this.publish({ account: o.account, computer: o.computer, teams: this.takeTeams(o), computers: this.takeComputers(o.computers), servers: o.servers, ...(catalog ? { catalog } : {}), error: undefined, readAt: Date.now() });
+        const brain = o.brain === true;
+        const wire = await this.wireFor(brain);
+        return this.publish({
+          account: o.account, computer: o.computer, teams: this.takeTeams(o), computers: this.takeComputers(o.computers), servers: o.servers, ...(catalog ? { catalog } : {}),
+          brain: brain ? true : undefined, brainWire: wire === true ? true : undefined, error: undefined, readAt: Date.now(),
+        });
       } catch (e) {
         if (e instanceof CloudApiError && e.status === 401) { this.toSignIn(); return this.view; }
         return this.publish({ error: e instanceof Error ? e.message : String(e) });

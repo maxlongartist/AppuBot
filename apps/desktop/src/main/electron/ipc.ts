@@ -15,6 +15,7 @@ import { registerVoiceBarIpc } from './voiceBar';
 import { dashboardWindow, registerDashboardWindowIpc, themeDashboardWindow, tintDashboardButtons } from './dashboardWindow';
 import { registerSupportChatIpc } from './supportChat';
 import { RemoteFiles, type RemoteFileRef } from './remoteFiles';
+import { registerBrainWireIpc } from './brainWire';
 import { registerChatPictureIpc } from './chatPicture';
 import { registerDirectoryIpc } from './directory';
 import { registerGithubStarIpc } from './githubStar';
@@ -170,6 +171,7 @@ export function registerIpc(core: Core): void {
     return !(await shell.openPath(file));
   });
   registerRemoteFilesIpc(core.ctx.paths.dataDir, () => core.ctx.s.settings.get().storage.cloudCopyMb);
+  registerBrainWireIpc(core.services.cloudAccount);
   registerChatPictureIpc(core.ctx.paths.dataDir);
   registerDirectoryIpc();
   registerGithubStarIpc(core, openExternalSafe);

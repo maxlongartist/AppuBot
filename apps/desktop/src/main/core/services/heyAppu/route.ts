@@ -17,6 +17,10 @@ import type { Decider, Route, Router } from './contracts';
 import { readAnswers } from './decider';
 
 export type HandoffOrigin = 'voice' | 'typed';
+/** where a hand-off went: the bot, its chat, and `cloud` for one of the account's brain's bots */
+export interface Handed { botId: string; threadId: string; computer?: 'cloud' }
+/** a message sent; the brain's bots answer once the cloud took it */
+export interface Sent { threadId: string; agentMessageId: string; computer?: 'cloud' }
 
 export interface RouteParts {
   bots(): readonly Pick<Bot, 'id' | 'name'>[];
@@ -26,8 +30,8 @@ export interface RouteParts {
   recentBot(): string | undefined;
   /** the fast check, when one is set up (undefined: rules only) */
   decider?(): Promise<Decider | undefined>;
-  /** send to the bot's current chat; the reply's id comes back */
-  send(botId: string, text: string, o: { preface: string; origin: HandoffOrigin }): { threadId: string; agentMessageId: string };
+  /** send to the bot's current chat; the reply's id comes back (the cloud's bots: once the cloud took it) */
+  send(botId: string, text: string, o: { preface: string; origin: HandoffOrigin }): Sent | Promise<Sent>;
   /** the bot's agent, started ahead of its first message */
   warm(botId: string): void;
   /** the turn answering it doesn't bring AppuBot forward */
@@ -121,14 +125,18 @@ export class HeyAppuRouter implements Router {
   }
 
   /** Gives `text` to the bot `to` names (an id or a name as said; absent or unknown: the default bot). */
-  handoff(text: string, to: string | undefined, origin: HandoffOrigin): { botId: string; threadId: string } {
+  handoff(text: string, to: string | undefined, origin: HandoffOrigin): Handed | Promise<Handed> {
     const bot = this.find(to) ?? this.defaultBot();
     if (!bot) throw new Error('there is no bot to hand it to');
     const preface = origin === 'voice'
       ? '(The person said this to Hey Appu, AppuBot’s voice and screen mode, which handed it to you. Work on it as their message.)'
       : '(The person typed this to Hey Appu, AppuBot’s voice and screen mode, which handed it to you. Work on it as their message.)';
+    const done = (sent: Sent): Handed => {
+      // the cloud's turn has no window here to bring forward
+      if (!sent.computer) this.parts.stayBehind?.(sent.agentMessageId);
+      return { botId: bot.id, threadId: sent.threadId, ...(sent.computer ? { computer: sent.computer } : {}) };
+    };
     const sent = this.parts.send(bot.id, text, { preface, origin });
-    this.parts.stayBehind?.(sent.agentMessageId);
-    return { botId: bot.id, threadId: sent.threadId };
+    return 'then' in sent ? sent.then(done) : done(sent);
   }
 }

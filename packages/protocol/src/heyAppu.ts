@@ -661,7 +661,8 @@ export const HeyAppuStateSchema = z.object({
   tasks: z.array(HeyAppuTaskSchema).max(50),
   confirm: HeyAppuConfirmSchema.optional(),
   answer: z.object({ text: z.string().max(HEY_APPU_LIMITS.answerChars), spoken: z.boolean().optional() }).optional(),
-  handoff: z.object({ botId: z.string().max(64), threadId: z.string().max(64) }).optional(),
+  /** a request given to a bot: its chat, on the account's brain (`cloud`) or this computer */
+  handoff: z.object({ botId: z.string().max(64), threadId: z.string().max(64), computer: z.literal('cloud').optional() }).optional(),
   paused: z.object({ reason: HeyAppuPauseReason, by: z.string().max(80).optional() }).optional(),
   result: z.object({ status: HeyAppuRunStatus, message: z.string().max(300).optional() }).optional(),
   /** the run waits for the person to agree that this company may receive the screen (status `asking`) */

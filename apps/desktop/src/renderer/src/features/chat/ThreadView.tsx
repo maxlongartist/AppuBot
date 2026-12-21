@@ -31,7 +31,7 @@ import { ThreadSearch } from './ThreadSearch';
 import { QuoteSelection } from './QuoteSelection';
 import { useDropZone } from './DropZone';
 import { CloudStateNotice, useCloudNoticeKind } from '../cloud/CloudStateNotice';
-import { BrainChatNotice, useBrainOnScreen } from '../brain/BrainChatNotice';
+import { BrainChatNotice, BrainOfferNotice, useBrainOnScreen, useBrainWireOffer } from '../brain/BrainChatNotice';
 import { CreditNotice, useCreditExhausted } from '../cloud/CreditNotice';
 import { ClaudeSetupNotice, useClaudeSetup } from '../cloud/ClaudeSetupNotice';
 import { useCloudLacks } from '../cloud/useCloudLacks';
@@ -133,6 +133,8 @@ export function ThreadView() {
   // on the cloud computer: waking, payment on hold, plan ended (features/cloud)
   const cloudNotice = useCloudNoticeKind();
   const brainScreen = useBrainOnScreen();
+  // the brain over its gateway: the prompt to choose a plan (its chats are an ordinary computer's)
+  const wireOffer = useBrainWireOffer();
   const creditOut = useCreditExhausted(thread?.providerId);
   // Claude Code still setting itself up on the cloud computer (its first start)
   const claudeSetup = !!useClaudeSetup(thread?.providerId ?? bot?.providerId);
@@ -329,6 +331,7 @@ export function ThreadView() {
                       (what the system still has to allow is a row of pills under the latest message: `setupLine`) */}
                   {!docked.length && !elsewhere.length ? (
                     brainScreen ? <BrainChatNotice key="brain" chatId={thread?.id} />
+                      : wireOffer ? <BrainOfferNotice key={`offer-${wireOffer.kind}`} offer={wireOffer} />
                       : cloudNotice ? <CloudStateNotice key={`cloud-${cloudNotice}`} />
                       : creditOut ? <CreditNotice key="credit" providerId={thread?.providerId} />
                       : limitNotice ? <LimitNotice key={`limit-${limitNotice.key}`} state={limitNotice} onDismiss={limitDismissed} />

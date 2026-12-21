@@ -27,6 +27,7 @@ export default {
   'tray.status': 'AppuBot: {status}',
   'tray.onCall': 'कॉल पर:',
   'tray.talkTo': 'इनसे बात करें:',
+  'tray.inCloud': 'क्लाउड में:',
   'tray.open': 'AppuBot खोलें',
   'tray.quickSettings': 'त्वरित सेटिंग्स',
   'tray.settings': 'सेटिंग्स…',

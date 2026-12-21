@@ -13,11 +13,16 @@ import { chatInFront, getState, pushToast, ui } from '../../lib/store';
 import { activeComputer } from '../../lib/gateway';
 import { switchComputer, useCloudLink } from '../cloud/cloudClient';
 import { brainCall, onBrainNotice, useBrain, useBrainOn } from './brainStore';
+import { useBrainWireOn } from './brainWire';
 
-/** The account's cloud brain is the computer on screen. */
+/**
+ * The account's cloud brain is the computer on screen through its own frames (`brainGateway.ts`). Over its gateway
+ * (`brainWire.ts`) it is an ordinary computer to every screen, so this is false.
+ */
 export function useBrainOnScreen(): boolean {
   const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
-  return useBrainOn() && onCloud;
+  const wire = useBrainWireOn();
+  return useBrainOn() && onCloud && !wire;
 }
 
 /** The chat's task still going (the newest), or null. */
@@ -61,6 +66,14 @@ export function useBrainOffer(): BrainOffer | null {
   const notice = useBrain((s) => s.notice);
   const now = useNow(60_000);
   return brainOffer({ status, error, notice }, now);
+}
+
+/** The prompt to choose a plan while the brain is on screen over its gateway, or null. */
+export function useBrainWireOffer(): BrainOffer | null {
+  const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
+  const wire = useBrainWireOn();
+  const offer = useBrainOffer();
+  return onCloud && wire ? offer : null;
 }
 
 export function offerTitle(o: BrainOffer): string {

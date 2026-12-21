@@ -1,0 +1,139 @@
+/**
+ * The account's brain as a gateway, from the Mac's side (cloudAccount.ts, brainWire.ts): against a stand-in backend
+ * whose overview says the brain is on or off and whose gateway answers or doesn't. Pinned: nothing about the gateway
+ * is asked while the account's brain is off; with it on, the view says `brainWire` once the gateway answered, and
+ * the brain's own frames are then followed for the account alone (no socket); the window's ticket is the gateway
+ * socket's address, refused with the backend's code; and a gateway that goes away puts the brain's own frames back.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createCore, type Core } from '../app';
+import type { CoreDeps } from '../context';
+import { FakeRuntime } from '../testing/fakeRuntime';
+import { silentLogger } from '../util';
+import { CloudFakeBackend } from './cloudFake';
+
+let mac: Core;
+let root: string;
+let fake: CloudFakeBackend;
+const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403 };
+const asked: string[] = [];
+const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const backend: typeof fetch = async (input, init) => {
+  const url = new URL(String(input));
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const path = url.pathname.replace(/^\/v1/, '');
+  if (path === '/overview' && method === 'GET') {
+    const o = await (await fake.fetch(input, init)).json() as Record<string, unknown>;
+    return json(200, { ...o, ...(st.brain ? { brain: true } : {}) });
+  }
+  if (path.startsWith('/brain')) {
+    asked.push(`${method} ${path}`);
+    if (path === '/brain/gw/api/health') return st.wire === 200 ? json(200, { ok: true, version: 'cloud', hostName: 'AppuBot Cloud' }) : json(st.wire, { error: { code: st.wire === 404 ? 'not_found' : 'brain_off', message: 'no' } });
+    if (path === '/brain/ticket' && method === 'POST') return st.ticket === 200 ? json(200, { ticket: 'bt1.x.y', url: 'wss://cloud.test/v1/brain/socket?ticket=bt1.x.y', expiresAt: Date.now() + 60_000 }) : json(403, { error: { code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' } });
+    if (path === '/brain' && method === 'GET') return json(200, { enabled: true, plan: 'free', caps: null, usage: null, home: null });
+    return json(404, { error: { code: 'not_found', message: 'no' } });
+  }
+  return fake.fetch(input, init);
+};
+
+const base = (dir: string, extra: Partial<CoreDeps>): CoreDeps => ({
+  paths: { dataDir: join(dir, 'data'), botsRoot: join(dir, 'bots'), filesDir: join(dir, 'data', 'files'), logsDir: join(dir, 'logs'), bridgePath: '/nonexistent/bridge.mjs' },
+  runtime: (hooks) => new FakeRuntime(hooks),
+  openExternal: () => undefined, openTerminal: () => undefined, nativeNotify: () => undefined,
+  version: '0.0.0-test', hostName: 'Sarthak’s Mac', log: silentLogger, validate: true, port: 0, quiet: true,
+  computerBackends: () => [], helperTransport: () => null,
+  ...extra,
+});
+
+const until = async (test: () => boolean, ms = 5_000): Promise<void> => {
+  const end = Date.now() + ms;
+  while (!test()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 10)); }
+};
+
+beforeAll(async () => {
+  root = mkdtempSync(join(tmpdir(), 'appubot-brain-wire-'));
+  fake = new CloudFakeBackend({ state: 'no-plan', pairing: async () => { throw new Error('no computer'); }, publicUrl: () => 'http://127.0.0.1:1' });
+  mac = createCore(base(join(root, 'mac'), { cloudBackendUrl: 'https://cloud.test/', cloudFetch: backend, windowHidden: () => true }));
+  await mac.start();
+  const acc = mac.services.cloudAccount;
+  const { state } = await acc.startSignIn();
+  await acc.finishSignIn({ code: 'the-code', state });
+}, 30_000);
+
+afterAll(async () => {
+  await mac?.stop();
+  fake?.close();
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+
+describe('the brain’s gateway on the Mac’s account', () => {
+  it('the account’s brain off: nothing about the brain is asked, and the view says nothing of a gateway', async () => {
+    const v = await mac.services.cloudAccount.refresh();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(v.brain).toBeUndefined();
+    expect(v.brainWire).toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+
+  it('the brain on with no gateway on the backend (brain.wire off): its own frames as before', async () => {
+    asked.length = 0;
+    st.brain = true;
+    await mac.services.cloudAccount.refresh();
+    await until(() => asked.includes('GET /brain/gw/api/health'));
+    await new Promise((r) => setTimeout(r, 50));
+    const v = await mac.services.cloudAccount.refresh();
+    expect(v.brain).toBe(true);
+    expect(v.brainWire).toBeUndefined();
+    expect(mac.services.cloudAccount.brain.on).toBe(true);
+    expect(mac.services.cloudAccount.brain.wired).toBe(false);
+    // asked once, not with every read
+    expect(asked.filter((a) => a === 'GET /brain/gw/api/health')).toHaveLength(1);
+  });
+
+  it('the gateway answering: the view says so, and the brain’s own frames follow the account alone, and this core links to it', async () => {
+    st.wire = 200;
+    // a new answer is asked for once the old one is stale: a fresh look, as after a sign-in
+    mac.services.cloudAccount.wire.reset();
+    asked.length = 0;
+    await mac.services.cloudAccount.refresh();
+    await until(() => mac.services.cloudAccount.brain.wired);
+    const v = await mac.services.cloudAccount.refresh();
+    expect(v.brainWire).toBe(true);
+    expect(mac.services.cloudAccount.brain.wired).toBe(true);
+    // this core's own link to the gateway (the menu bar's and Hey Appu's cloud bots) is held too
+    expect(mac.services.cloudAccount.link.on).toBe(true);
+  });
+
+  it('a ticket for the window is the gateway socket’s address, and this Mac’s pairing id is its device', async () => {
+    const t = await mac.services.cloudAccount.brainWireTicket();
+    expect(t.url).toBe('wss://cloud.test/v1/brain/gw/ws?ticket=bt1.x.y');
+    expect(mac.services.cloudAccount.brainWireDevice()).toMatch(/^[\w-]{6,80}$/);
+  });
+
+  it('the gateway’s files only, with the session', async () => {
+    await expect(mac.services.cloudAccount.brainWireFetch('/v1/account')).rejects.toMatchObject({ code: 'bad_path' });
+    const r = await mac.services.cloudAccount.brainWireFetch('/files/f_1');
+    expect(r.status).toBe(404);
+    expect(asked).toContain('GET /brain/gw/files/f_1');
+  });
+
+  it('a refused ticket keeps the backend’s code and words', async () => {
+    st.ticket = 403;
+    await expect(mac.services.cloudAccount.brainWireTicket()).rejects.toMatchObject({ code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' });
+    st.ticket = 200;
+  });
+
+  it('the account’s brain off again: no gateway in the view, nothing followed', async () => {
+    st.brain = false;
+    st.wire = 403;
+    const v = await mac.services.cloudAccount.refresh();
+    expect(v.brain).toBeUndefined();
+    expect(v.brainWire).toBeUndefined();
+    expect(mac.services.cloudAccount.brain.on).toBe(false);
+    expect(mac.services.cloudAccount.link.on).toBe(false);
+  });
+});

@@ -74,15 +74,24 @@ export function createHeyAppu(ctx: CoreCtx, parts: HeyAppuParts): HeyAppuSession
   const host = ctx.deps.agentCursor;
   const apps = helper.runningApps ? (helper as RunningApps) : undefined;
   const router = new HeyAppuRouter({
-    bots: () => ctx.s.bots.list(),
+    // this computer's bots, then the account's brain's (core services/brainLink.ts) not already here
+    bots: () => {
+      const here = ctx.s.bots.list();
+      const ids = new Set(here.map((b) => b.id));
+      return [...here, ...ctx.s.cloudAccount.link.bots().filter((b) => !ids.has(b.id))];
+    },
     defaultBot: () => settings().defaultBot,
     recentBot: () => recentBot(ctx),
     decider: async () => (await parts.models.resolve()).decider,
     send: (botId, text, o) => {
+      // one of the brain's bots: an ordinary message over its gateway (the cloud has no hand-off mark yet)
+      if (!ctx.s.bots.list().some((b) => b.id === botId) && ctx.s.cloudAccount.link.has(botId)) {
+        return ctx.s.cloudAccount.link.send(botId, text).then((r) => ({ ...r, computer: 'cloud' as const }));
+      }
       const sent = ctx.s.chat.send({ botId, text, attachments: [], images: [] }, 'desktop', { preface: o.preface, waits: true, heyAppu: { origin: o.origin } });
       return { threadId: sent.userMessage.threadId, agentMessageId: sent.agentMessageId };
     },
-    warm: (botId) => { try { ctx.s.chat.warm(botId, undefined, { session: true }); } catch (e) { ctx.log.warn('hey appu: the bot did not warm', String(e)); } },
+    warm: (botId) => { if (!ctx.s.bots.list().some((b) => b.id === botId)) return; try { ctx.s.chat.warm(botId, undefined, { session: true }); } catch (e) { ctx.log.warn('hey appu: the bot did not warm', String(e)); } },
     stayBehind: (id) => ctx.s.computer.stayBehind(id),
   });
   if (parts.records && apps) parts.records.runningApps = () => apps.runningApps();

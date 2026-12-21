@@ -67,8 +67,11 @@ export type CloudStage =
   | { kind: 'sold-out' }
   /** paid for, being set up */
   | { kind: 'making'; line: string }
-  /** a computer to open: the person's own first, else another; `computers` when the account has more than one to choose from */
-  | { kind: 'ready'; team?: string; name: string; computers?: SetupComputer[] }
+  /**
+   * a computer to open: the person's own first, else another; `computers` when the account has more than one to choose
+   * from. `free`: the account's cloud brain on no plan, its free week (which starts at its first message) to try
+   */
+  | { kind: 'ready'; team?: string; name: string; computers?: SetupComputer[]; free?: true }
   /** theirs, but it can't be opened (payment on hold, a review, a plan that ended): what to do is in Billing */
   | { kind: 'held'; label: string; line: string };
 
@@ -87,9 +90,14 @@ export function setupComputers(v: CloudAccountView | null | undefined, now = Dat
   });
 }
 
-export function cloudStage(v: CloudAccountView | null | undefined, now = Date.now()): CloudStage {
+/** what the account's cloud brain says beside the account (features/brain: its free week is over) */
+export interface BrainSetup { freeEnded?: boolean }
+
+export function cloudStage(v: CloudAccountView | null | undefined, now = Date.now(), brain: BrainSetup = {}): CloudStage {
   if (!v) return { kind: 'loading' };
   if (!v.signedIn) return { kind: 'sign-in' };
+  const own = brainStage(v, now, brain);
+  if (own) return own;
   const phase = cloudPhase(v);
   const computers = setupComputers(v, now);
   const choice = computers.length > 1 ? { computers } : {};
@@ -108,6 +116,28 @@ export function cloudStage(v: CloudAccountView | null | undefined, now = Date.no
   }
   const w = phaseWords(phase, v, now);
   return { kind: 'held', label: w.label, line: w.line };
+}
+
+/**
+ * The account's cloud brain in place of a computer of the person's own (`CloudAccountView.brain`): nothing to make, so
+ * a plan is ready at once, and an account on no plan has its free week to try; a payment on hold says so, and a free
+ * week that is over shows the plans. Null where the account has no brain, or has a computer of its own (that wins).
+ */
+function brainStage(v: CloudAccountView, now: number, brain: BrainSetup): CloudStage | null {
+  if (v.brain !== true || hasComputer(v)) return null;
+  const a = v.account;
+  const sub = a?.subscription;
+  const name = ownComputerName(v);
+  if (sub && a?.status !== 'ended' && a?.status !== 'deleted') {
+    // a payment on hold stops the cloud, as it stops a computer (one past due still works)
+    if (sub.status === 'on_hold') { const w = phaseWords('on-hold', v, now); return { kind: 'held', label: w.label, line: w.line }; }
+    return { kind: 'ready', name };
+  }
+  if (brain.freeEnded) {
+    const invites = (a?.invites ?? []).filter((i) => i.expiresAt > now).map((i) => ({ id: i.id, teamName: i.teamName }));
+    return { kind: 'plans', invites };
+  }
+  return { kind: 'ready', name, free: true };
 }
 
 /**

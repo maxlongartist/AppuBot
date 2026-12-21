@@ -27,6 +27,7 @@ export default {
   'tray.status': 'AppuBot: {status}',
   'tray.onCall': 'Aramada:',
   'tray.talkTo': 'Şununla konuş:',
+  'tray.inCloud': 'Bulutta:',
   'tray.open': 'AppuBot’u Aç',
   'tray.quickSettings': 'Hızlı Ayarlar',
   'tray.settings': 'Ayarlar…',

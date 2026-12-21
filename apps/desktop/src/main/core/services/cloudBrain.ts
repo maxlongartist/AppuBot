@@ -10,6 +10,9 @@
  *   raised as an OS notification with the bot's name only (as a cloud computer's are); a click opens the chat.
  * - The window reads the brain's status (plan, caps, usage) through `brain.view`; it is read again at most every
  *   STATUS_FRESH_MS, and after a turn or task ends.
+ * - Where the brain answers the computer's own protocol (`CloudAccountView.brainWire`), the window talks to it with the
+ *   gateway client it uses for a computer, and this follows only the account's side of it: the status, the plans and
+ *   the plan's notices. No socket, no chats kept here.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -79,21 +82,36 @@ export class CloudBrain {
   private lastSent = '';
   /** notices raised here, so one heard on the socket and the push is raised once */
   private raised = new Set<string>();
+  /** following only the account's side: the window holds the brain's own gateway (`CloudAccountView.brainWire`) */
+  private wire = false;
 
   constructor(private deps: CloudBrainDeps) {}
 
   get on(): boolean { return this.client !== null; }
   private get file(): string { return join(this.deps.dataDir, 'cloud-brain.json'); }
 
-  /** The account's switch as last read (and whether anyone is signed in): starts or stops following the brain. */
-  follow(on: boolean): void {
+  /**
+   * The account's switch as last read (and whether anyone is signed in): starts or stops following the brain. `wire`:
+   * the window reaches the brain over its gateway, so only its status and plans are followed here.
+   */
+  follow(on: boolean, wire = false): void {
     const owner = this.deps.owner();
-    if (on && owner) { if (!this.client) this.start(); return; }
+    if (on && owner) {
+      if (this.client && this.wire === wire) return;
+      // a change of way: what was kept for the other goes (the gateway's chats are the brain's own)
+      if (this.client) this.stop(true);
+      this.start(wire);
+      return;
+    }
     if (this.client || existsSync(this.file)) this.stop(true);
   }
 
-  private start(): void {
-    this.kept = this.load() ?? empty();
+  /** following only the account's side of the brain (its gateway is the window's) */
+  get wired(): boolean { return this.on && this.wire; }
+
+  private start(wire: boolean): void {
+    this.wire = wire;
+    this.kept = wire ? empty() : this.load() ?? empty();
     this.error = undefined;
     const client = new BrainClient({
       baseUrl: this.deps.baseUrl, token: () => this.deps.token(), lastSeq: this.kept.lastSeq,
@@ -102,6 +120,13 @@ export class CloudBrain {
     });
     this.client = client;
     this.plansClient = new PlansClient({ baseUrl: this.deps.baseUrl, token: () => this.deps.token(), ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}) });
+    if (wire) {
+      // its REST alone (the status); the socket is the window's gateway
+      this.deps.log.info('cloud brain: following the account (the window holds its gateway)');
+      this.changed(false);
+      void this.readStatus(true);
+      return;
+    }
     this.offs = [
       client.on('ready', (r) => {
         this.kept = { ...this.kept, bots: r.bots, chats: r.chats, tasks: r.tasks };
@@ -166,6 +191,7 @@ export class CloudBrain {
     this.turns = {};
     this.status = null;
     this.statusAt = 0;
+    this.wire = false;
     this.link = 'idle';
     this.error = undefined;
     this.read.clear();
@@ -272,6 +298,7 @@ export class CloudBrain {
   /* ------------------------------------------------------------ inside */
 
   private need(): BrainClient {
+    if (this.wire) throw new RpcError('unavailable', 'The cloud’s chats are on its own gateway.');
     if (!this.client) throw new RpcError('unavailable', 'The cloud isn’t on for this account.');
     return this.client;
   }
@@ -311,6 +338,8 @@ export class CloudBrain {
     if (this.raised.size > 200) this.raised = new Set([...this.raised].slice(-100));
     this.deps.emit('brain.notice', n);
     if (n.code === 'free_ended' || n.code === 'free_ending' || n.code === 'limit' || n.code === 'storage') { void this.readStatus(true); return; }
+    // a chat's own notices come over the window's gateway, as a computer's do
+    if (this.wire) return;
     const kind = this.kindOf(n);
     if (!kind || !n.chatId || !this.deps.hidden()) return;
     const chat = this.kept.chats.find((c) => c.id === n.chatId);
@@ -358,7 +387,7 @@ export class CloudBrain {
 
   private save(): void {
     const owner = this.deps.owner();
-    if (!owner || !this.on) return;
+    if (!owner || !this.on || this.wire) return;
     const entries = Object.fromEntries(Object.entries(this.kept.entries).map(([k, v]) => [k, v.slice(-KEEP_PER_CHAT)]));
     const raw = JSON.stringify({ ...this.kept, entries });
     let sealed: string | null = null;

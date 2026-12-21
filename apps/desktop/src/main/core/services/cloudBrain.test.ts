@@ -174,3 +174,47 @@ describe('the cloud brain on this Mac', () => {
     await expect(b.planDisconnect('grok')).rejects.toMatchObject({ code: 'not_found' });
   });
 });
+
+describe('the cloud brain over its gateway (the window holds the socket)', () => {
+  it('follows only the account: its status, no socket, nothing kept on disk', async () => {
+    const b = brain();
+    b.follow(true, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets).toHaveLength(0);
+    expect(b.wired).toBe(true);
+    const v = b.snapshot();
+    expect(v.on).toBe(true);
+    expect(v.status?.plan).toBe('free');
+    expect(v.chats).toEqual([]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(existsSync(join(dir, 'cloud-brain.json'))).toBe(false);
+  });
+
+  it('refuses the chat calls of its own frames', async () => {
+    const b = brain();
+    b.follow(true, true);
+    expect(() => b.send({ text: 'hi', botId: 'b1', clientId: 'x' })).toThrow(expect.objectContaining({ code: 'unavailable' }));
+  });
+
+  it('switching ways drops the chats kept for its own frames and closes their socket', async () => {
+    const b = brain();
+    const s = await opened(b);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(existsSync(join(dir, 'cloud-brain.json'))).toBe(true);
+    b.follow(true, true);
+    expect(s.readyState).toBe(3);
+    expect(existsSync(join(dir, 'cloud-brain.json'))).toBe(false);
+    expect(b.snapshot().chats).toEqual([]);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it('raises no OS notification for a chat (they come over the gateway, as a computer’s do), but reads the status on a plan notice', async () => {
+    const b = brain();
+    b.follow(true, true);
+    await vi.advanceTimersByTimeAsync(0);
+    b.pushed({ notice: { code: 'reply', at: 5, chatId: 'c1' } } as never);
+    expect(notes).toHaveLength(0);
+    b.pushed({ notice: { code: 'free_ending', at: 6 } } as never);
+    expect(events.some((e) => e.event === 'brain.notice')).toBe(true);
+  });
+});

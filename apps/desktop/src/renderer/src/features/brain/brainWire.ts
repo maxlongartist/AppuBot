@@ -1,0 +1,179 @@
+/**
+ * The account's brain as the window's cloud computer, over the computer's own protocol: where the brain answers it
+ * (`CloudAccountView.brainWire`, the backend's gateway at `/v1/brain/gw`), the cloud slot is an ordinary
+ * `GatewayClient` (cloudClient.ts `takeClient`), so every screen that works on a computer works on the brain, and
+ * what the brain has no part in yet answers `unknown_method` as an older computer does.
+ *
+ * The socket is plain TLS to the backend, opened with a short-lived ticket (client `brainSocket.ts`). On the desktop
+ * the Mac's core holds the session, so the ticket and the gateway's files come through main (`native().brainWire`);
+ * in the web app (appu.bot/app) the gateway is on the page's own origin and the session cookie stands in. Files come
+ * back as blobs either way, as a cloud computer's do.
+ *
+ * Until it is on, nothing here runs: the brain's own frames (`brainGateway.ts`, `brainStore.ts`) carry the cloud's
+ * chats as before.
+ */
+import { GatewayClient, TicketRefused, brainGatewayBase, brainGatewaySocketUrl, ticketSocket } from '@appubot/client';
+import type { FileAttachment } from '@appubot/protocol';
+import { CLIENT_FEATURES, type GatewayLike } from '../../lib/gateway';
+import { native } from '../../lib/native';
+import { macName } from '../../lib/macName';
+import { IS_WEB } from '../../lib/platform';
+import { useCloud } from '../cloud/cloudAccount';
+
+/** the backend's word for a ticket it won't give: the person has to act (sign in, choose a plan), so no retry */
+const REFUSALS = new Set(['unauthorized', 'signed_out', 'brain_off', 'free_ended', 'forbidden']);
+
+/** The account's brain answers as a gateway: the cloud slot is it (as the Mac or the tab last read the account). */
+export const brainWireOn = (): boolean => { const v = useCloud.getState().view; return v?.brain === true && v.brainWire === true; };
+export function useBrainWireOn(): boolean { return useCloud((s) => s.view?.brain === true && s.view.brainWire === true); }
+
+/** How the window reaches the gateway's ticket and files. */
+export interface BrainWireTransport {
+  /** the backend's address the gateway sits under */
+  base: string;
+  /** the socket's whole address with a fresh ticket; `TicketRefused` when the backend said no */
+  socketUrl(): Promise<string>;
+  /** the id this window goes by there, once known */
+  deviceId(): string;
+  /** what this window is called there (the desktop's: this computer's name) */
+  deviceName?: string;
+  /** one of the gateway's own paths (`/files/<id>`, `/pages/<id>`, `/api/files`) with the session */
+  fetch: typeof fetch;
+}
+
+const pathOf = (input: RequestInfo | URL): string => {
+  const raw = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  return raw.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/^\/v1\/brain\/gw/, '');
+};
+
+/** The desktop's: the Mac's core asks for the ticket and fetches with its session (main's electron/brainWire.ts). */
+export function desktopTransport(): BrainWireTransport {
+  let device = '';
+  const ask = native().brainWire;
+  if (!ask) throw new Error('This AppuBot needs a restart to reach the cloud.');
+  return {
+    base: 'brain',
+    deviceId: () => device,
+    socketUrl: async () => {
+      const r = await ask({ op: 'ticket' });
+      if ('error' in r) {
+        if (REFUSALS.has(r.error.code)) throw new TicketRefused(r.error.code, r.error.message);
+        throw new Error(r.error.message);
+      }
+      if (!('url' in r)) throw new Error('No ticket');
+      device = r.deviceId;
+      return r.url;
+    },
+    fetch: async (input, init) => {
+      const method = (init?.method ?? 'GET').toUpperCase() === 'POST' ? 'POST' as const : 'GET' as const;
+      const headers = new Headers(init?.headers);
+      let body: Uint8Array | undefined;
+      if (init?.body instanceof Uint8Array) body = init.body;
+      else if (init?.body instanceof Blob) body = new Uint8Array(await init.body.arrayBuffer());
+      else if (init?.body instanceof ArrayBuffer) body = new Uint8Array(init.body);
+      else if (typeof init?.body === 'string') body = new TextEncoder().encode(init.body);
+      const type = headers.get('content-type') ?? undefined;
+      const range = headers.get('range') ?? undefined;
+      const r = await ask({ op: 'fetch', path: pathOf(input), method, ...(body ? { body } : {}), ...(type ? { type } : {}), ...(range ? { range } : {}) });
+      if ('error' in r) return new Response(JSON.stringify({ error: r.error }), { status: r.error.code === 'too_large' ? 413 : r.error.code === 'bad_path' ? 400 : 502, headers: { 'content-type': 'application/json' } });
+      if (!('bytes' in r)) return new Response(null, { status: 502 });
+      return new Response(r.bytes.byteLength ? (r.bytes as BlobPart as BodyInit) : null, { status: r.status, headers: { 'content-type': r.type } });
+    },
+  };
+}
+
+/** The web app's: the gateway is on this origin under the app's base, signed in by the page's own cookie. */
+export function webTransport(o: { origin: string; base: string; header: string; deviceId: () => string; deviceName?: string }): BrainWireTransport {
+  const backend = `${o.origin}${o.base}`;
+  const send = (url: string, init?: RequestInit): Promise<Response> => {
+    const headers = new Headers(init?.headers);
+    headers.set(o.header, '1');
+    headers.delete('authorization');
+    return fetch(url, { ...init, headers, credentials: 'same-origin' });
+  };
+  return {
+    base: backend,
+    deviceId: o.deviceId,
+    ...(o.deviceName ? { deviceName: o.deviceName } : {}),
+    socketUrl: async () => {
+      const r = await send(`${backend}/v1/brain/ticket`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const body = (await r.json().catch(() => null)) as { ticket?: unknown; error?: { code?: unknown; message?: unknown } } | null;
+      if (r.ok && typeof body?.ticket === 'string') return brainGatewaySocketUrl(backend, body.ticket);
+      const code = typeof body?.error?.code === 'string' ? body.error.code : r.status === 401 ? 'unauthorized' : 'unreachable';
+      const message = typeof body?.error?.message === 'string' ? body.error.message : `The cloud answered ${r.status}.`;
+      if (r.status === 401 || r.status === 403) throw new TicketRefused(code, message);
+      throw new Error(message);
+    },
+    fetch: (input, init) => send(`${brainGatewayBase(backend)}${pathOf(input)}`, init),
+  };
+}
+
+/** Whether the web app's gateway answers for the signed-in account (404 while it is off, 403 while the brain is). */
+export async function webWireAnswers(o: { origin: string; base: string; header: string }): Promise<boolean | undefined> {
+  try {
+    const r = await fetch(`${brainGatewayBase(`${o.origin}${o.base}`)}/api/health`, { headers: { [o.header]: '1' }, credentials: 'same-origin' });
+    if (r.ok) return ((await r.json().catch(() => null)) as { ok?: unknown } | null)?.ok === true;
+    return r.status === 404 || r.status === 403 ? false : undefined;
+  } catch { return undefined; }
+}
+
+let made: BrainWireTransport | null = null;
+let webMade: (() => BrainWireTransport) | null = null;
+/** the web build's transport (web/webCore.ts sets it: it knows the page's base and device) */
+export function setWebBrainTransport(fn: () => BrainWireTransport): void { webMade = fn; made = null; }
+export function brainTransport(): BrainWireTransport {
+  if (made) return made;
+  if (IS_WEB) {
+    if (!webMade) throw new Error('The web app isn’t ready.');
+    made = webMade();
+  } else made = desktopTransport();
+  return made;
+}
+
+/** how long the brain may take to say hello: it is always up, but a cold object and a ticket come first */
+const CONNECT_TIMEOUT_MS = 20_000;
+
+/**
+ * The brain's client: the computer's gateway client over the plain socket, with `fetch` for its files (the
+ * window's blobs, cloudClient.ts) and `upload` through `/api/files` as a computer takes one.
+ */
+export function brainWireClient(t: BrainWireTransport = brainTransport(), o: { appVersion?: string; features?: readonly string[] } = {}): GatewayLike & { wireFetch: typeof fetch } {
+  const device = {
+    id: IS_WEB ? t.deviceId() : 'pending',
+    name: t.deviceName ?? (IS_WEB ? 'AppuBot on the web' : macName()),
+    platform: IS_WEB ? 'web' as const : 'desktop' as const,
+    ...(o.appVersion ?? native().version ? { appVersion: o.appVersion ?? native().version } : {}),
+  };
+  const client = new GatewayClient({
+    baseUrl: brainGatewayBase(t.base.startsWith('http') ? t.base : 'https://brain.invalid'),
+    token: '',
+    device,
+    features: o.features ?? CLIENT_FEATURES,
+    connectTimeoutMs: CONNECT_TIMEOUT_MS,
+    callTimeoutMs: 60_000,
+    openSocket: () => ticketSocket({
+      url: async () => {
+        const url = await t.socketUrl();
+        // the id the core pairs this install as (known with its first ticket)
+        const id = t.deviceId();
+        if (id) device.id = id;
+        return url;
+      },
+    }),
+    log: (...args: unknown[]) => console.warn('[brain]', ...args),
+  });
+  return Object.assign(client, {
+    wireFetch: t.fetch,
+    upload: async (file: Blob, name: string): Promise<FileAttachment> => {
+      const form = new FormData();
+      form.append('file', file, name);
+      const req = new Request('https://brain.invalid/api/files', { method: 'POST', body: form });
+      const r = await t.fetch('/api/files', { method: 'POST', body: await req.blob(), headers: { 'content-type': req.headers.get('content-type') ?? 'multipart/form-data' } });
+      if (!r.ok) throw new Error(`Upload failed (${r.status})`);
+      return (await r.json()) as FileAttachment;
+    },
+  });
+}
+
+/** The brain's client is the one given (a wire client, not a computer's). */
+export const isBrainWireClient = (c: unknown): c is GatewayLike & { wireFetch: typeof fetch } => !!c && typeof (c as { wireFetch?: unknown }).wireFetch === 'function';

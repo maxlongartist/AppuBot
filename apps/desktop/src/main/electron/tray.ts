@@ -87,15 +87,21 @@ export function createTray(core: Core, quit: () => void): Tray {
       if (at > (lastAt.get(t.botId) ?? -1)) lastAt.set(t.botId, at);
     }
     const byRecent = [...bots].sort((a, b) => (lastAt.get(b.id) ?? -1) - (lastAt.get(a.id) ?? -1));
+    // the account's brain's bots, over its gateway (core services/brainLink.ts): their call goes to the cloud
+    const cloudBots = [...core.services.cloudAccount.link.bots()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     const inCall = voiceBarBot();
-    const callee = inCall ? bots.find((b) => b.id === inCall) : undefined;
-    const call = (id: string) => () => openVoiceBar(id);
-    // a voice call from the menu bar: the bots talked to last, the rest under More Bots
+    const callee = inCall ? bots.find((b) => b.id === inCall) ?? cloudBots.find((b) => b.id === inCall) : undefined;
+    const call = (id: string, cloud = false) => () => openVoiceBar(id, { cloud });
+    // a voice call from the menu bar: the bots talked to last, the rest under More Bots; the cloud's under their own line
+    const listed = (list: typeof bots, cloud: boolean): MenuItemConstructorOptions[] => [
+      ...list.slice(0, SHOWN_BOTS).map((b) => ({ label: b.name, click: call(b.id, cloud) })),
+      ...(list.length > SHOWN_BOTS ? [{ label: t('tray.moreBots'), submenu: list.slice(SHOWN_BOTS).map((b) => ({ label: b.name, click: call(b.id, cloud) })) }] : []),
+    ];
     const talk: MenuItemConstructorOptions[] = inCall
       ? [{ label: callee ? t('tray.endCallWith', { name: callee.name }) : t('tray.endCall'), click: () => closeVoiceBar() }]
       : [
-        ...byRecent.slice(0, SHOWN_BOTS).map((b) => ({ label: b.name, click: call(b.id) })),
-        ...(byRecent.length > SHOWN_BOTS ? [{ label: t('tray.moreBots'), submenu: byRecent.slice(SHOWN_BOTS).map((b) => ({ label: b.name, click: call(b.id) })) }] : []),
+        ...listed(byRecent, false),
+        ...(cloudBots.length ? [...(byRecent.length ? [header(t('tray.inCloud'))] : []), ...listed(cloudBots, true)] : []),
       ];
     const quick: MenuItemConstructorOptions[] = [
       // computer use: macOS, Windows and Linux
@@ -125,7 +131,7 @@ export function createTray(core: Core, quit: () => void): Tray {
       header(t('tray.status', { status })),
       ...notes.map((label) => ({ label, enabled: false })),
       { type: 'separator' },
-      ...(bots.length ? [header(inCall ? t('tray.onCall') : t('tray.talkTo')), ...talk, { type: 'separator' as const }] : []),
+      ...(bots.length || cloudBots.length ? [header(inCall ? t('tray.onCall') : t('tray.talkTo')), ...talk, { type: 'separator' as const }] : []),
       { label: t('tray.open'), accelerator: 'CommandOrControl+O', registerAccelerator: false, click: () => showMainWindow() },
       ...(quick.length ? [{ label: t('tray.quickSettings'), submenu: quick }] : []),
       { label: t('tray.settings'), accelerator: 'CommandOrControl+,', registerAccelerator: false, click: () => go({ to: 'settings' }) },
@@ -153,6 +159,7 @@ export function createTray(core: Core, quit: () => void): Tray {
   let timer: NodeJS.Timeout | null = null;
   onVoiceBarChange(() => { if (!tray.isDestroyed()) rebuild(); });
   onLocaleChange(() => { if (!tray.isDestroyed()) rebuild(); });
+  core.services.cloudAccount.link.onChange(() => { if (!tray.isDestroyed()) rebuild(); });
   core.ctx.bus.on(({ event, payload }) => {
     if (!REBUILD_ON.has(event)) return;
     if (event === 'heyAppu.state') {

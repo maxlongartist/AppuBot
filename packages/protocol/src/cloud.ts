@@ -1130,6 +1130,11 @@ export const CloudAccountViewSchema = z.object({
   workspace: CloudTeamSchema.optional().catch(undefined),
   /** the cloud brain is on for this account (`CloudOverview.brain`, as last read): the window then talks to it (`brain.*`) */
   brain: z.boolean().optional().catch(undefined),
+  /**
+   * The brain answers the computer's own protocol for this account (its gateway at `/v1/brain/gw` said so): the window
+   * reaches it with the gateway client it uses for a computer, in place of `brain.*`. Absent: not (yet).
+   */
+  brainWire: z.boolean().optional().catch(undefined),
 });
 export type CloudAccountView = z.infer<typeof CloudAccountViewSchema>;
 export type CloudTeamView = NonNullable<CloudAccountView['teams']>[number];

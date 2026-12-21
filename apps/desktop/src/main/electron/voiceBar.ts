@@ -29,15 +29,16 @@ export function voiceBarBot(): string | null { return voiceBarWindow() ? botId :
 /** Called whenever a call starts or ends (the tray rebuilds its menu). */
 export function onVoiceBarChange(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); }
 
-function pageUrl(bot: string): { url?: string; file?: string; query: Record<string, string> } {
-  const query = { view: 'voicebar', bot };
+function pageUrl(bot: string, cloud: boolean): { url?: string; file?: string; query: Record<string, string> } {
+  // `cloud`: one of the account's brain's bots, reached over its gateway (renderer features/brain/brainWire.ts)
+  const query: Record<string, string> = { view: 'voicebar', bot, ...(cloud ? { cloud: '1' } : {}) };
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) return { url: `${devUrl}${devUrl.includes('?') ? '&' : '?'}${new URLSearchParams(query)}`, query };
   return { file: join(__dirname, '../renderer/index.html'), query };
 }
 
-/** Opens a call with a bot (or switches the open one to it) and brings the bar forward. */
-export function openVoiceBar(bot: string): void {
+/** Opens a call with a bot (or switches the open one to it) and brings the bar forward; `cloud`: one of the brain's bots. */
+export function openVoiceBar(bot: string, o: { cloud?: boolean } = {}): void {
   const open = voiceBarWindow();
   if (open && botId === bot) { open.show(); open.focus(); return; }
   open?.destroy();
@@ -86,7 +87,7 @@ export function openVoiceBar(bot: string): void {
   const fail = (): void => { if (!w.isDestroyed()) w.destroy(); };
   w.webContents.on('did-fail-load', (_e, _code, _desc, _url, isMainFrame) => { if (isMainFrame) fail(); });
   w.webContents.on('render-process-gone', fail);
-  const page = pageUrl(bot);
+  const page = pageUrl(bot, o.cloud === true);
   (page.url ? w.loadURL(page.url) : w.loadFile(page.file!, { query: page.query })).catch(fail);
   changed();
 }

@@ -26,6 +26,7 @@ export default {
   'tray.status': 'AppuBot: {status}',
   'tray.onCall': 'Đang gọi:',
   'tray.talkTo': 'Nói chuyện với:',
+  'tray.inCloud': 'Trên đám mây:',
   'tray.open': 'Mở AppuBot',
   'tray.quickSettings': 'Cài đặt nhanh',
   'tray.settings': 'Cài đặt…',

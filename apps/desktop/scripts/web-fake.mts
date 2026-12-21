@@ -5,13 +5,16 @@
  * session cookie, `/v1/overview`, `/v1/computer/pair` (a real pairing code from the core), `/v1/computer/start` and the
  * `/v1/presence` socket. The web app pairs and talks to the core over the real end-to-end channel at `/secure`.
  * Then `APPUBOT_WEB_BACKEND=http://127.0.0.1:8799 pnpm dev:web` and open http://localhost:5199/app.
+ * `FAKE_BRAIN=1` makes the account's cloud its brain, answering the computer's protocol at `/v1/brain/gw` (the plain
+ * socket with a ticket, its files and uploads), relayed to the same core, so the web app's cloud slot runs on the brain.
  * Nothing here reaches a real service, and every file it writes is under a temporary folder.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
+import { randomBytes } from 'node:crypto';
 import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer } from '@appubot/protocol';
 import { createCore } from '../src/main/core/app';
 import type { CloudDeps } from '../src/main/core/context';
@@ -19,6 +22,7 @@ import { FakeRuntime } from '../src/main/core/testing/fakeRuntime';
 import { silentLogger } from '../src/main/core/util';
 
 const PORT = Number(process.env.FAKE_PORT ?? 8799);
+const BRAIN = process.env.FAKE_BRAIN === '1';
 const COOKIE = 'appubot_web_fake';
 const root = mkdtempSync(join(tmpdir(), 'appubot-web-fake-'));
 const cloud: CloudDeps = { publicUrl: '', controlToken: 'fake', backendUrl: 'http://127.0.0.1:1', backendToken: 'fake', maxLiveSessions: 3 };
@@ -68,7 +72,16 @@ const server = createServer((req, res) => {
     if (!path.startsWith('/v1/')) return json(res, 404, { error: { code: 'not_found', message: 'No such route.' } });
     if (path === '/v1/billing/catalog') return json(res, 404, { error: { code: 'not_found', message: 'No catalog here.' } });
     if (req.headers['x-appubot-web'] !== '1' || !signedIn(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'Sign in again.' } });
-    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: computer(), teams: [] }));
+    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: computer(), teams: [], ...(BRAIN ? { brain: true } : {}) }));
+    if (BRAIN && path === '/v1/brain/ticket' && req.method === 'POST') {
+      const ticket = randomBytes(18).toString('base64url');
+      tickets.set(ticket, Date.now() + 60_000);
+      return json(res, 200, { ticket, expiresAt: Date.now() + 60_000 });
+    }
+    if (path.startsWith('/v1/brain/gw/')) {
+      if (!BRAIN) return json(res, 404, { error: { code: 'not_found', message: 'No such route.' } });
+      return toCore(req, res, path.slice('/v1/brain/gw'.length) + url.search);
+    }
     if (path === '/v1/account') return json(res, 200, account);
     if (path === '/v1/computer') return json(res, 200, computer());
     if (path === '/v1/computer/start') return json(res, 200, computer());
@@ -88,8 +101,43 @@ const server = createServer((req, res) => {
   })().catch((e: unknown) => json(res, 500, { error: { code: 'internal', message: e instanceof Error ? e.message : String(e) } }));
 });
 
+/** the brain's gateway, played by the core: its routes with the owner's token, as the brain answers with the session */
+const tickets = new Map<string, number>();
+async function toCore(req: IncomingMessage, res: ServerResponse, rest: string): Promise<void> {
+  const body = req.method === 'POST' ? await new Promise<Buffer>((ok) => { const b: Buffer[] = []; req.on('data', (c: Buffer) => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); }) : undefined;
+  const headers: Record<string, string> = { authorization: `Bearer ${core.ownerToken}` };
+  for (const h of ['content-type', 'range']) { const v = req.headers[h]; if (typeof v === 'string') headers[h] = v; }
+  const r = await fetch(`http://127.0.0.1:${core.gateway.port}${rest}`, { method: req.method, headers, ...(body ? { body: body as unknown as BodyInit } : {}) });
+  const out: Record<string, string> = {};
+  for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges']) { const v = r.headers.get(h); if (v) out[h] = v; }
+  res.writeHead(r.status, out);
+  res.end(Buffer.from(await r.arrayBuffer()));
+}
+const wire = new WebSocketServer({ noServer: true });
+function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer): void {
+  const ticket = new URL(req.url ?? '/', 'http://x').searchParams.get('ticket') ?? '';
+  const until = tickets.get(ticket);
+  tickets.delete(ticket);
+  if (!until || until < Date.now()) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+  wire.handleUpgrade(req, socket, head, (ws) => {
+    const upstream = new WebSocket(`ws://127.0.0.1:${core.gateway.port}/ws`);
+    const early: string[] = [];
+    upstream.on('open', () => { for (const m of early.splice(0)) upstream.send(m); });
+    upstream.on('message', (m) => ws.send(String(m)));
+    upstream.on('close', (code, reason) => ws.close(code === 1005 ? 1000 : code, String(reason)));
+    ws.on('message', (m) => {
+      let text = String(m);
+      // the ticket stood in for the session: the core's hello takes its own token
+      try { const f = JSON.parse(text) as { type?: string; token?: string }; if (f.type === 'connect') text = JSON.stringify({ ...f, token: core.ownerToken }); } catch { /* not JSON: passed on */ }
+      if (upstream.readyState === WebSocket.OPEN) upstream.send(text); else early.push(text);
+    });
+    ws.on('close', () => upstream.close());
+  });
+}
+
 const push = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
+  if (BRAIN && /^\/app\/v1\/brain\/gw\/ws/.test(req.url ?? '')) { brainSocket(req, socket, head); return; }
   if (!/^\/app\/v1\/presence/.test(req.url ?? '') || !signedIn(req)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
   push.handleUpgrade(req, socket, head, (ws) => ws.on('message', (m) => { if (String(m) === 'ping') ws.send('pong'); }));
 });

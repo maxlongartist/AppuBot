@@ -47,7 +47,7 @@ export interface SessionParts {
   /** the person agreed that this company may receive the screen: add it to `settings.heyAppu.consent` */
   agree?(company: string): void;
   /** give a request to a bot (route.ts); absent: hand-offs fail plainly */
-  handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string }>;
+  handoff?(text: string, to: string | undefined, signal: AbortSignal): Promise<{ botId: string; threadId: string; computer?: 'cloud' }>;
   /** where a spoken or typed request goes: a few steps now, a bot, or an answer (route.ts); absent: always the fast lane */
   route?: Router;
   /** speech is heard on this computer (Settings › Voice hears with no service) */

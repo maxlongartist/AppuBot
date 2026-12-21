@@ -107,6 +107,25 @@ describe('the hand-off', () => {
     expect(h.behind).toEqual(['a1', 'a2', 'a3']);
   });
 
+  it('hands a job to one of the cloud’s bots once the cloud took it, and says where its chat is', async () => {
+    const sent: string[] = [];
+    const behind: string[] = [];
+    const router = new HeyAppuRouter({
+      bots: () => [...BOTS, { id: 'c1', name: 'Atlas' }],
+      defaultBot: () => undefined, recentBot: () => undefined,
+      send: (botId, text) => {
+        sent.push(`${botId}:${text}`);
+        return botId === 'c1' ? Promise.resolve({ threadId: 'ct1', agentMessageId: 'ca1', computer: 'cloud' as const }) : { threadId: `t-${botId}`, agentMessageId: 'a1' };
+      },
+      warm: () => undefined, stayBehind: (id) => behind.push(id),
+    });
+    await expect(router.handoff('plan my trip', 'atlas', 'voice')).resolves.toEqual({ botId: 'c1', threadId: 'ct1', computer: 'cloud' });
+    expect(sent).toEqual(['c1:plan my trip']);
+    // a cloud turn has no window here to keep behind
+    expect(behind).toEqual([]);
+    expect(router.handoff('file it', 'ledger', 'typed')).toEqual({ botId: 'b1', threadId: 't-b1' });
+  });
+
   it('fails plainly with no bot', () => {
     expect(() => setup({ bots: [] }).router.handoff('x', undefined, 'voice')).toThrow(/no bot/);
   });

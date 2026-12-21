@@ -28,6 +28,7 @@ const api: AppuBotDesktopApi = {
   openNotices: () => ipcRenderer.invoke('appubot:openNotices'),
   remoteFile: (req) => ipcRenderer.invoke('appubot:remoteFile', req),
   chatPicture: (req) => ipcRenderer.invoke('appubot:chatPicture', req),
+  brainWire: (req) => ipcRenderer.invoke('appubot:brainWire', req),
   pickFiles: (opts) => ipcRenderer.invoke('appubot:pickFiles', opts ?? {}),
   saveFile: (req) => ipcRenderer.invoke('appubot:saveFile', req),
   directory: (req: { kind: string; slug?: string }) => ipcRenderer.invoke('appubot:directory', req),

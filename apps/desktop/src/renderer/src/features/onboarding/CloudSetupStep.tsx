@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { setupComputer, setupTrialTerms, withMachine } from '@appubot/chat-core';
+import { BRAIN_FREE_DAYS, setupComputer, setupTrialTerms, trialTry, withMachine } from '@appubot/chat-core';
 import { Check, Cloud, ExternalLink, type IconComponent } from '../../components/ui/icons';
 import { Button, Icon, StatusOrb } from '../../components/ui';
 import { buyCloud, loadCloud, signInToCloud, useCloud } from '../cloud/cloudAccount';
@@ -112,6 +112,15 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
       case 'ready':
         // a returning account with more than one: each to open, or a start on this computer
         if (stage.computers) return { mark: <Mark icon={Cloud} tone="quiet" />, title: t('onboarding.cloud.welcomeBack'), list: stage.computers, second: useOwn };
+        // the account's cloud brain on no plan: its free week, which starts with the first message there
+        if (stage.free) {
+          return {
+            mark: <Mark icon={Cloud} />,
+            title: t('onboarding.cloud.ready', { name: stage.name }),
+            primary: { title: trialTry(BRAIN_FREE_DAYS), loading: opening, onClick: () => onOpen(stage.team) },
+            second: useOwn,
+          };
+        }
         return {
           mark: <Mark icon={Check} tone="success" />,
           title: t('onboarding.cloud.ready', { name: stage.name }),

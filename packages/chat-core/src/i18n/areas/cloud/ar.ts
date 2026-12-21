@@ -1008,4 +1008,17 @@ export default {
   'brain.files.saved': 'حُفظ في التنزيلات',
   'brain.files.home': 'الرئيسية',
   'brain.files.up': 'رجوع',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'خطة سحابية',
+  'brain.plan.signIn': 'تسجيل الدخول',
+  'brain.plan.reconnect': 'إعادة الاتصال',
+  'brain.plan.disconnect': 'قطع الاتصال',
+  'brain.plan.connect': 'اتصال',
+  'brain.plan.signInAgain': 'سجّل الدخول مرة أخرى',
+  'brain.plan.unavailable': 'غير متاح بعد',
+  'brain.plan.expired': 'انتهت صلاحية الرمز',
+  'brain.plan.failed': 'تعذّر تسجيل الدخول',
+  'brain.plan.connected': 'تم ربط {name}',
+  'brain.plan.needsSignIn': 'يحتاج {name} إلى تسجيل دخول جديد',
+  'brain.plan.disconnected': 'تم فصل {name}',
 } satisfies Translation<typeof en>;

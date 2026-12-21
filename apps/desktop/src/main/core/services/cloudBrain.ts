@@ -17,9 +17,9 @@ import { basename, join } from 'node:path';
 import { WebSocket } from 'ws';
 import {
   BRAIN_TASK_ENDED, type Bot, type BrainChat, type BrainEntry, type BrainNotice, type BrainPush, type BrainStatus, type BrainTask, type BrainTurnState,
-  type BrainView, type BrainFiles, type EventName, type EventPayload, type PushKind,
+  type BrainView, type BrainFiles, type EventName, type EventPayload, type PlanId, type PlanSignIn, type PlanSignInStarted, type PlansView, type PushKind,
 } from '@appubot/protocol';
-import { BrainApiError, BrainClient, type BrainConnectionState, type WebSocketLike } from '@appubot/client';
+import { BrainApiError, BrainClient, PlansApiError, PlansClient, type BrainConnectionState, type WebSocketLike } from '@appubot/client';
 import { cloudNoticeTitle } from '@appubot/chat-core';
 import { writeFileAtomic } from '../store';
 import { RpcError, errMsg } from '../util';
@@ -63,6 +63,8 @@ const empty = (): Kept => ({ lastSeq: 0, bots: [], chats: [], tasks: [], entries
 
 export class CloudBrain {
   private client: BrainClient | null = null;
+  /** the person's own AI plans for the cloud computers, asked only while the brain is followed */
+  private plansClient: PlansClient | null = null;
   private offs: (() => void)[] = [];
   private kept: Kept = empty();
   private turns: Record<string, { turnId: string; state: BrainTurnState }> = {};
@@ -99,6 +101,7 @@ export class CloudBrain {
       openSocket: this.deps.openSocket ?? ((url) => new WebSocket(url, { handshakeTimeout: 15_000 }) as unknown as WebSocketLike),
     });
     this.client = client;
+    this.plansClient = new PlansClient({ baseUrl: this.deps.baseUrl, token: () => this.deps.token(), ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}) });
     this.offs = [
       client.on('ready', (r) => {
         this.kept = { ...this.kept, bots: r.bots, chats: r.chats, tasks: r.tasks };
@@ -156,6 +159,7 @@ export class CloudBrain {
     this.offs = [];
     this.client?.stop();
     this.client = null;
+    this.plansClient = null;
     if (this.statusTimer) clearTimeout(this.statusTimer);
     this.statusTimer = null;
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; if (!forget) this.save(); }
@@ -252,6 +256,14 @@ export class CloudBrain {
     return { path: to };
   }
 
+  /* the person's own AI plans (`planSignIn.ts`) */
+
+  plans(): Promise<PlansView> { return this.needPlans().list().catch((e: unknown) => { throw toRpc(e); }); }
+  planSignIn(plan: PlanId, token?: string): Promise<PlanSignInStarted> { return this.needPlans().signIn(plan, token).catch((e: unknown) => { throw toRpc(e); }); }
+  planSignInGet(id: string): Promise<PlanSignIn> { return this.needPlans().signInGet(id).catch((e: unknown) => { throw toRpc(e); }); }
+  planSignInCancel(id: string): Promise<PlanSignIn> { return this.needPlans().signInCancel(id).catch((e: unknown) => { throw toRpc(e); }); }
+  planDisconnect(plan: PlanId): Promise<{ ok: true }> { return this.needPlans().disconnect(plan).catch((e: unknown) => { throw toRpc(e); }); }
+
   /** a brain push heard on the account's push socket (no brain socket was open then) */
   pushed(p: BrainPush): void {
     if (this.on) this.notice(p.notice);
@@ -262,6 +274,11 @@ export class CloudBrain {
   private need(): BrainClient {
     if (!this.client) throw new RpcError('unavailable', 'The cloud isn’t on for this account.');
     return this.client;
+  }
+
+  private needPlans(): PlansClient {
+    if (!this.plansClient) throw new RpcError('unavailable', 'The cloud isn’t on for this account.');
+    return this.plansClient;
   }
 
   private changed(save = true): void {
@@ -362,6 +379,6 @@ function upsert<T extends { id: string }>(list: readonly T[], item: T): T[] {
 /** the brain's refusal as the window's error, its code kept (`limit`, `free_ended`, `too_large`…) */
 function toRpc(e: unknown): RpcError {
   if (e instanceof RpcError) return e;
-  if (e instanceof BrainApiError) return new RpcError(e.code, e.message);
+  if (e instanceof BrainApiError || e instanceof PlansApiError) return new RpcError(e.code, e.message);
   return new RpcError('internal', errMsg(e));
 }

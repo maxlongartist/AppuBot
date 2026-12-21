@@ -45,6 +45,8 @@ function brain() {
       if (u.endsWith('/v1/brain/ticket')) return json({ ticket: 'tk', url: 'wss://appu.bot/app/v1/brain/socket', expiresAt: 1 });
       if (u.endsWith('/v1/brain')) return json({ enabled: true, plan: 'free', caps: null, usage: null, home: null });
       if (u.includes('/files/read')) return new Response(new Uint8Array([104, 105]));
+      if (u.endsWith('/v1/plans')) return json({ plans: [{ plan: 'chatgpt', signIn: 'device', available: true, connection: null }], signIn: null });
+      if (u.endsWith('/v1/plans/claude/sign-in')) return json({ signIn: null, connection: { plan: 'claude', state: 'connected', account: null, tier: 'Claude Max', connectedAt: 1, lastUsedAt: null } });
       if (u.includes('/entries')) return json({ entries: [{ seq: 1, id: 'e1', chatId: 'c1', at: 1, kind: 'user', text: 'old' }], more: false });
       return json({ error: { code: 'not_found', message: 'no' } }, 404);
     }) as typeof fetch,
@@ -160,5 +162,15 @@ describe('the cloud brain on this Mac', () => {
     const b = brain();
     expect(() => b.cancel('u1')).toThrow();
     expect(() => b.files('/')).toThrow();
+    expect(() => b.plans()).toThrow();
+    expect(() => b.planSignIn('claude', 'x')).toThrow();
+  });
+
+  it('reads the plans and signs one in while followed, and keeps the backend\'s refusal code', async () => {
+    const b = brain();
+    await opened(b);
+    expect((await b.plans()).plans.map((p) => p.plan)).toEqual(['chatgpt']);
+    expect((await b.planSignIn('claude', 'sk-ant-oat01-x')).connection?.tier).toBe('Claude Max');
+    await expect(b.planDisconnect('grok')).rejects.toMatchObject({ code: 'not_found' });
   });
 });

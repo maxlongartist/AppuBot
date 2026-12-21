@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': 'Đã lưu vào Tải xuống',
   'brain.files.home': 'Trang chủ',
   'brain.files.up': 'Quay lại',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Gói đám mây',
+  'brain.plan.signIn': 'Đăng nhập',
+  'brain.plan.reconnect': 'Kết nối lại',
+  'brain.plan.disconnect': 'Ngắt kết nối',
+  'brain.plan.connect': 'Kết nối',
+  'brain.plan.signInAgain': 'Đăng nhập lại',
+  'brain.plan.unavailable': 'Chưa khả dụng',
+  'brain.plan.expired': 'Mã đã hết hạn',
+  'brain.plan.failed': 'Đăng nhập thất bại',
+  'brain.plan.connected': 'Đã kết nối {name}',
+  'brain.plan.needsSignIn': '{name} cần đăng nhập lại',
+  'brain.plan.disconnected': 'Đã ngắt kết nối {name}',
 } satisfies Translation<typeof en>;

@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { BotSchema } from './entities';
 import { BrainChatSchema, BrainEntrySchema, BrainFilesSchema, BrainNoticeSchema, BrainStatusSchema, BrainTaskSchema, BrainTurnState } from './brain';
+import { PlanId, PlanSignInSchema, PlanSignInStartedSchema, PlansViewSchema } from './planSignIn';
 
 /** the core's socket to the brain: `stopped` once the brain refused (switched off, the free week over) */
 export const BrainLinkState = z.enum(['idle', 'connecting', 'open', 'stopped']);
@@ -51,6 +52,14 @@ export const BrainGatewayMethods = {
   'brain.files': { params: z.object({ path: z.string().max(4096).default('/') }), result: BrainFilesSchema },
   /** a file of the saved home, saved to this Mac's Downloads: where it went */
   'brain.download': { params: z.object({ path: z.string().min(1).max(4096) }), result: z.object({ path: z.string() }) },
+  /** the person's own AI plans for the cloud computers (`planSignIn.ts`): each plan and its connection */
+  'brain.plans': { params: z.object({}).default({}), result: PlansViewSchema },
+  /** starts a plan's sign-in: `token` for a `paste` plan (Claude), nothing for a `device` one */
+  'brain.planSignIn': { params: z.object({ plan: PlanId, token: z.string().trim().min(1).max(4000).optional() }), result: PlanSignInStartedSchema },
+  /** a sign-in as it is now (polled while `waiting`) */
+  'brain.planSignInGet': { params: z.object({ id: z.string().min(1).max(64) }), result: PlanSignInSchema },
+  'brain.planSignInCancel': { params: z.object({ id: z.string().min(1).max(64) }), result: PlanSignInSchema },
+  'brain.planDisconnect': { params: z.object({ plan: PlanId }), result: ok },
 } as const;
 
 export const BrainGatewayEvents = {

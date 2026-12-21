@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': '已保存到“下载”',
   'brain.files.home': '主页',
   'brain.files.up': '返回',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': '云端套餐',
+  'brain.plan.signIn': '登录',
+  'brain.plan.reconnect': '重新连接',
+  'brain.plan.disconnect': '断开连接',
+  'brain.plan.connect': '连接',
+  'brain.plan.signInAgain': '重新登录',
+  'brain.plan.unavailable': '暂不可用',
+  'brain.plan.expired': '代码已过期',
+  'brain.plan.failed': '登录失败',
+  'brain.plan.connected': '已连接 {name}',
+  'brain.plan.needsSignIn': '{name} 需要重新登录',
+  'brain.plan.disconnected': '已断开 {name}',
 } satisfies Translation<typeof en>;

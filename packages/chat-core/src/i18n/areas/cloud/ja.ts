@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': 'ダウンロードに保存しました',
   'brain.files.home': 'ホーム',
   'brain.files.up': '戻る',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'クラウドプラン',
+  'brain.plan.signIn': 'サインイン',
+  'brain.plan.reconnect': '再接続',
+  'brain.plan.disconnect': '接続を解除',
+  'brain.plan.connect': '接続',
+  'brain.plan.signInAgain': 'もう一度サインイン',
+  'brain.plan.unavailable': 'まだ利用できません',
+  'brain.plan.expired': 'コードの有効期限が切れました',
+  'brain.plan.failed': 'サインインできませんでした',
+  'brain.plan.connected': '{name} を接続しました',
+  'brain.plan.needsSignIn': '{name} の再サインインが必要です',
+  'brain.plan.disconnected': '{name} の接続を解除しました',
 } satisfies Translation<typeof en>;

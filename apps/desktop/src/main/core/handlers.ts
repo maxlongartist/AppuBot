@@ -838,6 +838,11 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'brain.delete': (p) => s.cloudAccount.brain.remove(p.chatId),
     'brain.files': (p) => s.cloudAccount.brain.files(p.path),
     'brain.download': (p) => s.cloudAccount.brain.download(p.path),
+    'brain.plans': () => s.cloudAccount.brain.plans(),
+    'brain.planSignIn': (p) => s.cloudAccount.brain.planSignIn(p.plan, p.token),
+    'brain.planSignInGet': (p) => s.cloudAccount.brain.planSignInGet(p.id),
+    'brain.planSignInCancel': (p) => s.cloudAccount.brain.planSignInCancel(p.id),
+    'brain.planDisconnect': (p) => s.cloudAccount.brain.planDisconnect(p.plan),
     'cloudAccount.serverConnection': (p) => s.cloudAccount.serverConnection(p.computer),
     'cloud.export': async () => {
       if (!ctx.deps.cloud) throw new RpcError('unsupported', t('main.handlers.exportCloudOnly'));

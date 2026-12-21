@@ -44,7 +44,8 @@ import { benchMessages } from './benchThread';
 import { installBench } from './mockBench';
 import { Runs } from './mockChat';
 import { mockCloudState, mockCredit, mockHostOf, mockLive, mockNeeds, mockNeedsAt, mockStartOnCloud } from './mockCloud';
-import { mockStartOnBrain } from './mockBrain';
+import { mockPlanAsked, mockStartOnBrain } from './mockBrain';
+import { openPlan } from '../features/brain/planStore';
 import { brainOn } from '../features/brain/brainStore';
 import { setCloudClientFactory, switchComputer, useCloudLink } from '../features/cloud/cloudClient';
 import { setServerCheck } from '../features/cloud/serverCheck';
@@ -256,6 +257,8 @@ export class MockGateway implements GatewayLike {
         void switchComputer('cloud').then(async () => {
           if (chat) await openThread(chat);
           if (panel) setState({ rightOpen: true, rightTab: panel });
+          const plan = mockPlanAsked();
+          if (plan) openPlan(plan);
         });
       };
       this.later(go, 300);

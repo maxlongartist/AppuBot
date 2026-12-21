@@ -958,4 +958,17 @@ export default {
   'brain.files.saved': 'Збережено в Завантаженнях',
   'brain.files.home': 'Головна',
   'brain.files.up': 'Назад',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Хмарний план',
+  'brain.plan.signIn': 'Увійти',
+  'brain.plan.reconnect': 'Підключити знову',
+  'brain.plan.disconnect': 'Відключити',
+  'brain.plan.connect': 'Підключити',
+  'brain.plan.signInAgain': 'Увійдіть знову',
+  'brain.plan.unavailable': 'Ще недоступно',
+  'brain.plan.expired': 'Термін дії коду минув',
+  'brain.plan.failed': 'Не вдалося увійти',
+  'brain.plan.connected': '{name} підключено',
+  'brain.plan.needsSignIn': '{name} потребує повторного входу',
+  'brain.plan.disconnected': '{name} відключено',
 } satisfies Translation<typeof en>;

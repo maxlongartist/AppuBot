@@ -908,4 +908,17 @@ export default {
   'brain.files.saved': 'Opgeslagen in Downloads',
   'brain.files.home': 'Start',
   'brain.files.up': 'Terug',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Cloudabonnement',
+  'brain.plan.signIn': 'Inloggen',
+  'brain.plan.reconnect': 'Opnieuw verbinden',
+  'brain.plan.disconnect': 'Loskoppelen',
+  'brain.plan.connect': 'Verbinden',
+  'brain.plan.signInAgain': 'Log opnieuw in',
+  'brain.plan.unavailable': 'Nog niet beschikbaar',
+  'brain.plan.expired': 'De code is verlopen',
+  'brain.plan.failed': 'Inloggen mislukt',
+  'brain.plan.connected': '{name} verbonden',
+  'brain.plan.needsSignIn': '{name} moet opnieuw inloggen',
+  'brain.plan.disconnected': '{name} losgekoppeld',
 } satisfies Translation<typeof en>;

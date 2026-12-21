@@ -908,4 +908,17 @@ export default {
   'brain.files.saved': 'डाउनलोड में सहेजा गया',
   'brain.files.home': 'होम',
   'brain.files.up': 'वापस',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'क्लाउड प्लान',
+  'brain.plan.signIn': 'साइन इन करें',
+  'brain.plan.reconnect': 'फिर से जोड़ें',
+  'brain.plan.disconnect': 'डिस्कनेक्ट करें',
+  'brain.plan.connect': 'जोड़ें',
+  'brain.plan.signInAgain': 'फिर से साइन इन करें',
+  'brain.plan.unavailable': 'अभी उपलब्ध नहीं',
+  'brain.plan.expired': 'कोड की समय-सीमा ख़त्म हो गई',
+  'brain.plan.failed': 'साइन इन नहीं हो सका',
+  'brain.plan.connected': '{name} जुड़ गया',
+  'brain.plan.needsSignIn': '{name} के लिए फिर से साइन इन करना होगा',
+  'brain.plan.disconnected': '{name} डिस्कनेक्ट हो गया',
 } satisfies Translation<typeof en>;

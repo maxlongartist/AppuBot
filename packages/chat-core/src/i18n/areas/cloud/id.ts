@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': 'Disimpan ke Unduhan',
   'brain.files.home': 'Beranda',
   'brain.files.up': 'Kembali',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Paket cloud',
+  'brain.plan.signIn': 'Masuk',
+  'brain.plan.reconnect': 'Hubungkan lagi',
+  'brain.plan.disconnect': 'Putuskan',
+  'brain.plan.connect': 'Hubungkan',
+  'brain.plan.signInAgain': 'Masuk lagi',
+  'brain.plan.unavailable': 'Belum tersedia',
+  'brain.plan.expired': 'Kodenya kedaluwarsa',
+  'brain.plan.failed': 'Gagal masuk',
+  'brain.plan.connected': '{name} terhubung',
+  'brain.plan.needsSignIn': '{name} perlu masuk lagi',
+  'brain.plan.disconnected': '{name} terputus',
 } satisfies Translation<typeof en>;

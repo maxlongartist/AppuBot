@@ -908,4 +908,17 @@ export default {
   'brain.files.saved': 'İndirilenler’e kaydedildi',
   'brain.files.home': 'Ana klasör',
   'brain.files.up': 'Geri',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Bulut planı',
+  'brain.plan.signIn': 'Oturum aç',
+  'brain.plan.reconnect': 'Yeniden bağlan',
+  'brain.plan.disconnect': 'Bağlantıyı kes',
+  'brain.plan.connect': 'Bağlan',
+  'brain.plan.signInAgain': 'Yeniden oturum aç',
+  'brain.plan.unavailable': 'Henüz kullanılamıyor',
+  'brain.plan.expired': 'Kodun süresi doldu',
+  'brain.plan.failed': 'Oturum açılamadı',
+  'brain.plan.connected': '{name} bağlandı',
+  'brain.plan.needsSignIn': '{name} için yeniden oturum açman gerekiyor',
+  'brain.plan.disconnected': '{name} bağlantısı kesildi',
 } satisfies Translation<typeof en>;

@@ -908,4 +908,17 @@ export default {
   'brain.files.saved': 'Salvato in Download',
   'brain.files.home': 'Home',
   'brain.files.up': 'Indietro',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Piano cloud',
+  'brain.plan.signIn': 'Accedi',
+  'brain.plan.reconnect': 'Riconnetti',
+  'brain.plan.disconnect': 'Disconnetti',
+  'brain.plan.connect': 'Connetti',
+  'brain.plan.signInAgain': 'Accedi di nuovo',
+  'brain.plan.unavailable': 'Non ancora disponibile',
+  'brain.plan.expired': 'Il codice è scaduto',
+  'brain.plan.failed': 'Accesso non riuscito',
+  'brain.plan.connected': '{name} connesso',
+  'brain.plan.needsSignIn': '{name} richiede un nuovo accesso',
+  'brain.plan.disconnected': '{name} disconnesso',
 } satisfies Translation<typeof en>;

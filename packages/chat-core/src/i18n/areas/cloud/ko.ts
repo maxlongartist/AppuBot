@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': '다운로드에 저장됨',
   'brain.files.home': '홈',
   'brain.files.up': '뒤로',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': '클라우드 요금제',
+  'brain.plan.signIn': '로그인',
+  'brain.plan.reconnect': '다시 연결',
+  'brain.plan.disconnect': '연결 해제',
+  'brain.plan.connect': '연결',
+  'brain.plan.signInAgain': '다시 로그인',
+  'brain.plan.unavailable': '아직 사용할 수 없음',
+  'brain.plan.expired': '코드가 만료되었습니다',
+  'brain.plan.failed': '로그인하지 못했습니다',
+  'brain.plan.connected': '{name} 연결됨',
+  'brain.plan.needsSignIn': '{name}에 다시 로그인해야 합니다',
+  'brain.plan.disconnected': '{name} 연결 해제됨',
 } satisfies Translation<typeof en>;

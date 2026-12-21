@@ -883,4 +883,17 @@ export default {
   'brain.files.saved': 'บันทึกไว้ในดาวน์โหลดแล้ว',
   'brain.files.home': 'หน้าหลัก',
   'brain.files.up': 'กลับ',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'แพ็กเกจคลาวด์',
+  'brain.plan.signIn': 'ลงชื่อเข้าใช้',
+  'brain.plan.reconnect': 'เชื่อมต่ออีกครั้ง',
+  'brain.plan.disconnect': 'ยกเลิกการเชื่อมต่อ',
+  'brain.plan.connect': 'เชื่อมต่อ',
+  'brain.plan.signInAgain': 'ลงชื่อเข้าใช้อีกครั้ง',
+  'brain.plan.unavailable': 'ยังไม่พร้อมใช้งาน',
+  'brain.plan.expired': 'รหัสหมดอายุแล้ว',
+  'brain.plan.failed': 'ลงชื่อเข้าใช้ไม่สำเร็จ',
+  'brain.plan.connected': 'เชื่อมต่อ {name} แล้ว',
+  'brain.plan.needsSignIn': '{name} ต้องลงชื่อเข้าใช้ใหม่',
+  'brain.plan.disconnected': 'ยกเลิกการเชื่อมต่อ {name} แล้ว',
 } satisfies Translation<typeof en>;

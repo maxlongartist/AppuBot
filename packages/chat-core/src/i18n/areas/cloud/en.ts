@@ -1064,4 +1064,17 @@ export const en = {
   'brain.files.saved': 'Saved to Downloads',
   'brain.files.home': 'Home',
   'brain.files.up': 'Back',
+  // the person's own AI plans on the cloud computers (Settings › Agents › Add)
+  'brain.plan.way': 'Cloud plan',
+  'brain.plan.signIn': 'Sign in',
+  'brain.plan.reconnect': 'Reconnect',
+  'brain.plan.disconnect': 'Disconnect',
+  'brain.plan.connect': 'Connect',
+  'brain.plan.signInAgain': 'Sign in again',
+  'brain.plan.unavailable': 'Not available yet',
+  'brain.plan.expired': 'The code expired',
+  'brain.plan.failed': 'Sign-in failed',
+  'brain.plan.connected': '{name} connected',
+  'brain.plan.needsSignIn': '{name} needs a new sign-in',
+  'brain.plan.disconnected': '{name} disconnected',
 } as const;

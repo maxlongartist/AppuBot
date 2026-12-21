@@ -397,6 +397,11 @@ export const CloudCatalogPlanSchema = z.object({
   monthly: CloudPriceSchema.optional(), yearly: CloudPriceSchema.optional(),
   /** how many people its workspace takes, its owner included (`CLOUD_PLAN_SEATS`); absent from a backend from before */
   seats: z.number().int().positive().optional().catch(undefined),
+  /**
+   * The plan's cloud storage in bytes: the files its cloud computer keeps between tasks (2026-12-21: 1, 5 and 20 GB).
+   * Absent until the cloud brain is on (a backend from before, or before launch): show `shape.disk` as before.
+   */
+  storageQuotaBytes: z.number().int().nonnegative().optional().catch(undefined),
 });
 export type CloudCatalogPlan = z.infer<typeof CloudCatalogPlanSchema>;
 /** a Work plan in the catalog: the base price of each interval, the price per member and how many members it takes */

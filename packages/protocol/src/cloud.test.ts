@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   CloudAccountStatus, CloudAccountViewSchema, CloudCheckoutRequestSchema, CloudComputerRenameRequestSchema, CloudComputerState, CloudConnectionSchema, CloudErrorCode,
-  CloudGatewayMethods, CloudOverviewSchema, CloudPlanId, CloudRegion, CloudWorkspaceSchema,
+  CloudCatalogSchema, CloudGatewayMethods, CloudOverviewSchema, CloudPlanId, CloudRegion, CloudWorkspaceSchema,
 } from './cloud';
 import {
   CloudGatewayState, CloudHeartbeatResponseSchema, CloudHeartbeatSchema, CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerConfirmRequestSchema,
@@ -97,6 +97,13 @@ describe('the other additions', () => {
     const c = { publicUrl: 'https://a.example.com', key: 'k', token: 't', deviceId: 'd', hostName: 'Work', role: 'owner', pairedAt: 1 };
     expect(CloudConnectionSchema.parse(c)).toEqual(c);
     expect(CloudConnectionSchema.parse({ ...c, computer: 'computer_2' })).toEqual({ ...c, computer: 'computer_2' });
+  });
+
+  it('a catalog plan may say its cloud storage; absent or unreadable, it is left out', () => {
+    const plan = { id: 'pro', name: 'Pro', blurb: 'b', shape: { cpu: 4, memory: 8, disk: 20 } };
+    expect(CloudCatalogSchema.parse({ plans: [{ ...plan, storageQuotaBytes: 5 * 1024 ** 3 }], asOf: 1 }).plans[0]!.storageQuotaBytes).toBe(5 * 1024 ** 3);
+    expect('storageQuotaBytes' in CloudCatalogSchema.parse({ plans: [plan], asOf: 1 }).plans[0]!).toBe(false);
+    expect(CloudCatalogSchema.parse({ plans: [{ ...plan, storageQuotaBytes: 'lots' }], asOf: 1 }).plans[0]!.storageQuotaBytes).toBeUndefined();
   });
 
   it('a checkout may be for one more computer, with its name', () => {

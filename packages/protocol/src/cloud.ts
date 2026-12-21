@@ -1121,6 +1121,8 @@ export const CloudAccountViewSchema = z.object({
   servers: CloudServerSlotsSchema.optional().catch(undefined),
   /** the people on the person's own plan (`CloudOverview.workspace`, as last read); absent while nobody else is on it */
   workspace: CloudTeamSchema.optional().catch(undefined),
+  /** the cloud brain is on for this account (`CloudOverview.brain`, as last read): the window then talks to it (`brain.*`) */
+  brain: z.boolean().optional().catch(undefined),
 });
 export type CloudAccountView = z.infer<typeof CloudAccountViewSchema>;
 export type CloudTeamView = NonNullable<CloudAccountView['teams']>[number];

@@ -42,6 +42,7 @@ import { computerDisplayName, seatDropOffer } from '@appubot/chat-core';
 import { GatewayError } from '../lib/gateway';
 import { fixStart, paywallStart } from '../features/cloud/cloudAccount';
 import type { Handlers } from './mockHandlers';
+import { mockBrainState } from './mockBrain';
 import type { MockGateway } from './MockGateway';
 
 type CloudHandlers = Pick<Handlers,
@@ -242,6 +243,7 @@ export function mockCloudView(state: MockCloudState): CloudAccountView {
     ...(workspaceOf(state) ? { workspace: workspaceOf(state)!.team } : {}),
     ...(listed ? { computers: listed } : {}),
     ...(servers ? { servers: { slots: serverSlots(), used: servers.length } } : {}),
+    ...(mockBrainState() ? { brain: true } : {}),
   };
 }
 

@@ -48,3 +48,4 @@ export * from './botFile';
 export * from './marketplace';
 export * from './brain';
 export * from './planSignIn';
+export * from './brainGateway';

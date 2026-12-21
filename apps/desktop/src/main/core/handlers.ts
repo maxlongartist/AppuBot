@@ -108,7 +108,7 @@ export function checkRole(method: MethodName, params: unknown, cx: CallCtx): voi
       return;
     case 'full': {
       // the Mac's AppuBot Cloud account is the Mac's own: a phone has its own account with the backend
-      if (method.startsWith('cloudAccount.') || method.startsWith('promo.')) deny();
+      if (method.startsWith('cloudAccount.') || method.startsWith('promo.') || method.startsWith('brain.')) deny();
       // a team member on the team's shared computer signs in only agent profiles of their own; the shared logins are
       // the admins' (their keys too: a member's own profile's keys are theirs to set)
       if (cx.member && MEMBER_PROFILE_METHODS.has(method)) {
@@ -828,6 +828,16 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'cloudAccount.serverClaimConfirm': (p) => s.cloudAccount.serverClaimConfirm(p.id, p.name),
     'cloudAccount.serverClaimCancel': (p) => s.cloudAccount.serverClaimCancel(p.id),
     'cloudAccount.serverRemove': (p) => s.cloudAccount.serverRemove(p.computer),
+    // the account's cloud brain (owner only, like the account itself)
+    'brain.view': (p) => s.cloudAccount.brain.view(p.refresh),
+    'brain.entries': async (p) => ({ entries: await s.cloudAccount.brain.entries(p.chatId) }),
+    'brain.send': (p) => s.cloudAccount.brain.send(p),
+    'brain.cancel': (p) => s.cloudAccount.brain.cancel(p.turnId),
+    'brain.task': (p) => s.cloudAccount.brain.task(p),
+    'brain.rename': (p) => s.cloudAccount.brain.rename(p.chatId, p.title),
+    'brain.delete': (p) => s.cloudAccount.brain.remove(p.chatId),
+    'brain.files': (p) => s.cloudAccount.brain.files(p.path),
+    'brain.download': (p) => s.cloudAccount.brain.download(p.path),
     'cloudAccount.serverConnection': (p) => s.cloudAccount.serverConnection(p.computer),
     'cloud.export': async () => {
       if (!ctx.deps.cloud) throw new RpcError('unsupported', t('main.handlers.exportCloudOnly'));

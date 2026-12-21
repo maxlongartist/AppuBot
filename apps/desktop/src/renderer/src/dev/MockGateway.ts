@@ -44,6 +44,8 @@ import { benchMessages } from './benchThread';
 import { installBench } from './mockBench';
 import { Runs } from './mockChat';
 import { mockCloudState, mockCredit, mockHostOf, mockLive, mockNeeds, mockNeedsAt, mockStartOnCloud } from './mockCloud';
+import { mockStartOnBrain } from './mockBrain';
+import { brainOn } from '../features/brain/brainStore';
 import { setCloudClientFactory, switchComputer, useCloudLink } from '../features/cloud/cloudClient';
 import { setServerCheck } from '../features/cloud/serverCheck';
 import { keepRoster } from '../features/cloud/rosters';
@@ -244,6 +246,20 @@ export class MockGateway implements GatewayLike {
     this.firstHello = false;
     setCloudClientFactory((info) => new MockGateway({ cloud: true, hostName: info.hostName }));
     if (mockStartOnCloud()) this.later(() => void switchComputer('cloud'), 300);
+    // `&on=brain`: the account's cloud brain on screen, once the Mac follows it (`&brain=<state>`), on the chat
+    // `&chat=<id>` (`bchat_week`), with `&panel=` open
+    if (mockStartOnBrain()) {
+      const chat = new URLSearchParams(location.search).get('chat');
+      const panel = this.opts.panel;
+      const go = (): void => {
+        if (!brainOn()) { this.later(go, 200); return; }
+        void switchComputer('cloud').then(async () => {
+          if (chat) await openThread(chat);
+          if (panel) setState({ rightOpen: true, rightTab: panel });
+        });
+      };
+      this.later(go, 300);
+    }
     // `&on=team`: the team Acme's shared computer on screen (a team state)
     if (new URLSearchParams(location.search).get('on') === 'team') this.later(() => void switchComputer('cloud', 'team_acme'), 300);
     // `&on=computer`: the first of the person's computers beyond their first on screen (`&computers=<n>`)

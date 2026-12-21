@@ -7,3 +7,4 @@ export { pairWithCode, checkHealth, probeHosts, uploadFile, uploadBytes, type Pr
 export { GatewayError } from './errors';
 export * from './connect';
 export * from './cloudApi';
+export { BrainClient, BrainApiError, type BrainClientEvents, type BrainClientOptions, type BrainConnectionState, type BrainReady } from './brainClient';

@@ -89,3 +89,5 @@ export * from './whatsNewHeader';
 export * from './allBots';
 export * from './botOrder';
 export * from './rosterFolders';
+export * from './brainChat';
+export * from './brainUsage';

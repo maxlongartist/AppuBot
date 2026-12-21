@@ -273,7 +273,8 @@ export function ownComputerName(v: CloudAccountView | null | undefined): string 
 export function cloudTargets(v: CloudAccountView | null | undefined): CloudTarget[] {
   if (!v) return [];
   const out: CloudTarget[] = [];
-  const own = computerMenuStatus(v);
+  // the account's cloud brain stands in for the person's own cloud computer while its switch is on (features/brain)
+  const own = computerMenuStatus(v) ?? (v.signedIn && v.brain === true ? { warn: false } : null);
   const teams = teamsWithComputer(v);
   if (own) out.push({ name: ownComputerName(v), ...own });
   for (const c of extraComputers(v)) {

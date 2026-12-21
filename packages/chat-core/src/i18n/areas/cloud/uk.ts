@@ -325,7 +325,7 @@ export default {
   'billing.view': 'Відкрити',
   'billing.teamPayments': 'Платежі {team}',
   'billing.teamPayments.desc': 'Картка, квитанції, платіжна адреса й податковий номер команди',
-  'billing.paymentsNote': 'Платежі обробляє Dodo Payments; ці кнопки відкривають його захищену сторінку в браузері.',
+  'billing.paymentsNote': 'Ці кнопки відкривають захищену сторінку платіжного сервісу в браузері.',
   'billing.confirm': 'Підтвердити',
   'billing.change.chargeNow': 'Зараз списується {amount} за вирахуванням залишку цього періоду.',
   'billing.change.now': 'Діє одразу.',

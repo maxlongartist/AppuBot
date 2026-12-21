@@ -305,7 +305,7 @@ export default {
   'billing.view': 'দেখুন',
   'billing.teamPayments': '{team}-এর পেমেন্ট',
   'billing.teamPayments.desc': 'টিমের কার্ড, রসিদ, বিলিং ঠিকানা আর ট্যাক্স আইডি',
-  'billing.paymentsNote': 'পেমেন্ট Dodo Payments পরিচালনা করে; এগুলো আপনার ব্রাউজারে তাদের সুরক্ষিত পেজ খোলে।',
+  'billing.paymentsNote': 'এগুলো আপনার ব্রাউজারে আপনার পেমেন্ট প্রদানকারীর সুরক্ষিত পেজ খোলে।',
   'billing.confirm': 'নিশ্চিত করুন',
   'billing.change.chargeNow': 'এখনই {amount} চার্জ করা হয়, এই মেয়াদের বাকি অংশ বাদ দিয়ে।',
   'billing.change.now': 'এখনই কার্যকর হয়।',

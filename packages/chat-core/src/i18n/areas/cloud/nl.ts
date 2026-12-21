@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Bekijken',
   'billing.teamPayments': 'Betalingen van {team}',
   'billing.teamPayments.desc': 'De kaart, bonnen, het factuuradres en btw-nummer van het team',
-  'billing.paymentsNote': 'Betalingen lopen via Dodo Payments; deze openen de beveiligde pagina in je browser.',
+  'billing.paymentsNote': 'Deze openen de beveiligde pagina van je betaalprovider in je browser.',
   'billing.confirm': 'Bevestigen',
   'billing.change.chargeNow': '{amount} wordt nu gerekend, min wat er over is van deze periode.',
   'billing.change.now': 'Het geldt direct.',

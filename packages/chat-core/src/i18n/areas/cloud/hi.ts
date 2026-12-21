@@ -305,7 +305,7 @@ export default {
   'billing.view': 'देखें',
   'billing.teamPayments': '{team} के भुगतान',
   'billing.teamPayments.desc': 'टीम का कार्ड, रसीदें, बिलिंग पता और टैक्स आईडी',
-  'billing.paymentsNote': 'भुगतान Dodo Payments संभालता है; ये आपके ब्राउज़र में उसका सुरक्षित पेज खोलते हैं।',
+  'billing.paymentsNote': 'ये आपके ब्राउज़र में आपके भुगतान प्रदाता का सुरक्षित पेज खोलते हैं।',
   'billing.confirm': 'पुष्टि करें',
   'billing.change.chargeNow': 'अभी {amount} लिया जाता है, इस अवधि का बचा हिस्सा घटाकर।',
   'billing.change.now': 'यह अभी लागू होता है।',

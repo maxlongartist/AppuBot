@@ -345,7 +345,7 @@ export default {
   'billing.view': 'عرض',
   'billing.teamPayments': 'مدفوعات {team}',
   'billing.teamPayments.desc': 'بطاقة الفريق وإيصالاته وعنوان الفوترة والرقم الضريبي',
-  'billing.paymentsNote': 'تتولى Dodo Payments المدفوعات؛ تفتح هذه الأزرار صفحتها الآمنة في متصفحك.',
+  'billing.paymentsNote': 'تفتح هذه الأزرار الصفحة الآمنة لمزوّد الدفع في متصفحك.',
   'billing.confirm': 'تأكيد',
   'billing.change.chargeNow': 'يُحتسب {amount} الآن، بعد خصم ما تبقى من هذه الفترة.',
   'billing.change.now': 'يُطبَّق الآن.',

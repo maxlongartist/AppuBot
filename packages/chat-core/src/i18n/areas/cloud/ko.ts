@@ -295,7 +295,7 @@ export default {
   'billing.view': '보기',
   'billing.teamPayments': '{team}의 결제',
   'billing.teamPayments.desc': '팀의 카드, 영수증, 청구지 주소, 세금 ID',
-  'billing.paymentsNote': '결제는 Dodo Payments에서 처리합니다. 브라우저에서 안전한 결제 페이지가 열립니다.',
+  'billing.paymentsNote': '브라우저에서 결제 대행사의 안전한 결제 페이지가 열립니다.',
   'billing.confirm': '확인',
   'billing.change.chargeNow': '지금 {amount}에서 이번 기간의 남은 금액을 뺀 금액이 청구됩니다.',
   'billing.change.now': '바로 적용됩니다.',

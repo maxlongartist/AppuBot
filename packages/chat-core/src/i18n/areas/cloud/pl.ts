@@ -325,7 +325,7 @@ export default {
   'billing.view': 'Zobacz',
   'billing.teamPayments': 'Płatności zespołu {team}',
   'billing.teamPayments.desc': 'Karta, potwierdzenia, adres rozliczeniowy i NIP zespołu',
-  'billing.paymentsNote': 'Płatności obsługuje Dodo Payments; te opcje otwierają jego bezpieczną stronę w przeglądarce.',
+  'billing.paymentsNote': 'Te opcje otwierają bezpieczną stronę Twojego operatora płatności w przeglądarce.',
   'billing.confirm': 'Potwierdź',
   'billing.change.chargeNow': 'Teraz pobierzemy {amount}, pomniejszone o to, co zostało z tego okresu.',
   'billing.change.now': 'Działa od razu.',

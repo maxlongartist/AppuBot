@@ -295,7 +295,7 @@ export default {
   'billing.view': '查看',
   'billing.teamPayments': '{team}的付款',
   'billing.teamPayments.desc': '团队的银行卡、收据、账单地址和税号',
-  'billing.paymentsNote': '付款由 Dodo Payments 处理；这些会在浏览器中打开它的安全页面。',
+  'billing.paymentsNote': '这些会在浏览器中打开支付服务商的安全页面。',
   'billing.confirm': '确认',
   'billing.change.chargeNow': '现在收取 {amount}，并扣除本周期的剩余部分。',
   'billing.change.now': '立即生效。',

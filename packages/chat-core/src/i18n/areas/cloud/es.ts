@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Ver',
   'billing.teamPayments': 'Pagos de {team}',
   'billing.teamPayments.desc': 'La tarjeta, los recibos, la dirección de facturación y el NIF del equipo',
-  'billing.paymentsNote': 'Los pagos los gestiona Dodo Payments; estos enlaces abren su página segura en tu navegador.',
+  'billing.paymentsNote': 'Estos enlaces abren la página segura de tu proveedor de pagos en tu navegador.',
   'billing.confirm': 'Confirmar',
   'billing.change.chargeNow': 'Se cobran {amount} ahora, menos lo que queda de este periodo.',
   'billing.change.now': 'Se aplica ya.',

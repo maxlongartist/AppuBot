@@ -55,6 +55,8 @@ describe('brain frames', () => {
   it('needs_you names its chat, and a phone registers for pushes', () => {
     expect(BrainServerFrameSchema.safeParse({ t: 'notice', notice: { code: 'needs_you', at: 1, taskId: 'k' } }).success).toBe(false);
     expect(BrainServerFrameSchema.safeParse({ t: 'notice', notice: { code: 'needs_you', at: 1, taskId: 'k', chatId: 'c' } }).success).toBe(true);
+    expect(BrainServerFrameSchema.safeParse({ t: 'notice', notice: { code: 'plan_reconnect', at: 1 } }).success).toBe(false);
+    expect(BrainServerFrameSchema.safeParse({ t: 'notice', notice: { code: 'plan_reconnect', at: 1, plan: 'chatgpt' } }).success).toBe(true);
     expect(BrainPushRegisterSchema.parse({ token: 'fcm', platform: 'ios' }).kinds).toEqual({ done: true, needsYou: true });
     expect(BrainPushRegisterSchema.safeParse({ token: 'fcm', platform: 'web' }).success).toBe(false);
     expect(BrainRelayPushDataSchema.safeParse({ nid: 'n1', kind: 'needs-you', deviceId: 'brain', threadId: 'c', taskId: 'k' }).success).toBe(true);

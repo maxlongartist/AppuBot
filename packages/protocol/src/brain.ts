@@ -16,6 +16,7 @@
  */
 import { z } from 'zod';
 import { BotSchema, PushKindSchema } from './entities';
+import { PlanId } from './planSignIn';
 
 /** the version of the frames below; a brain answers `hello` with its own */
 export const BRAIN_PROTOCOL = 1;
@@ -221,10 +222,12 @@ export const BrainNoticeCode = z.enum([
   'limit',
   /** the home is nearly full or full */
   'storage',
+  /** a plan the person signed in to stopped working on the cloud computers and needs a new sign-in (`plan` names it) */
+  'plan_reconnect',
 ]);
 export type BrainNoticeCode = z.infer<typeof BrainNoticeCode>;
 
-/** a notice; `needs_you`, `task_ended` and `reply` always name their chat */
+/** a notice; `needs_you`, `task_ended` and `reply` always name their chat, `plan_reconnect` its plan */
 export const BrainNoticeSchema = z.object({
   code: BrainNoticeCode,
   at: z.number().int(),
@@ -232,7 +235,9 @@ export const BrainNoticeSchema = z.object({
   taskId: Id.optional(),
   daysLeft: z.number().int().optional(),
   limit: z.enum(['messages', 'ai', 'storage', 'computer', 'brain_storage']).optional(),
-}).refine((n) => !(n.code === 'needs_you' || n.code === 'task_ended' || n.code === 'reply') || !!n.chatId, { message: 'chatId: required for this notice', path: ['chatId'] });
+  plan: PlanId.optional(),
+}).refine((n) => !(n.code === 'needs_you' || n.code === 'task_ended' || n.code === 'reply') || !!n.chatId, { message: 'chatId: required for this notice', path: ['chatId'] })
+  .refine((n) => n.code !== 'plan_reconnect' || !!n.plan, { message: 'plan: required for this notice', path: ['plan'] });
 export type BrainNotice = z.infer<typeof BrainNoticeSchema>;
 
 /**

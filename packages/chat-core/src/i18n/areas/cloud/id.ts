@@ -295,7 +295,7 @@ export default {
   'billing.view': 'Lihat',
   'billing.teamPayments': 'Pembayaran {team}',
   'billing.teamPayments.desc': 'Kartu, kuitansi, alamat penagihan, dan NPWP tim',
-  'billing.paymentsNote': 'Pembayaran ditangani oleh Dodo Payments; tombol ini membuka halaman amannya di browser Anda.',
+  'billing.paymentsNote': 'Tombol ini membuka halaman aman penyedia pembayaran Anda di browser Anda.',
   'billing.confirm': 'Konfirmasi',
   'billing.change.chargeNow': '{amount} ditagih sekarang, dikurangi sisa periode ini.',
   'billing.change.now': 'Berlaku sekarang.',

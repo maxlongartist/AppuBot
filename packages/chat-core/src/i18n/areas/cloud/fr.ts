@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Voir',
   'billing.teamPayments': 'Paiements de {team}',
   'billing.teamPayments.desc': 'La carte, les reçus, l’adresse de facturation et le numéro fiscal de l’équipe',
-  'billing.paymentsNote': 'Les paiements sont gérés par Dodo Payments ; ces liens ouvrent sa page sécurisée dans votre navigateur.',
+  'billing.paymentsNote': 'Ces liens ouvrent la page sécurisée de votre prestataire de paiement dans votre navigateur.',
   'billing.confirm': 'Confirmer',
   'billing.change.chargeNow': '{amount} sont facturés maintenant, moins ce qu’il reste de cette période.',
   'billing.change.now': 'Le changement s’applique tout de suite.',

@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Ver',
   'billing.teamPayments': 'Pagamentos de {team}',
   'billing.teamPayments.desc': 'O cartão, os recibos, o endereço de cobrança e o CPF/CNPJ da equipe',
-  'billing.paymentsNote': 'Os pagamentos são feitos pela Dodo Payments; estes links abrem a página segura dela no navegador.',
+  'billing.paymentsNote': 'Estes links abrem a página segura do seu provedor de pagamento no navegador.',
   'billing.confirm': 'Confirmar',
   'billing.change.chargeNow': '{amount} é cobrado agora, menos o que resta deste período.',
   'billing.change.now': 'Vale na hora.',

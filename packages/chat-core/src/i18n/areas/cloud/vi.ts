@@ -295,7 +295,7 @@ export default {
   'billing.view': 'Xem',
   'billing.teamPayments': 'Thanh toán của {team}',
   'billing.teamPayments.desc': 'Thẻ, biên nhận, địa chỉ thanh toán và mã số thuế của nhóm',
-  'billing.paymentsNote': 'Thanh toán do Dodo Payments xử lý; các mục này mở trang bảo mật của họ trong trình duyệt.',
+  'billing.paymentsNote': 'Các mục này mở trang bảo mật của nhà cung cấp thanh toán trong trình duyệt.',
   'billing.confirm': 'Xác nhận',
   'billing.change.chargeNow': '{amount} được tính ngay, trừ đi phần còn lại của kỳ này.',
   'billing.change.now': 'Áp dụng ngay.',

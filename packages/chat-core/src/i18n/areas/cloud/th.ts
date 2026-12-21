@@ -295,7 +295,7 @@ export default {
   'billing.view': 'ดู',
   'billing.teamPayments': 'การชำระเงินของ {team}',
   'billing.teamPayments.desc': 'บัตร ใบเสร็จ ที่อยู่สำหรับเรียกเก็บเงิน และเลขประจำตัวผู้เสียภาษีของทีม',
-  'billing.paymentsNote': 'การชำระเงินดำเนินการโดย Dodo Payments ปุ่มเหล่านี้จะเปิดหน้าที่ปลอดภัยของบริการนั้นในเบราว์เซอร์',
+  'billing.paymentsNote': 'ปุ่มเหล่านี้จะเปิดหน้าที่ปลอดภัยของผู้ให้บริการชำระเงินในเบราว์เซอร์ของคุณ',
   'billing.confirm': 'ยืนยัน',
   'billing.change.chargeNow': 'เรียกเก็บ {amount} ทันที หักส่วนที่เหลือของรอบนี้แล้ว',
   'billing.change.now': 'มีผลทันที',

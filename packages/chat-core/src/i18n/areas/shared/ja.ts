@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': 'ボット無制限、同時に{atOnce}が稼働、チームで共有',
   'shared.plan.memoryCpu': '{memory} GB メモリ · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB ストレージ',
-  'shared.plan.sleeps': '使っていないときはスリープし、数秒で復帰',
+  'shared.plan.sleeps': '1台のコンピューターが24時間稼働',
   'shared.plan.noHourLimits': '時間制限なし',
   'shared.plan.after': '{name}のすべてに加えて:',
   'shared.plan.members_other': '{count}人のメンバー',

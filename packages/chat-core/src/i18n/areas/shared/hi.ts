@@ -770,7 +770,7 @@ export default {
   'shared.plan.botsTeam': 'असीमित बॉट, एक साथ {atOnce} काम पर, टीम में साझा',
   'shared.plan.memoryCpu': '{memory} GB मेमोरी · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB स्टोरेज',
-  'shared.plan.sleeps': 'खाली रहने पर सो जाता है, सेकंडों में जागता है',
+  'shared.plan.sleeps': 'एक कंप्यूटर, 24/7 काम करता हुआ',
   'shared.plan.noHourLimits': 'घंटों की कोई सीमा नहीं',
   'shared.plan.after': '{name} में सब कुछ, और:',
   'shared.plan.members_one': '{count} सदस्य',

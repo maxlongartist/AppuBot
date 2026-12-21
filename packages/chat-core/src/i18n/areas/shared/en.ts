@@ -898,7 +898,7 @@ export const en = {
   'shared.plan.botsTeam': 'Unlimited bots, {atOnce} working at once, shared by the team',
   'shared.plan.memoryCpu': '{memory} GB memory · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB storage',
-  'shared.plan.sleeps': 'Sleeps when idle, wakes in seconds',
+  'shared.plan.sleeps': 'One computer, working 24/7',
   'shared.plan.noHourLimits': 'No hour limits',
   'shared.plan.after': 'Everything in {name}, and:',
   'shared.plan.members_one': '{count} member',

@@ -873,7 +873,7 @@ export default {
   'shared.plan.botsTeam': 'Ботов без ограничений, одновременно работают {atOnce}, общие для команды',
   'shared.plan.memoryCpu': '{memory} ГБ памяти · {cpu} vCPU',
   'shared.plan.storage': '{disk} ГБ хранилища',
-  'shared.plan.sleeps': 'Засыпает при простое, просыпается за секунды',
+  'shared.plan.sleeps': 'Один компьютер, работает 24/7',
   'shared.plan.noHourLimits': 'Без ограничений по часам',
   'shared.plan.after': 'Всё из {name}, а также:',
   'shared.plan.members_one': '{count} участник',

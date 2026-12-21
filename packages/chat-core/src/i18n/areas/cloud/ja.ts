@@ -295,7 +295,7 @@ export default {
   'billing.view': '表示',
   'billing.teamPayments': '{team}の支払い',
   'billing.teamPayments.desc': 'チームのカード、領収書、請求先住所、税務ID',
-  'billing.paymentsNote': '支払いはDodo Paymentsが処理します。ブラウザで安全なページが開きます。',
+  'billing.paymentsNote': 'ブラウザで決済事業者の安全なページが開きます。',
   'billing.confirm': '確認',
   'billing.change.chargeNow': '今すぐ{amount}が請求されます（この期間の残り分は差し引かれます）。',
   'billing.change.now': 'すぐに適用されます。',

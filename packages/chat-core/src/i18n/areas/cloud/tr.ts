@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Görüntüle',
   'billing.teamPayments': '{team} ödemeleri',
   'billing.teamPayments.desc': 'Ekibin kartı, makbuzları, fatura adresi ve vergi numarası',
-  'billing.paymentsNote': 'Ödemeleri Dodo Payments yönetir; bunlar güvenli sayfasını tarayıcınızda açar.',
+  'billing.paymentsNote': 'Bunlar, ödeme sağlayıcınızın güvenli sayfasını tarayıcınızda açar.',
   'billing.confirm': 'Onayla',
   'billing.change.chargeNow': 'Şimdi {amount} tahsil edilir, bu dönemden kalan tutar düşülerek.',
   'billing.change.now': 'Hemen geçerli olur.',

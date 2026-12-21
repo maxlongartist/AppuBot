@@ -305,7 +305,7 @@ export default {
   'billing.view': 'Ansehen',
   'billing.teamPayments': 'Zahlungen von {team}',
   'billing.teamPayments.desc': 'Karte, Belege, Rechnungsadresse und Steuernummer des Teams',
-  'billing.paymentsNote': 'Zahlungen laufen über Dodo Payments; diese Links öffnen die sichere Seite im Browser.',
+  'billing.paymentsNote': 'Diese Links öffnen die sichere Seite deines Zahlungsanbieters im Browser.',
   'billing.confirm': 'Bestätigen',
   'billing.change.chargeNow': '{amount} werden jetzt berechnet, abzüglich des Rests dieses Zeitraums.',
   'billing.change.now': 'Gilt sofort.',

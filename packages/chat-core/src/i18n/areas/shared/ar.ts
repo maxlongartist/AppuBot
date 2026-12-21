@@ -978,7 +978,7 @@ export default {
   'shared.plan.botsTeam': 'بوتات غير محدودة، يعمل منها {atOnce} في وقت واحد، يتشاركها الفريق',
   'shared.plan.memoryCpu': 'ذاكرة {memory} GB · {cpu} vCPU',
   'shared.plan.storage': 'تخزين {disk} GB',
-  'shared.plan.sleeps': 'يسكن عند الخمول، ويستيقظ في ثوانٍ',
+  'shared.plan.sleeps': 'كمبيوتر واحد يعمل على مدار الساعة',
   'shared.plan.noHourLimits': 'بلا حدود للساعات',
   'shared.plan.after': 'كل ما في {name}، بالإضافة إلى:',
   'shared.plan.members_zero': '{count} عضو',

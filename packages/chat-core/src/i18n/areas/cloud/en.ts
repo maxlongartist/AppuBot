@@ -372,7 +372,7 @@ export const en = {
   'billing.view': 'View',
   'billing.teamPayments': '{team}’s payments',
   'billing.teamPayments.desc': 'The team’s card, receipts, billing address and tax ID',
-  'billing.paymentsNote': 'Payments are handled by Dodo Payments; these open its secure page in your browser.',
+  'billing.paymentsNote': 'These open your payment provider’s secure page in your browser.',
   // {email} is the person’s email address
   'billing.confirm': 'Confirm',
   // what a plan change does, in the confirm dialog

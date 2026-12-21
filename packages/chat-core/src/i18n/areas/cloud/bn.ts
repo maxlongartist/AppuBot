@@ -658,7 +658,7 @@ export default {
   'onboarding.demo.done': 'হয়ে গেছে',
   'onboarding.demo.tag': 'ডেমো',
   'onboarding.demo.working': 'কাজ করছে',
-  'onboarding.demo.noAccount': 'অ্যাকাউন্ট লাগবে না',
+  'onboarding.demo.noAccount': 'আপনার কম্পিউটারে বিনামূল্যে',
   'onboarding.demo.note': 'এটি একটি ডেমো। উত্তরগুলো আগে থেকে লেখা এবং কিছুই এই {machine} থেকে বাইরে যায় না। আসল বট এই {machine}-এ বা ক্লাউড কম্পিউটারে কাজ করে।',
   'onboarding.demo.askAria': 'জিজ্ঞেস করুন: {ask}',
   'onboarding.demo.placeholder': '{name}-কে মেসেজ করুন (ডেমো)',

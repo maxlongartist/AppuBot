@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': 'Selesai',
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Bekerja',
-  'onboarding.demo.noAccount': 'Tidak perlu akun',
+  'onboarding.demo.noAccount': 'Gratis di komputer Anda',
   'onboarding.demo.note': 'Ini demo. Balasannya sudah ditulis sebelumnya dan tidak ada yang keluar dari {machine} ini. Bot sungguhan bekerja di {machine} ini atau di komputer cloud.',
   'onboarding.demo.askAria': 'Tanya: {ask}',
   'onboarding.demo.placeholder': 'Kirim pesan ke {name} (demo)',

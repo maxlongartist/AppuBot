@@ -702,7 +702,7 @@ export default {
   'onboarding.demo.done': 'Готово',
   'onboarding.demo.tag': 'Демо',
   'onboarding.demo.working': 'Работает',
-  'onboarding.demo.noAccount': 'Без аккаунта',
+  'onboarding.demo.noAccount': 'Бесплатно на вашем компьютере',
   'onboarding.demo.note': 'Это демо. Ответы написаны заранее, и ничего не покидает это устройство ({machine}). Настоящие боты работают на этом устройстве ({machine}) или на облачном компьютере.',
   'onboarding.demo.askAria': 'Попросить: {ask}',
   'onboarding.demo.placeholder': 'Сообщение для {name} (демо)',

@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': 'เสร็จ',
   'onboarding.demo.tag': 'เดโม',
   'onboarding.demo.working': 'กำลังทำงาน',
-  'onboarding.demo.noAccount': 'ไม่ต้องใช้บัญชี',
+  'onboarding.demo.noAccount': 'ใช้ฟรีบนคอมพิวเตอร์ของคุณ',
   'onboarding.demo.note': 'นี่คือเดโม คำตอบถูกเขียนไว้ล่วงหน้าและไม่มีอะไรออกไปจาก{machine}เครื่องนี้ บอทจริงทำงานบน{machine}เครื่องนี้หรือบนคอมพิวเตอร์คลาวด์',
   'onboarding.demo.askAria': 'ถาม: {ask}',
   'onboarding.demo.placeholder': 'ส่งข้อความหา {name} (เดโม)',

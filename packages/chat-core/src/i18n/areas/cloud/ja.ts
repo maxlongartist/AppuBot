@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': '完了',
   'onboarding.demo.tag': 'デモ',
   'onboarding.demo.working': '作業中',
-  'onboarding.demo.noAccount': 'アカウント不要',
+  'onboarding.demo.noAccount': 'パソコンでは無料',
   'onboarding.demo.note': 'これはデモです。返答はあらかじめ書かれたもので、この{machine}の外には何も出ません。本物のボットはこの{machine}かクラウドコンピュータで動作します。',
   'onboarding.demo.askAria': '依頼：{ask}',
   'onboarding.demo.placeholder': '{name}にメッセージ（デモ）',

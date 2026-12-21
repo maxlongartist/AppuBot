@@ -658,7 +658,7 @@ export default {
   'onboarding.demo.done': 'Fertig',
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Arbeitet',
-  'onboarding.demo.noAccount': 'Kein Konto nötig',
+  'onboarding.demo.noAccount': 'Kostenlos auf deinem Computer',
   'onboarding.demo.note': 'Das ist eine Demo. Die Antworten sind vorab geschrieben, und nichts verlässt diesen {machine}. Echte Bots arbeiten auf diesem {machine} oder auf einem Cloud-Computer.',
   'onboarding.demo.askAria': 'Fragen: {ask}',
   'onboarding.demo.placeholder': 'Nachricht an {name} (Demo)',

@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': '완료',
   'onboarding.demo.tag': '데모',
   'onboarding.demo.working': '작업 중',
-  'onboarding.demo.noAccount': '계정 필요 없음',
+  'onboarding.demo.noAccount': '내 컴퓨터에서 무료',
   'onboarding.demo.note': '데모입니다. 답변은 미리 작성된 것이며, 이 {machine} 밖으로 나가는 것은 없습니다. 실제 봇은 이 {machine}이나 클라우드 컴퓨터에서 작업합니다.',
   'onboarding.demo.askAria': '요청: {ask}',
   'onboarding.demo.placeholder': '{name}에게 메시지 보내기(데모)',

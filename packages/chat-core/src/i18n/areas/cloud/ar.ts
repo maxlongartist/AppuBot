@@ -746,7 +746,7 @@ export default {
   'onboarding.demo.done': 'تم',
   'onboarding.demo.tag': 'تجريبي',
   'onboarding.demo.working': 'يعمل',
-  'onboarding.demo.noAccount': 'لا حاجة إلى حساب',
+  'onboarding.demo.noAccount': 'مجاني على جهازك',
   'onboarding.demo.note': 'هذا عرض تجريبي. الردود مكتوبة مسبقًا ولا شيء يغادر هذا الـ{machine}. تعمل البوتات الحقيقية على هذا الـ{machine} أو على كمبيوتر سحابي.',
   'onboarding.demo.askAria': 'اسأل: {ask}',
   'onboarding.demo.placeholder': 'راسل {name} (تجريبي)',

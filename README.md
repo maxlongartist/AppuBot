@@ -53,7 +53,7 @@ works on your own computer or around the clock in AppuBot Cloud, and answers you
 <a href="https://appu.bot/faq">FAQ</a>
 </p>
 
-<sub>Free to download · no account, no card · AppuBot Cloud from $19 a month · open source</sub>
+<sub>Free forever on your computer · no card · AppuBot Cloud from $19 a month · open source</sub>
 
 <sub>AppuBot is an open source Grok Bot alternative: a free alternative to <b>Grok Bot</b>, <b>OpenAI dots</b>, <b>Meta Muse</b> and <b>Cue by Manus</b>, and to <b>MausBot</b>, <b>OpenBot</b>, <b>OpenClaw</b>, <b>Hermes Agent</b>, <b>Manus</b> and <b>Claude Cowork</b>: bring your own AI (Claude Code, Codex, Cursor, Grok, GitHub Copilot or OpenCode), local-first, with computer use in your real apps. An independent project, not affiliated with xAI, OpenAI, Meta or Manus.</sub>
 
@@ -74,7 +74,7 @@ works on your own computer or around the clock in AppuBot Cloud, and answers you
 
 ## Get started in 3 steps
 
-No account, no card, no terminal and no API keys.
+A free account, no card, no terminal and no API keys.
 
 | Step | What to do |
 | :---: | --- |
@@ -293,18 +293,18 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## AppuBot Cloud
 
-<img src="assets/readme/cloud.svg" alt="AppuBot is free on your own Mac, Windows or Linux computer, with no account and no card. AppuBot Cloud is optional and paid: a cloud computer of their own for your bots, on while your laptop is off" width="100%">
+<img src="assets/readme/cloud.svg" alt="AppuBot is free forever on your own Mac, Windows or Linux computer, with a free account and no card. AppuBot Cloud is free for your first 7 days, then a paid plan: a cloud computer of their own for your bots, on while your laptop is off" width="100%">
 
 The app is free on your own computer, and stays that way. AppuBot Cloud is the optional extra: a cloud computer of their own for your bots, with a live desktop you can watch or take over, so they keep working while your laptop is off. It works from the desktop app or from just your phone.
 
 | Plan | Price | People | Computer |
 | --- | --- | --- | --- |
-| **Free** | $0 | You | Your own Mac, Windows or Linux computer |
-| **Starter** | $19 a month | 1 | 2 vCPU, 4 GB memory, 12 GB storage |
-| **Pro** | $49 a month | Up to 2 | 4 vCPU, 8 GB memory, 20 GB storage |
-| **Ultra** | $109 a month | Up to 5 | 4 vCPU, 32 GB memory, 80 GB storage |
+| **Free** | $0 | You | Your own Mac, Windows or Linux computer, forever; the cloud free for your first 7 days (1 hour of a cloud computer) |
+| **Starter** | $19 a month | 1 | 2 vCPU, 4 GB memory, 1 GB storage |
+| **Pro** | $49 a month | Up to 2 | 4 vCPU, 8 GB memory, 5 GB storage |
+| **Ultra** | $109 a month | Up to 5 | 4 vCPU, 32 GB memory, 20 GB storage |
 
-On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan has unlimited bots and no hour limits, Starter and Pro start with a 3-day trial for $1 (Ultra is paid in full from the first day), and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
+On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan is one computer working 24/7, with unlimited bots and no hour limits; there are no trials, every plan is paid in full from the first day, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
 
 ## AppuBot vs Grok Bot, OpenAI dots and Meta Muse
 
@@ -332,7 +332,7 @@ Grok Bot (xAI), dots (OpenAI) and Muse (Meta) work on a computer in the cloud. A
 <details>
 <summary><b>Is AppuBot free?</b></summary>
 <br>
-Yes. The app is free on your own computer, with no account and no card, and it stays that way. If you want your bots to keep working while your computer is off, AppuBot Cloud is an optional add-on from $19 a month, with up to 5 people on one plan, and Starter and Pro start with a 3-day trial for $1. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
+Yes. The app is free forever on your own computer, with a free account and no card. If you want your bots to keep working while your computer is off, AppuBot Cloud is free for your first 7 days (cloud chat, 20 AI messages a day and 1 hour of a cloud computer), then an optional plan from $19 a month, with up to 5 people on one plan. Either way, you keep paying only your own AI plan, like Claude or ChatGPT.
 </details>
 
 <details>
@@ -392,7 +392,7 @@ Yes, with AppuBot Cloud: buy a plan on the website, sign in on the phone app, an
 <details>
 <summary><b>Can I cancel AppuBot Cloud?</b></summary>
 <br>
-Any time, on appu.bot/app/account. Your plan runs to the end of the period you paid for. Cancel during the trial and you pay only its $1. Refunds are looked at case by case: see <a href="https://appu.bot/refunds">appu.bot/refunds</a>.
+Any time, on appu.bot/app/account. Your plan runs to the end of the period you paid for. Refunds are looked at case by case: see <a href="https://appu.bot/refunds">appu.bot/refunds</a>.
 </details>
 
 <details>

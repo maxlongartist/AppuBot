@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': '完成',
   'onboarding.demo.tag': '演示',
   'onboarding.demo.working': '工作中',
-  'onboarding.demo.noAccount': '无需账户',
+  'onboarding.demo.noAccount': '在你的电脑上免费',
   'onboarding.demo.note': '这是演示。回复是预先写好的，不会有任何内容离开这台{machine}。真正的机器人在这台{machine}或云电脑上工作。',
   'onboarding.demo.askAria': '请求：{ask}',
   'onboarding.demo.placeholder': '给{name}发消息（演示）',

@@ -658,7 +658,7 @@ export default {
   'onboarding.demo.done': 'Tamam',
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Çalışıyor',
-  'onboarding.demo.noAccount': 'Hesap gerekmez',
+  'onboarding.demo.noAccount': 'Bilgisayarınızda ücretsiz',
   'onboarding.demo.note': 'Bu bir demo. Yanıtlar önceden yazıldı ve hiçbir şey bu {machine} cihazından çıkmaz. Gerçek botlar bu {machine} üzerinde ya da bir bulut bilgisayarda çalışır.',
   'onboarding.demo.askAria': 'Sor: {ask}',
   'onboarding.demo.placeholder': '{name} botuna mesaj (demo)',

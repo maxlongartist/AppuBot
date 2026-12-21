@@ -658,7 +658,7 @@ export default {
   'onboarding.demo.done': 'Klaar',
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Bezig',
-  'onboarding.demo.noAccount': 'Geen account nodig',
+  'onboarding.demo.noAccount': 'Gratis op je computer',
   'onboarding.demo.note': 'Dit is een demo. De antwoorden zijn vooraf geschreven en niets verlaat deze {machine}. Echte bots werken op deze {machine} of op een cloudcomputer.',
   'onboarding.demo.askAria': 'Vraag: {ask}',
   'onboarding.demo.placeholder': 'Bericht aan {name} (demo)',

@@ -791,7 +791,7 @@ export const en = {
   // a tag beside the demo bot’s name
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Working',
-  'onboarding.demo.noAccount': 'No account needed',
+  'onboarding.demo.noAccount': 'Free on your computer',
   'onboarding.demo.note': 'This is a demo. The replies are written in advance and nothing leaves this {machine}. Real bots work on this {machine} or on a cloud computer.',
   'onboarding.demo.askAria': 'Ask: {ask}',
   'onboarding.demo.placeholder': 'Message {name} (demo)',

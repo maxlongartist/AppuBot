@@ -636,7 +636,7 @@ export default {
   'onboarding.demo.done': 'Xong',
   'onboarding.demo.tag': 'Demo',
   'onboarding.demo.working': 'Đang làm việc',
-  'onboarding.demo.noAccount': 'Không cần tài khoản',
+  'onboarding.demo.noAccount': 'Miễn phí trên máy tính của bạn',
   'onboarding.demo.note': 'Đây là bản demo. Câu trả lời được viết sẵn và không có gì rời khỏi {machine} này. Bot thật làm việc trên {machine} này hoặc trên máy tính đám mây.',
   'onboarding.demo.askAria': 'Hỏi: {ask}',
   'onboarding.demo.placeholder': 'Nhắn cho {name} (demo)',

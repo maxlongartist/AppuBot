@@ -932,6 +932,8 @@ export class ChatService {
       if (convo) blocks.unshift({ type: 'text', text: convo });
       // a long memory is cut to what this first message needs (what it says, before anything is put in front of it)
       const memory = await this.ctx.s.bots.memoryPreface(bot, job.userMsg ? job.text : undefined);
+      // stopped meanwhile: the agent runs nothing yet, so Stop had nothing to end there. The next message opens the session
+      if (run.cancelled) { run.needsPreface = true; return undefined; }
       if (memory) blocks.unshift({ type: 'text', text: memory });
     }
     // what it missed of its own chat: tasks handed to other bots there with @Name, and their answers (the recent
@@ -1700,16 +1702,22 @@ export class ChatService {
   /**
    * The cloud computer is about to stop or be recreated (payment on hold, an update, a plan change's resize): running turns get `graceMs` to finish by
    * themselves, then everything running or queued is cancelled, and queued messages are kept as cancelled replies the
-   * user sees. Resolves once nothing runs. Nothing new starts meanwhile (`closing`), until `resumeAfterDrain`.
+   * user sees. Resolves once nothing runs, or `endMs` after the cancel when an agent won't end (one still starting, one
+   * stuck). Nothing new starts meanwhile (`closing`), until `resumeAfterDrain`.
    */
-  async drainForStop(graceMs: number): Promise<{ finished: boolean; cancelled: number }> {
+  async drainForStop(graceMs: number, endMs = 10_000): Promise<{ finished: boolean; cancelled: number }> {
     this.closing = true;
-    const deadline = Date.now() + Math.max(0, graceMs);
-    while (this.busyThreads() > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, Math.min(1000, Math.max(50, deadline - Date.now()))));
+    const idle = async (ms: number, every: number) => {
+      const deadline = Date.now() + Math.max(0, ms);
+      while (this.busyThreads() > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, Math.min(every, Math.max(50, deadline - Date.now()))));
+    };
+    await idle(graceMs, 1000);
     const left = this.busyThreads();
     if (left) {
       this.ctx.log.info(`cloud: ${left} turn(s) still running after the grace; cancelling`);
       await this.cancelAll();
+      // Stop only asks the agent: its turn ends a little later
+      await idle(endMs, 50);
     }
     return { finished: left === 0, cancelled: left };
   }

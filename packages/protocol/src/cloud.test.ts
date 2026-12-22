@@ -104,6 +104,10 @@ describe('the other additions', () => {
     expect(CloudCatalogSchema.parse({ plans: [{ ...plan, storageQuotaBytes: 5 * 1024 ** 3 }], asOf: 1 }).plans[0]!.storageQuotaBytes).toBe(5 * 1024 ** 3);
     expect('storageQuotaBytes' in CloudCatalogSchema.parse({ plans: [plan], asOf: 1 }).plans[0]!).toBe(false);
     expect(CloudCatalogSchema.parse({ plans: [{ ...plan, storageQuotaBytes: 'lots' }], asOf: 1 }).plans[0]!.storageQuotaBytes).toBeUndefined();
+    // what a plan gives in the cloud, and a free account's part of it: optional, and one this app can't read is left out
+    const c = CloudCatalogSchema.parse({ plans: [{ ...plan, gives: { credits: 500, computers: 3 } }], freeCloud: { days: 7, credits: 1 }, asOf: 1 });
+    expect([c.plans[0]!.gives, c.freeCloud]).toEqual([{ credits: 500, computers: 3 }, { days: 7, credits: 1 }]);
+    expect(CloudCatalogSchema.parse({ plans: [{ ...plan, gives: { credits: 'many' } }], freeCloud: 7, asOf: 1 })).toEqual({ plans: [{ ...plan, storageQuotaBytes: undefined, gives: undefined }], freeCloud: undefined, asOf: 1 });
   });
 
   it('a checkout may be for one more computer, with its name', () => {

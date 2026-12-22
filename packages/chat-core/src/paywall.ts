@@ -10,11 +10,11 @@
  * no React.
  *
  * A card, as the site draws it: its name and badge, the price, the button, one big figure (how much AI it gives next
- * to the first plan of its row, `AI_TIMES`), "Everything in Pro, and:", then its rows in groups under small headings.
+ * to the first plan of its row, `AI_TIMES`, or its Usage Credits a month where the catalog says them, `gives`), "Everything in Pro, and:", then its rows in groups under small headings.
  */
-import type { CloudCatalog, CloudInterval, CloudPlanId, CloudPrice, CloudShape, CloudWorkCatalogPlan } from '@appubot/protocol';
-import { CLOUD_CREDIT_BOOST, CLOUD_INCLUDED_MEMBERS, CLOUD_SEATS_MAX, CLOUD_TEAM_MEMBERS, cloudCreditIncludedUsd, cloudPlanSeats } from '@appubot/protocol';
-import { fitsMembers, moneyText, planStorageGb, upToMembersText, workPrice, YEARLY_SAVING } from './cloud';
+import type { CloudCatalog, CloudInterval, CloudPlanGives, CloudPrice, CloudShape, CloudWorkCatalogPlan } from '@appubot/protocol';
+import { CloudPlanId, CLOUD_CREDIT_BOOST, CLOUD_INCLUDED_MEMBERS, CLOUD_SEATS_MAX, CLOUD_TEAM_MEMBERS, cloudCreditIncludedUsd, cloudPlanSeats } from '@appubot/protocol';
+import { fitsMembers, groupThousands, moneyText, planStorageGb, upToMembersText, workPrice, YEARLY_SAVING } from './cloud';
 import { joinList } from './format';
 import { t, tn } from './i18n';
 import { PROVIDER_MARKS } from './providers';
@@ -52,8 +52,10 @@ export interface PaywallCard {
   off: boolean;
   /** what its (disabled) button says while `off`: "Up to 5 members" */
   offText?: string;
-  /** the big figure: how much AI it gives next to the first plan of its row ("2.5×"; absent on a plan no longer offered) */
+  /** the big figure: how much AI it gives next to the first plan of its row ("2.5×"; absent on a plan no longer offered), or its Usage Credits ("500") */
   stat?: string;
+  /** the small line under the figure ("Usage Credits a month") */
+  statSub?: string;
   /** "Everything in Starter, and:" (absent on the first Work card) */
   after?: string;
   /** what the computer is and what the plan gives, as the website's cards say it */
@@ -73,6 +75,8 @@ export const paywallIntervalLabel = (interval: CloudInterval): string => t(`shar
 export const paywallBadge = (which: 'mostPopular' | 'bestValue' | 'currentPlan'): string => t(`shared.paywall.badge.${which}`);
 export const creditBonusNote = (): string => t('shared.paywall.creditBonusNote');
 export const ownPlansLine = (): string => t('shared.paywall.ownPlans');
+/** `ownPlansLine` where bots work in AppuBot Cloud: the plans they can use there */
+export const ownPlansCloudLine = (): string => t('shared.paywall.ownPlansCloud');
 export const ownPlansUseLine = (): string => t('shared.paywall.ownPlansUse');
 
 /** under the cards, said once (the site's `CREDIT_BONUS_NOTE`): the included AI can change, and how */
@@ -194,6 +198,26 @@ const computerRows = (s: CloudShape, first: boolean, quotaBytes?: number): PlanR
   { icon: 'storage', text: t('shared.plan.storage', { disk: planStorageGb(s, quotaBytes) }) },
   ...(first ? [{ icon: 'moonSleep' as const, text: t('shared.plan.sleeps') }, { icon: 'infinity' as const, text: t('shared.plan.noHourLimits') }] : []),
 ];
+/**
+ * What a plan gives where its bots run in the cloud with computers on demand (the catalog's `gives`): its credits as the
+ * figure, then the files, the computers at once and what the credits pay for. The first card adds what every plan has.
+ */
+const cloudCard = (g: CloudPlanGives, s: CloudShape, first: boolean, people: PlanRow[], quotaBytes?: number): Pick<PaywallCard, 'stat' | 'statSub' | 'groups'> => ({
+  stat: groupThousands(String(g.credits)),
+  statSub: t('shared.plan.creditsMonth'),
+  groups: [
+    {
+      title: 'AppuBot Cloud',
+      rows: [
+        ...people,
+        { icon: 'storage', text: t('shared.plan.storage', { disk: planStorageGb(s, quotaBytes) }) },
+        { icon: 'chip', text: tn('shared.plan.computersAtOnce', g.computers) },
+        ...(first ? [{ icon: 'infinity' as const, text: t('shared.plan.noMessageLimits') }] : []),
+      ],
+    },
+    { title: t('shared.plan.group.ai'), rows: [{ icon: 'sparkle', text: t('shared.plan.creditsFor') }, { icon: 'key', text: ownPlansCloudLine() }] },
+  ],
+});
 /** "1 user" / "Up to 5 users": the people a plan's workspace takes, its owner included */
 export const planSeatsText = (seats: number): string => (seats <= 1 ? t('shared.plan.seatsOne') : t('shared.plan.seatsUpTo', { count: seats }));
 /** the line under the plans and its button: more people than any plan takes, or a server of one's own, is a conversation */
@@ -223,6 +247,7 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
     const shown = p[interval]!;
     const popular = p.id === 'pro' && plans.length > 1;
     const stat = AI_TIMES[p.id];
+    const people = seats ? [{ icon: 'users' as const, text: planSeatsText(p.seats ?? cloudPlanSeats(p.id)) }] : [];
     return {
       id: p.id, name: p.name, price: shown.display, per: per(interval), ...priceLines(p.monthly, shown, interval),
       highlight: popular,
@@ -230,8 +255,8 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
       off: false,
       ...(stat ? { stat } : {}),
       after: afterText(plans[i - 1]?.name ?? FREE_CARD.name),
-      groups: [
-        { title: t('shared.plan.group.computer'), rows: [...(seats ? [{ icon: 'users' as const, text: planSeatsText(p.seats ?? cloudPlanSeats(p.id)) }] : []), ...computerRows(p.shape, i === 0, p.storageQuotaBytes)] },
+      ...(p.gives ? cloudCard(p.gives, p.shape, i === 0, people, p.storageQuotaBytes) : { groups: [
+        { title: t('shared.plan.group.computer'), rows: [...people, ...computerRows(p.shape, i === 0, p.storageQuotaBytes)] },
         {
           title: t('shared.plan.group.ai'),
           rows: [
@@ -240,7 +265,7 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
             ...botsRow(p.id),
           ],
         },
-      ],
+      ] }),
     };
   });
 }
@@ -278,23 +303,24 @@ export function workPaywall(catalog: CloudCatalog | null | undefined, interval: 
     const monthly = workPrice(p, members, 'monthly');
     const stat = AI_TIMES[p.id];
     const before = plans[i - 1];
+    const card = p.gives ? cloudCard(p.gives, p.shape, !before, [], p.storageQuotaBytes) : null;
     return {
       id: p.id, name: p.name, price: shown.display, per: per(interval), ...priceLines(monthly, shown, interval),
       highlight: best, off,
       ...(off ? { offText: upToMembersText(p.maxMembers) } : {}),
       ...(best ? { badge: { text: paywallBadge('bestValue'), tone: 'accent' as const } } : {}),
-      ...(stat ? { stat } : {}),
+      ...(card ? { stat: card.stat!, statSub: card.statSub! } : stat ? { stat } : {}),
       ...(before ? { after: afterText(before.name) } : {}),
       groups: [
-        { title: t('shared.plan.group.computer'), rows: computerRows(p.shape, !before) },
+        ...(card ? card.groups : [{ title: t('shared.plan.group.computer'), rows: computerRows(p.shape, !before) },
         {
           title: t('shared.plan.group.ai'),
           rows: [
             ...(monthly ? [{ icon: 'claude' as const, text: creditRowText(monthly.amount / 100, true, boost) }] : []),
-            { icon: 'key', text: ownPlansLine() },
+            { icon: 'key' as const, text: ownPlansLine() },
             ...botsRow(p.id, true),
           ],
-        },
+        }]),
         {
           title: t('shared.plan.group.team'),
           rows: [
@@ -414,7 +440,8 @@ export function paywallView(catalog: CloudCatalog | null | undefined, o: {
   const current = o.current ?? undefined;
   const add = !!o.add && !current;
   const cards = kind === 'work' ? workPaywall(catalog, interval, members, boost) : personalPaywall(catalog, interval, o.current?.plan, boost, !add);
-  const order = cards.map((c) => c.id);
+  // every plan's place, not only the cards': someone may be on one the catalog no longer has
+  const order = CloudPlanId.options;
   const trialDays = !current && !add && o.trialDays && o.trialDays > 0 ? Math.round(o.trialDays) : 0;
   const trialPrice = trialDays ? o.trialPrice : undefined;
   const cells = cards.map((c): PaywallCell => {
@@ -485,8 +512,9 @@ export const FREE_CARD = {
   ] as PlanGroup[],
 } as const;
 
-/** `FREE_CARD` in the interface's language (the constant stays English for the backend's pages). */
-export function freeCard(): typeof FREE_CARD {
+/** `FREE_CARD` in the interface's language (the constant stays English), with the free days in the cloud where the catalog has them */
+export function freeCard(catalog?: Pick<CloudCatalog, 'freeCloud'> | null): typeof FREE_CARD {
+  const cloud = catalog?.freeCloud;
   return {
     name: FREE_CARD.name,
     price: FREE_CARD.price,
@@ -497,6 +525,7 @@ export function freeCard(): typeof FREE_CARD {
         title: t('shared.plan.free.group'),
         rows: (['unlimited', 'computerUse', 'telegram', 'routines', 'apps'] as const).map((k) => ({ icon: 'check' as const, text: t(`shared.plan.free.${k}`) })),
       },
+      ...(cloud ? [{ title: 'AppuBot Cloud', rows: [{ icon: 'cloud', text: tn('shared.plan.free.cloudDays', cloud.days) }, { icon: 'chip', text: tn('shared.plan.free.credits', cloud.credits) }] }] : []),
       { title: t('shared.plan.group.ai'), rows: [{ icon: 'key', text: ownPlansUseLine() }] },
     ],
   } as typeof FREE_CARD;

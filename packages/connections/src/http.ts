@@ -60,6 +60,9 @@ export async function send(url: string, init: RequestInit, o: CallOptions = {}):
   return res;
 }
 
+/** A stream that ended before the server said the answer was whole: a dropped connection, never a finished answer. */
+export const cutOff = (): ModelApiError => new ModelApiError(0, 'The answer was cut off before it finished.');
+
 /** POST a JSON body on `c`; the response, checked. */
 export function postJson(c: Connection, path: string, body: unknown, o: CallOptions = {}): Promise<Response> {
   return send(joinUrl(c.baseUrl, path), {

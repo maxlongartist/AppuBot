@@ -83,7 +83,7 @@ export type BrainRoute = keyof typeof BRAIN_ROUTES;
 export const BrainChannelKind = z.enum(['telegram', 'imessage', 'slack', 'discord', 'whatsapp', 'email']);
 export type BrainChannelKind = z.infer<typeof BrainChannelKind>;
 
-export const BrainPlan = z.enum(['free', 'starter', 'pro', 'max', 'ultra']);
+export const BrainPlan = z.enum(['free', 'starter', 'pro', 'ultra']);
 export type BrainPlan = z.infer<typeof BrainPlan>;
 
 /** What an account's plan allows on the brain and its computer. `null`: no limit. */
@@ -234,7 +234,9 @@ export const BrainNoticeSchema = z.object({
   chatId: Id.optional(),
   taskId: Id.optional(),
   daysLeft: z.number().int().optional(),
-  limit: z.enum(['messages', 'ai', 'storage', 'computer', 'brain_storage']).optional(),
+  limit: z.enum(['messages', 'ai', 'storage', 'computer', 'brain_storage', 'credits']).optional(),
+  /** `limit: 'credits'`: how many Usage Credits are left (0: none) */
+  creditsLeft: z.number().nonnegative().optional(),
   plan: PlanId.optional(),
 }).refine((n) => !(n.code === 'needs_you' || n.code === 'task_ended' || n.code === 'reply') || !!n.chatId, { message: 'chatId: required for this notice', path: ['chatId'] })
   .refine((n) => n.code !== 'plan_reconnect' || !!n.plan, { message: 'plan: required for this notice', path: ['plan'] });

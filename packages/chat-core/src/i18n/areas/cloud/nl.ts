@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} is klaar',
   'onboarding.cloud.welcomeBack': 'Welkom terug',
   'onboarding.cloud.readyBody': 'Je bots werken daar dag en nacht, met Claude inbegrepen. Je kunt ook altijd {thisMachine} instellen, via het computermenu.',
+  'onboarding.cloud.readyBodyCredits': 'Je bots werken daar dag en nacht. Je kunt ook altijd {thisMachine} instellen, via het computermenu.',
   'onboarding.cloud.open': 'Openen',
   'onboarding.cloud.heldNote': 'Bij Facturering in Instellingen staat wat je moet doen zodra het instellen klaar is.',
   'onboarding.cloud.ownForNow': 'Voorlopig {thisMachine} instellen',

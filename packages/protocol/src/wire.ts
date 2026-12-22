@@ -18,6 +18,7 @@ import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
 import { BrainGatewayEvents, BrainGatewayMethods } from './brainGateway';
 import { BrowserEvents, BrowserMethods } from './browser';
 import { SandboxEvents } from './sandbox';
+import { CreditsEvents, CreditsMethods } from './credits';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
 import { DashboardEvents, DashboardMethods } from './dashboard';
@@ -1362,6 +1363,8 @@ export const Methods = {
   ...CloudGatewayMethods,
   /* the cloud brain, through the Mac's core (brainGateway.ts) */
   ...BrainGatewayMethods,
+  /* a cloud account's Usage Credits (credits.ts) */
+  ...CreditsMethods,
   ...BrowserMethods,
 
   /* Hey Appu, the notch's voice and screen mode: this computer's own windows only (heyAppu.ts) */
@@ -1492,6 +1495,8 @@ export const Events = {
   ...WorkflowChatEvents,
   /* the computer on demand (sandbox.ts) */
   ...SandboxEvents,
+  /* a cloud account's Usage Credits (credits.ts) */
+  ...CreditsEvents,
 } as const;
 
 export type EventName = keyof typeof Events;

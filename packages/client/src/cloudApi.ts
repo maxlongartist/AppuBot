@@ -15,11 +15,14 @@ import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protoc
 import { CloudSupportIdentitySchema, type CloudSupportIdentity } from '@appubot/protocol';
 import { CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerGrantSchema, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerGrant } from '@appubot/protocol';
 
+/** a refusal as the backend sends it: a code this app has no word for (a newer one) keeps its code and its message */
+const AnyRefusalSchema = z.object({ error: CloudErrorSchema.shape.error.extend({ code: z.string().min(1) }) });
+
 /** how long `pair` may take: the backend wakes the computer and waits for its gateway before it asks for the code */
 export const CLOUD_PAIR_WAIT_MS = 240_000;
 
 export class CloudApiError extends Error {
-  constructor(public code: CloudErrorCode | 'network' | 'bad_answer', message: string, public status: number, public retryAfter?: number) {
+  constructor(public code: CloudErrorCode | 'network' | 'bad_answer' | (string & {}), message: string, public status: number, public retryAfter?: number) {
     super(message);
     this.name = 'CloudApiError';
   }
@@ -94,7 +97,7 @@ export class CloudApi {
     let json: unknown = null;
     try { json = text ? JSON.parse(text) : null; } catch { json = null; }
     if (!res.ok) {
-      const err = CloudErrorSchema.safeParse(json);
+      const err = AnyRefusalSchema.safeParse(json);
       if (res.status === 401) this.onUnauthorized?.();
       if (err.success) throw new CloudApiError(err.data.error.code, err.data.error.message, res.status, err.data.error.retryAfter);
       throw new CloudApiError(res.status === 401 ? 'unauthorized' : 'internal', `AppuBot’s account service answered ${res.status}`, res.status);

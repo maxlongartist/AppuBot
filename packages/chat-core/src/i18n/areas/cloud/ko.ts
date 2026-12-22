@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} 준비 완료',
   'onboarding.cloud.welcomeBack': '다시 오신 것을 환영합니다',
   'onboarding.cloud.readyBody': '봇이 그곳에서 밤낮으로 작업하며, Claude가 포함되어 있습니다. {thisMachine}도 컴퓨터 메뉴에서 언제든 설정할 수 있습니다.',
+  'onboarding.cloud.readyBodyCredits': '봇이 그곳에서 밤낮으로 작업합니다. {thisMachine}도 컴퓨터 메뉴에서 언제든 설정할 수 있습니다.',
   'onboarding.cloud.open': '열기',
   'onboarding.cloud.heldNote': '설정이 끝나면 설정의 결제에서 해야 할 일을 확인하세요.',
   'onboarding.cloud.ownForNow': '지금은 {thisMachine} 설정하기',

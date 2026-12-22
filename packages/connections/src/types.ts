@@ -49,7 +49,8 @@ export interface ModelRequest {
   extra?: Record<string, unknown>;
 }
 
-export interface Usage { inputTokens: number; outputTokens: number; cachedTokens?: number }
+/** `inputTokens` counts every input token; `cachedTokens` (read from a cache) and `cacheWriteTokens` (written to one) are parts of it */
+export interface Usage { inputTokens: number; outputTokens: number; cachedTokens?: number; cacheWriteTokens?: number }
 
 export type FinishReason = 'stop' | 'length' | 'tool-calls' | 'content-filter' | 'other';
 

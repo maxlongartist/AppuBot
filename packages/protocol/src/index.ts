@@ -38,6 +38,7 @@ export * from './freeModels';
 export * from './carry';
 export * from './outside';
 export * from './effortLevels';
+export * from './modelPrices';
 export * from './modelCatalog';
 export * from './agentModels';
 export * from './openCodeModels';

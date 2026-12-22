@@ -375,7 +375,7 @@ export class CuaBackend implements ComputerBackend {
 
   /** One driver call for Hey Appu on Windows and Linux: its text and structured answer; rejects with Cua's error code. */
   async tool(name: string, args: Record<string, unknown>): Promise<{ text: string; structured?: Record<string, unknown> }> {
-    const r = await this.call(name, args);
+    const r = await (name === 'launch_app' && this.os === 'linux' ? this.launchOnLinux(args, typeof args.name === 'string' ? args.name : undefined) : this.call(name, args));
     const structured = this.structured<Record<string, unknown>>(r);
     return { text: r.text, ...(structured ? { structured } : {}) };
   }

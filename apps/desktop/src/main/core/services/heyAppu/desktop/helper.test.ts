@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { homedir } from 'node:os';
 import type { HeyAppuCommand, HeyAppuLine } from '@appubot/protocol';
 import type { HelperEvent, SendRequest } from '../contracts';
 import { DesktopHeyAppuHelper, chunks, cuaKey, linuxStarted, type UiaLike } from './helper';
@@ -246,6 +247,14 @@ describe('Hey Appu\'s helper on Windows', () => {
 });
 
 describe('Hey Appu\'s helper on Linux', () => {
+  it('opens an address, a folder and an app the way Cua takes them there', async () => {
+    const d = await started({ platform: 'linux' });
+    for (const target of ['https://example.com', '~/Downloads', '/tmp/a b.txt', 'Files']) expect(await d.helper.send(req({ verb: 'open', target }))).toMatchObject({ ok: true });
+    expect(d.calls.filter((c) => c.name === 'launch_app').map((c) => c.args)).toEqual([
+      { urls: ['https://example.com'] }, { name: `${homedir()}/Downloads` }, { name: '/tmp/a b.txt' }, { name: 'Files' },
+    ]);
+  });
+
   it('blacks out AT-SPI password fields before a frame is encoded, with no UI Automation', async () => {
     const d = await started({ platform: 'linux' });
     await until(() => d.frames().length > 0);

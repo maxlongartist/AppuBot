@@ -136,7 +136,7 @@ describe('opening apps on each OS', () => {
       const r = await backend.act({ type: 'open_app', app, detail: JSON.stringify({ url }) }, { desktop: false });
       return { ...r, ms: Date.now() - from };
     };
-    return { open, calls };
+    return { open, calls, backend };
   };
   /** what Cua says 8 s after an app already running took the request into a window it has */
   const noNewWindow = () => new Promise<Res>((r) => setTimeout(() => r({ text: 'handed off for D-Bus activation but no new window appeared within 8s', images: [], isError: true, errorCode: 'launch_handoff_timeout' }), 8000).unref());
@@ -178,6 +178,14 @@ describe('opening apps on each OS', () => {
       return ok({ pid: 536, handoff: 'dbus_activation', windows: [{ window_id: 8 }] }, 'Launched.');
     });
     expect((await open('google-chrome')).opened).toEqual({ pid: 536, windowId: 8 });
+  });
+
+  it('opens an app already running for Hey Appu too, without the wait (Linux)', async () => {
+    const { backend } = await chrome(noNewWindow);
+    const from = Date.now();
+    const r = await backend.tool('launch_app', { name: 'google-chrome' });
+    expect(r.structured).toMatchObject({ pid: 536 });
+    expect(Date.now() - from).toBeLessThan(4000);
   });
 
   it('still says why an app did not open (Linux)', async () => {

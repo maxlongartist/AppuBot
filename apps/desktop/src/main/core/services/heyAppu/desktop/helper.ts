@@ -15,6 +15,7 @@
  * - After each send the focused element is read and reported, tagged with the line that caused it.
  */
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import type { HeyAppuAppRef, HeyAppuElementTable, HeyAppuFrameMeta, HeyAppuPlatform, HeyAppuTolerance } from '@appubot/protocol';
 import type { Clock, FocusReport, HelperEvent, HeyAppuHelper, SendRefusal, SendRequest, SendResult } from '../contracts';
 import type { RunningApp, RunningApps } from '../private';
@@ -698,7 +699,10 @@ export class DesktopHeyAppuHelper implements HeyAppuHelper, RunningApps {
     if (request.gen < this.stoppedGen) return { ok: false, route: 'none', refused: 'stopped', at: now() };
     const web = /^(https?:|mailto:)/i.test(target);
     const path = /^([a-z]:[\\/]|[\\/~])/i.test(target);
-    const args: Record<string, unknown> = web ? { urls: [target] } : path ? { path: target } : { name: target };
+    // Linux: Cua takes a folder or file as the name of what to open, its whole path
+    const args: Record<string, unknown> = web ? { urls: [target] }
+      : this.platform === 'linux' ? { name: path ? target.replace(/^~(?=\/|$)/, homedir()) : target }
+      : path ? { path: target } : { name: target };
     try {
       await (await this.cua())('launch_app', args);
       return { ok: true, route: request.mode === 'drive' ? 'real' : 'posted', at: now() };

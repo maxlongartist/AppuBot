@@ -46,6 +46,8 @@ const submits = (a: ComputerAction): boolean => a.type === 'click' || a.type ===
 const QUIET_WAIT_MS = 1500;
 /** Steps that press what they land on: the purchase gate looks at these */
 const PRESSES = new Set<ComputerAction['type']>(['click', 'double_click']);
+/** asks the person before a control that spends money is pressed: whether they said yes */
+export type ConfirmPurchase = (threadId: string, label: string) => Promise<boolean>;
 /** How far (in the snapshot's pixels) from a labelled control a click at a point still counts as pressing it */
 const PRESS_REACH = 32;
 /**
@@ -361,29 +363,35 @@ export class ComputerService {
       // done (the turn ended with its final message, not between its steps), the screen stops being recorded: the
       // window streams that made its pictures quick end (macOS's indicator goes off), and AppuBot comes back to the
       // front with the bot's answer, unless the bot worked in the background.
-      this.ctx.s.chat.onTurnCompleted((e) => {
-        const behind = this.behind.delete(e.message?.id ?? '');
-        this.cursor.turnEnded(e.threadId);
-        this.told.delete(e.threadId);
-        // the next turn's first look at a window lists it whole again (the agent may have dropped this turn's from its context)
-        for (const [key, views] of this.views) if (views.delete(e.threadId) && !views.size) this.views.delete(key);
-        if (this.stopWaiting?.threadId === e.threadId) this.stopWaiting.stop();
-        this.gateStops.get(e.threadId)?.();
-        // its turn on the screen is over: the next bot may have it
-        if (this.lease?.threadId === e.threadId) { this.lease = null; this.emitStatus(); }
-        this.actors.turnEnded(e.threadId);
-        if (this.activeThreadId !== e.threadId) return;
-        this.activeThreadId = undefined;
-        this.emitStatus();
-        void this.helper()?.request('window_stream_stop', {}, 2000).catch(() => undefined);
-        if (!this.background && !behind) this.ctx.deps.showApp?.(e.threadId);
-      });
+      this.ctx.s.chat.onTurnCompleted((e) => this.turnEnded(e.threadId, e.message?.id));
       let background = this.background;
       this.ctx.s.settings.onChange((next) => {
         if (!next.computer.agentCursor) this.cursor.hide();
         if (this.background !== background) { background = this.background; this.emitStatus(); }
       });
     }
+  }
+
+  /**
+   * A chat's turn is over: its cursor, its views of windows, its waits and its turn on the screen go. The chats that
+   * run here say so themselves; whoever runs a chat elsewhere and only sends its steps here calls it.
+   */
+  turnEnded(threadId: string, messageId?: string): void {
+    const behind = this.behind.delete(messageId ?? '');
+    this.cursor.turnEnded(threadId);
+    this.told.delete(threadId);
+    // the next turn's first look at a window lists it whole again (the agent may have dropped this turn's from its context)
+    for (const [key, views] of this.views) if (views.delete(threadId) && !views.size) this.views.delete(key);
+    if (this.stopWaiting?.threadId === threadId) this.stopWaiting.stop();
+    this.gateStops.get(threadId)?.();
+    // its turn on the screen is over: the next bot may have it
+    if (this.lease?.threadId === threadId) { this.lease = null; this.emitStatus(); }
+    this.actors.turnEnded(threadId);
+    if (this.activeThreadId !== threadId) return;
+    this.activeThreadId = undefined;
+    this.emitStatus();
+    void this.helper()?.request('window_stream_stop', {}, 2000).catch(() => undefined);
+    if (!this.background && !behind) this.ctx.deps.showApp?.(threadId);
   }
 
   private async refreshInputMonitoring(): Promise<void> {
@@ -444,7 +452,8 @@ export class ComputerService {
     const start = Date.now();
     let stopped = false;
     let last: { kind: ScreenWait['for']; who: string } | undefined;
-    this.gateStops.set(threadId, () => { stopped = true; });
+    const stop = (): void => { stopped = true; };
+    this.gateStops.set(threadId, stop);
     try {
       for (;;) {
         const c = this.control.current();
@@ -469,8 +478,11 @@ export class ComputerService {
         await sleep(GATE_POLL_MS);
       }
     } finally {
-      this.gateStops.delete(threadId);
-      if (this.waits.delete(threadId)) this.emitStatus();
+      // a stopped call that is still on its way out leaves the wait of the chat's next one alone
+      if (this.gateStops.get(threadId) === stop) {
+        this.gateStops.delete(threadId);
+        if (this.waits.delete(threadId)) this.emitStatus();
+      }
     }
     if (!this.own) {
       const got = this.actors.acquire({ kind: 'bot', name: this.botName(threadId), threadId });
@@ -828,11 +840,11 @@ export class ComputerService {
     return `${msg} - Screen Recording permission is not granted to AppuBot (System Settings → Privacy & Security → Screen Recording).`;
   }
 
-  /** `look`: what comes back after a step that changes the window (default: its picture). */
-  async act(action: ComputerAction, threadId?: string, look?: Look): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string }> {
+  /** `look`: what comes back after a step that changes the window (default: its picture). `confirm`: `purchaseGate`. */
+  async act(action: ComputerAction, threadId?: string, look?: Look, opts: { confirm?: ConfirmPurchase } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string }> {
     await this.whenReady();
     this.ensureUsable();
-    const refused = await this.purchaseGate([action], threadId);
+    const refused = await this.purchaseGate([action], threadId, opts.confirm);
     if (refused) return { ok: false, text: refused };
     const since = performance.now();
     const waited = await this.gate(threadId);
@@ -855,15 +867,16 @@ export class ComputerService {
    * The purchase gate (protocol `isPurchaseLabel`): a click on Pay, Place order, Book and the like waits for the
    * person's "Confirm purchase" in the bot's chat, at every approval level, before the computer is taken. A step names
    * its control by label or element, or by a point, which is read as the labelled control within reach of it in the
-   * window's last snapshot (the one the bot aimed with). Returns what the bot is told when the person says no.
+   * window's last snapshot (the one the bot aimed with). `confirm` asks them where the chat runs elsewhere. Returns
+   * what the bot is told when the person says no.
    */
-  private async purchaseGate(steps: ComputerAction[], threadId: string | undefined): Promise<string | undefined> {
+  private async purchaseGate(steps: ComputerAction[], threadId: string | undefined, confirm: ConfirmPurchase = (id, label) => this.ctx.s.chat.confirmPurchase(id, label)): Promise<string | undefined> {
     let at: { pid: number; windowId: number } | undefined;
     for (const s of steps) {
       if (s.pid !== undefined && s.windowId !== undefined) at = { pid: s.pid, windowId: s.windowId };
       const label = PRESSES.has(s.type) ? this.pressedLabel(s, at) : undefined;
       if (!label || !isPurchaseLabel(label)) continue;
-      if (threadId && (await this.ctx.s.chat.confirmPurchase(threadId, label))) return undefined;
+      if (threadId && (await confirm(threadId, label))) return undefined;
       return `The user did not confirm the purchase, so "${label}" was not pressed. Don't press it or anything like it another way; ask them what they want instead.`;
     }
     return undefined;
@@ -927,8 +940,7 @@ export class ComputerService {
       this.setBusy(true, threadId);
       try {
         const r = await this.step({ ...action, type: 'type', secret: true }, threadId, false, { waited: 0 });
-        const secret = action.text ?? '';
-        return { ok: r.ok, text: r.ok ? undefined : (secret ? (r.text ?? '').split(secret).join('••••••') : r.text) };
+        return { ok: r.ok, text: r.ok ? undefined : r.text };
       } finally {
         this.usedScreen(threadId);
         this.setBusy(false);
@@ -943,10 +955,10 @@ export class ComputerService {
    * stays this bot's for the whole batch, so another bot's actions can't land in between. A step aimed at a label
    * that the step before is still bringing up waits a moment for it, and a step can wait for something to show.
    */
-  async batch(steps: ComputerAction[], look: Look, threadId?: string, opts: { stop?: () => boolean } = {}): Promise<{ ok: boolean; done: number; frame?: ComputerFrame; text?: string }> {
+  async batch(steps: ComputerAction[], look: Look, threadId?: string, opts: { stop?: () => boolean; confirm?: ConfirmPurchase } = {}): Promise<{ ok: boolean; done: number; frame?: ComputerFrame; text?: string }> {
     await this.whenReady();
     this.ensureUsable();
-    const refused = await this.purchaseGate(steps, threadId);
+    const refused = await this.purchaseGate(steps, threadId, opts.confirm);
     if (refused) return { ok: false, done: 0, text: refused };
     const since = performance.now();
     const waited = await this.gate(threadId);
@@ -1632,7 +1644,9 @@ export class ComputerService {
       this.ctx.bus.emit('computer.action', { threadId, action: masked(ev), ts: Date.now(), ok: true, summary: summarizeAction(ev, t), ...(point ? { point } : {}), ...(key ? { target: { pid: action.pid!, windowId: action.windowId! } } : {}) });
       return { ok: true, frame, text, ev, opened, ...(waited ? { waited } : {}), ...(lines !== undefined ? { lines } : {}) };
     } catch (e) {
-      const msg = action.type === 'screenshot' || action.type === 'wait' ? this.screenshotHint(errMsg(e)) : errMsg(e);
+      const said = action.type === 'screenshot' || action.type === 'wait' ? this.screenshotHint(errMsg(e)) : errMsg(e);
+      // a failure may quote what it couldn't type
+      const msg = action.secret && action.text ? said.split(action.text).join('••••••') : said;
       this.ctx.bus.emit('computer.action', { threadId, action: masked(ev), ts: Date.now(), ok: false, summary: msg.slice(0, 300) });
       return { ok: false, text: msg, ev };
     }

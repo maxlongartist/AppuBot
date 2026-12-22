@@ -1171,6 +1171,8 @@ export const Methods = {
       /** `otp`: a password manager login's current one-time code */
       field: z.enum(['username', 'password', 'number', 'cvc', 'expiry', 'cardholder', 'fullName', 'email', 'phone', 'company', 'address1', 'address2', 'city', 'region', 'postalCode', 'country', 'otp']),
       pid: z.number().int(), windowId: z.number().int(), label: z.string().optional(), element: z.string().optional(),
+      /** which of the bot's computers the window is on, where a bot may have several (absent: its first) */
+      computer: z.number().int().min(1).optional(),
     }),
     result: z.object({ ok: z.boolean(), text: z.string() }),
   },

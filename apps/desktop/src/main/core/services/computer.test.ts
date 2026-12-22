@@ -14,6 +14,8 @@ const acted: ComputerAction[] = [];
 const opts: (ActOptions | undefined)[] = [];
 const raised: string[] = [];
 let front = false;
+/** what the backend says it can't do, while set */
+let refused = '';
 /** background mode: what a borrowed step did (noted where the user is, sent, put them back), and where the cursor was asked to show */
 const borrowed: string[] = [];
 const seen: ({ x: number; y: number } | undefined)[] = [];
@@ -28,6 +30,7 @@ const backend: ComputerBackend = {
   screenshot: async () => ({ data: '', mimeType: 'image/png', width: 1440, height: 900 }),
   act: async (a, o) => {
     acted.push(a); opts.push(o);
+    if (refused) throw new Error(refused);
     if (a.type === 'type' && a.text === 'boom') throw new Error('the field is gone');
     // like the Cua backend: a page click, a drag or a step asked for in front borrows the screen
     if (o?.borrow && (o.web || a.front || a.type === 'drag')) return o.borrow(async () => { borrowed.push(`sent ${a.type}`); return { text: 'ok' }; });
@@ -164,6 +167,37 @@ describe('computer use', () => {
     } finally {
       confirm.mockRestore();
     }
+  });
+
+  it('asks whoever runs the chat elsewhere before a purchase, and not this computer’s own chat', async () => {
+    const here = vi.spyOn(core.services.chat, 'confirmPurchase');
+    try {
+      const { computer } = core.services;
+      await computer.act({ type: 'window', pid: 43, windowId: 8 }, 'thr_away');
+      acted.length = 0;
+      const asked: [string, string][] = [];
+      const confirm = (yes: boolean) => async (threadId: string, label: string) => { asked.push([threadId, label]); return yes; };
+      expect((await computer.act({ type: 'click', pid: 43, windowId: 8, element: '6' }, 'thr_away', 'none', { confirm: confirm(false) })).text).toContain('did not confirm the purchase');
+      expect(acted).toEqual([]);
+      expect((await computer.batch([{ type: 'click', pid: 43, windowId: 8, label: 'order' }], 'none', 'thr_away', { confirm: confirm(true) })).ok).toBe(true);
+      expect(acted).toHaveLength(1);
+      expect(asked).toEqual([['thr_away', 'Place your order'], ['thr_away', 'Place your order']]);
+      expect(here).not.toHaveBeenCalled();
+    } finally { here.mockRestore(); }
+  });
+
+  it('types a secret without saying it to the bot or on the bus, also when the failure quotes it', async () => {
+    const heard: unknown[] = [];
+    const off = core.ctx.bus.on((e) => { if (e.event === 'computer.action') heard.push(e.payload); });
+    try {
+      await core.services.computer.act({ type: 'window', pid: 43, windowId: 8 }, 'thr_bot');
+      expect(await core.services.computer.typeSecret({ type: 'type', text: 'SUPERSECRET', pid: 43, windowId: 8, label: 'Save' }, 'thr_bot')).toEqual({ ok: true, text: undefined });
+      refused = 'could not type SUPERSECRET';
+      expect(await core.services.computer.typeSecret({ type: 'type', text: 'SUPERSECRET', pid: 43, windowId: 8, label: 'Save' }, 'thr_bot')).toEqual({ ok: false, text: 'could not type ••••••' });
+    } finally { refused = ''; off(); }
+    expect(heard).toHaveLength(3);
+    expect(JSON.stringify(heard)).not.toContain('SUPERSECRET');
+    acted.length = 0;
   });
 
   it('works in the window an open_app step opened', async () => {

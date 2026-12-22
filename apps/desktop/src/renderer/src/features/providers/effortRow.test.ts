@@ -265,3 +265,14 @@ describe("the list's highlight under the keys", async () => {
     expect(movedHighlight(0, 'last', 0)).toBe(-1);
   });
 });
+
+describe('a model the account’s plan doesn’t have', async () => {
+  const { lockedModel } = await import('./ModelPicker');
+  const catalog = { providerId: 'appubot-ai', models: [{ id: 'claude-opus-4-8', name: 'Opus 4.8', locked: true as const }, { id: 'glm-5', name: 'GLM 5' }], modes: [], checkedAt: 1, refreshing: false };
+  it('is locked by itself or with its whole agent', () => {
+    expect(lockedModel({}, catalog, 'claude-opus-4-8')).toBe(true);
+    expect(lockedModel({}, catalog, 'glm-5')).toBe(false);
+    expect(lockedModel({ locked: true }, catalog, 'glm-5')).toBe(true);
+    expect(lockedModel({}, catalog, '')).toBe(false);
+  });
+});

@@ -14,16 +14,19 @@ import { BrainFilesPanel } from '../../features/brain/BrainFiles';
 import { useBrainOnScreen } from '../../features/brain/BrainChatNotice';
 import { ComputerPanel } from '../../features/cloud/ComputerPanel';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
+import { computerOfBot, useBrainOwn, useSandbox } from '../../features/brain/brainSandbox';
+import { openBotComputer } from '../../features/brain/SandboxList';
 import { useCloudLink } from '../../features/cloud/cloudClient';
 import { openCloudDesktop } from '../../features/cloud/DesktopView';
 import { useNoSandbox, useServerLacks } from '../../features/cloud/useCloudLacks';
-import { useBrainOwn, useSandbox } from '../../features/brain/brainSandbox';
 import { ResizeHandle } from './ResizeHandle';
 import { closeRightPanel } from './closeRightPanel';
 import { FOLDED_WIDTH, useSidebarFold } from './sidebarFold';
 import { isRailPage } from './railPages';
 import { commandLabel } from '../../lib/keys';
+import { useNow } from '../../lib/hooks';
 import { useT } from '../../lib/i18n';
+import { computerStep, computerText } from '@appubot/chat-core';
 
 /** dev: `?screen=<state>` shows the Computer tab in the browser mock (no remote computer there) */
 const MOCK_SCREEN = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('screen');
@@ -180,6 +183,11 @@ export function RightPanel() {
   const connected = useCloudLink((s) => s.conn === 'connected');
   const cloudTeam = useCloudLink((s) => s.team);
   const ownScreen = useStore((s) => (s.computer?.screens ? s.selectedBotId ?? undefined : undefined));
+  // an account with several computers on demand: the bot has its own
+  const computers = useSandbox((s) => s.computers);
+  const several = useBrainOwn() && !cloudTeam ? computers : null;
+  const botComputer = several && bot ? computerOfBot(several, bot.id) : undefined;
+  const now = useNow(30_000);
   const toggle = (id: RightTab) => { if (box === id) setBox(null); else { setBox(id); ui.openRight(id); } };
   // a group's room has no bot of its own: only a remote computer's screen shows beside it
   const open = wantOpen && (!inGroup || (tab === 'computer' && remote));
@@ -213,10 +221,10 @@ export function RightPanel() {
                 <PanelBox
                   section={t('nav.panel.computer')} icon={Monitor} tone="#4f8cff"
                   label={remote ? t('nav.panel.box.computer', { name: bot.name }) : t('app.thisMac')}
-                  sub={onDemand && connected ? t(onDemand.phase === 'ready' ? 'shared.server.online' : onDemand.phase === 'starting' || onDemand.phase === 'restoring' ? 'cloud.screen.wakingUp' : 'cloud.view.asleep') : remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
+                  sub={botComputer ? computerText(botComputer, now).detail : several && connected ? t('cloud.view.asleep') : onDemand && connected ? computerStep(onDemand.phase) ?? t(onDemand.phase === 'ready' ? 'shared.server.online' : 'cloud.view.asleep') : remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
                   open={false}
                   action={remote ? Maximize2 : ChevronRight}
-                  onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}
+                  onToggle={(from) => (several && remote ? void openBotComputer(bot.id, from) : remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}
                 />
               ) : null}
               {browsing ? <PanelBox section={t('nav.panel.browser')} icon={Globe} tone="#14b8a6" label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}

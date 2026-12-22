@@ -1,7 +1,8 @@
 /**
  * A cloud plan in Settings › Agents › Add (planStore.ts): connected (the account and tier, Disconnect), needing a new
  * sign-in (Reconnect), or to sign in: a link, and a code to enter there (ChatGPT, Copilot, Grok) or to paste back here
- * (Claude); Cursor's link needs none.
+ * (Claude); Cursor's link needs none. One the account's plan doesn't have (`locked`) shows its Sign in locked; connected
+ * before, it can still be disconnected.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,6 +11,7 @@ import { Check, Copy, ExternalLink } from '../../components/ui/icons';
 import { Badge, Button, Field, Input, SETTINGS_CARD, Spinner, cn } from '../../components/ui';
 import { native } from '../../lib/native';
 import { useT } from '../../lib/i18n';
+import { LockedButton, LockedMark } from '../billing/Locked';
 import { PLAN_NAMES, cancelPlanSignIn, disconnectPlan, loadPlans, sendPlanCode, signInPlan, usePlans } from './planStore';
 
 interface Actions { at: HTMLElement | null; formId: string; onCancel: () => void }
@@ -42,6 +44,7 @@ export function PlanPane({ plan, actions }: { plan: PlanId; actions: Actions }) 
   const following = !!signIn && (signIn.state === 'starting' || signIn.state === 'waiting');
   const ended = signIn && (signIn.state === 'failed' || signIn.state === 'expired');
   if (following) return <SignIn signIn={signIn} actions={actions} busy={busy} failed={failed} />;
+  if (option.locked && !c) return <Footer actions={actions}><LockedButton variant="primary">{tr('brain.plan.signIn')}</LockedButton></Footer>;
   if (c) return <Connected option={option} actions={actions} busy={busy} onReconnect={() => void signInPlan(plan)} />;
   return (
     <div className="flex flex-col gap-3">
@@ -62,15 +65,15 @@ function Connected({ option, actions, busy, onReconnect }: { option: PlanOption;
   return (
     <div className="flex flex-col gap-3">
       <div className={cn(SETTINGS_CARD, 'flex items-center gap-3 px-4 py-3')}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5', option.locked && 'opacity-60')}>
           <span className="selectable truncate text-copy font-medium text-fg">{c.account ?? PLAN_NAMES[option.plan]}</span>
           {c.tier ? <span className="truncate text-note text-muted">{c.tier}</span> : null}
         </div>
-        {reconnect ? <Badge tone="warning" className="shrink-0">{tr('brain.plan.signInAgain')}</Badge> : <Badge tone="success" className="shrink-0">{tr('agents.registry.added')}</Badge>}
+        {option.locked ? <LockedMark size={15} /> : reconnect ? <Badge tone="warning" className="shrink-0">{tr('brain.plan.signInAgain')}</Badge> : <Badge tone="success" className="shrink-0">{tr('agents.registry.added')}</Badge>}
       </div>
       <Footer actions={actions}>
         <Button variant="outline" loading={busy && !reconnect} onClick={() => void disconnectPlan(option.plan)}>{tr('brain.plan.disconnect')}</Button>
-        {reconnect && option.available ? <Button variant="primary" loading={busy} onClick={onReconnect}>{tr('brain.plan.reconnect')}</Button> : null}
+        {option.locked ? <LockedButton variant="primary">{tr('brain.plan.reconnect')}</LockedButton> : reconnect && option.available ? <Button variant="primary" loading={busy} onClick={onReconnect}>{tr('brain.plan.reconnect')}</Button> : null}
       </Footer>
     </div>
   );

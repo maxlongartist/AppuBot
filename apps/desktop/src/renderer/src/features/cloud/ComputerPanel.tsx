@@ -12,7 +12,8 @@ import { ScreenSurface, openCloudDesktop, useScreenTitle } from './DesktopView';
 import { RepairDialog } from './FixComputer';
 import { releaseScreen, retryScreen, useCloudDesktop, useScreen, wantScreen } from './screenSession';
 import { mayStream, screenCard, type ScreenCard, type ScreenPhase } from './screenView';
-import { sandboxScreenState, useBrainOwn, useSandbox } from '../brain/brainSandbox';
+import { computerOfBot, sandboxScreenState, useBrainOwn, useSandbox } from '../brain/brainSandbox';
+import { SandboxList } from '../brain/SandboxList';
 
 /*
  * The side panel's Computer tab (only while the app is on your AppuBot computer or a team's: watching this Mac from
@@ -46,7 +47,13 @@ export function ComputerPanel() {
   const view = viewOfSlot(account, link.team);
   // the account's own cloud is its brain: the computer is the one on demand, read in a computer's words
   const own = useBrainOwn() && !link.team;
-  const sandbox = useSandbox((s) => s.status);
+  const one = useSandbox((s) => s.status);
+  const all = useSandbox((s) => s.computers);
+  // several: the card is one that is on, else the person's own; the list under it has them all
+  const list = own ? all : null;
+  const mine = list ? list.computers.find((c) => c.phase === 'ready') ?? computerOfBot(list, null) : undefined;
+  const sandbox = list ? mine ?? { phase: 'none' as const } : one;
+  const sandboxId = mine?.id;
   const state = own ? sandboxScreenState(sandbox, link.conn, link.error) : { cloud: cloudPhase(view), conn: link.conn, linkError: link.error, stopped: undefined };
   const phase = useScreen((s) => s.phase);
   const why = useScreen((s) => s.why);
@@ -62,11 +69,11 @@ export function ComputerPanel() {
 
   useEffect(() => {
     if (!visible || !allowed) return;
-    wantScreen('panel', { full: false, team: link.team, screen });
+    wantScreen('panel', { full: false, team: link.team, screen, sandbox: sandboxId });
     // the computer on demand is back after its screen ended: a new connection, not the one that ended with the last
     if (own && useScreen.getState().phase === 'failed') retryScreen();
     return () => releaseScreen('panel');
-  }, [visible, allowed, own, link.team, screen]);
+  }, [visible, allowed, own, link.team, screen, sandboxId]);
   useEffect(() => { setWoke(false); }, [link.team]);
 
   const card: ScreenCard = MOCK ? mockCard(MOCK) : screenCard({ ...state, phase: own && state.cloud !== 'running' ? 'idle' : phase, why });
@@ -76,7 +83,7 @@ export function ComputerPanel() {
   const [fixing, setFixing] = useState<CloudRepairKind | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const canExpand = card.kind === 'live' || card.kind === 'reconnecting' || card.kind === 'connecting' || card.kind === 'waking';
-  const expand = () => openCloudDesktop(link.team, { screen, from: cardRef.current?.getBoundingClientRect() });
+  const expand = () => openCloudDesktop(link.team, { screen, sandbox: sandboxId, from: cardRef.current?.getBoundingClientRect() });
 
   const wake = () => {
     // the computer on demand streams once it is ready (its status says so), and not at all when it can't start
@@ -126,6 +133,8 @@ export function ComputerPanel() {
           ) : null}
           {card.kind !== 'live' && card.kind !== 'reconnecting' ? <CardState card={card} onWake={wake} onRetry={tryAgain} /> : null}
         </div>
+
+        <SandboxList />
 
         {fixes.length ? (
           <div className="mt-5 flex flex-col items-center gap-2.5 text-center">

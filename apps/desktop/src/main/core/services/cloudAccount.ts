@@ -36,7 +36,7 @@ import {
   CLOUD_NOTICES_POLL_MS, CLOUD_SIGNED_IN_LINK, ConnectTicketResponseSchema, fromBase64Url, newId, toBase64Url, type ConnectTicketResponse,
   type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
-import type { Credits, CreditsHistory, SandboxScreen, SandboxStatus } from '@appubot/protocol';
+import type { Credits, CreditsHistory, SandboxComputers, SandboxPick, SandboxScreen, SandboxStart, SandboxStatus } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, sandboxDesktopLink, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
 import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
@@ -508,22 +508,28 @@ export class CloudAccountService {
     return this.call(() => this.api.sandbox());
   }
 
-  /** The computer on demand made now (unless one is there or on its way). */
-  async sandboxStart(): Promise<SandboxStatus> {
+  /** All the account's computers; null while the backend keeps only the one. */
+  async sandboxComputers(): Promise<SandboxComputers | null> {
     this.needBrainOwn();
-    return this.call(() => this.api.sandboxStart());
+    return this.call(() => this.api.sandboxComputers());
+  }
+
+  /** The computer on demand made now (unless one is there or on its way). */
+  async sandboxStart(o: SandboxStart = {}): Promise<SandboxStatus> {
+    this.needBrainOwn();
+    return this.call(() => this.api.sandboxStart(o));
   }
 
   /** The computer on demand saved and deleted now, unless a bot is working on it. */
-  async sandboxStop(): Promise<SandboxStatus> {
+  async sandboxStop(o: SandboxPick = {}): Promise<SandboxStatus> {
     this.needBrainOwn();
-    return this.call(() => this.api.sandboxStop());
+    return this.call(() => this.api.sandboxStop(o));
   }
 
   /** Its screen's links, signed for a minute (`not_ready` until it is ready). */
-  async sandboxScreen(): Promise<SandboxScreen> {
+  async sandboxScreen(o: SandboxPick = {}): Promise<SandboxScreen> {
     this.needBrainOwn();
-    return this.call(() => this.api.sandboxScreen());
+    return this.call(() => this.api.sandboxScreen(o));
   }
 
   /** The account's Usage Credits; null where it has none to show. */

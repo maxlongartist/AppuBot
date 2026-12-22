@@ -1,9 +1,9 @@
 /** Settings › Agents › Add's one list (addCatalog.ts): every registry agent and every provider, each once, by brand. */
 import { describe, expect, it } from 'vitest';
 import { PROVIDER_PRESETS } from '@appubot/connections';
-import type { Provider } from '@appubot/protocol';
+import type { PlanOption, Provider } from '@appubot/protocol';
 import { MOCK_REGISTRY, MOCK_UNAVAILABLE } from '../../dev/mockRegistry';
-import { buildAddCatalog, isUnavailable, planItem, searchAdd } from './addCatalog';
+import { buildAddCatalog, isAdded, isLocked, isUnavailable, planItem, searchAdd } from './addCatalog';
 
 const builtin = (id: string, name: string): Provider => ({ id, name, builtin: true, enabled: id !== 'grok' } as Provider);
 const PROVIDERS = [builtin('claude-code', 'Claude Code'), builtin('codex', 'Codex'), builtin('grok', 'Grok'), builtin('copilot', 'GitHub Copilot'), builtin('cursor', 'Cursor'), builtin('opencode', 'OpenCode')];
@@ -62,5 +62,32 @@ describe('the Add list', () => {
     expect(planItem(bare, 'copilot')).toMatchObject({ item: { key: 'copilot', name: 'GitHub Copilot' }, way: 0 });
     // a plan the backend doesn't offer (Claude until its switch is on) isn't listed
     expect(planItem(bare, 'claude')).toBeNull();
+  });
+});
+
+describe('what the account’s plan doesn’t have', () => {
+  const plan = (p: Partial<PlanOption>): PlanOption => ({ plan: 'copilot', signIn: 'device', available: true, connection: null, ...p });
+  const at = (providers: Provider[], key: string) => buildAddCatalog({ providers, agents: [], unavailable: [], plans: ['copilot', 'claude'] }).find((i) => i.key === key)!;
+  const cursor = builtin('cursor', 'Cursor');
+
+  it('locks a row whose every way in is locked', () => {
+    expect(isLocked(at([{ ...cursor, locked: true }], 'cursor'))).toBe(true);
+    expect(isLocked(at([cursor], 'cursor'))).toBe(false);
+    expect(isLocked(at([], 'copilot'), [plan({ locked: true })])).toBe(true);
+    expect(isLocked(at([], 'copilot'), [plan({})])).toBe(false);
+  });
+
+  it('leaves a row open for its key, and for a plan or an agent still signed in', () => {
+    expect(isLocked(at([{ ...builtin('claude-code', 'Claude Code'), locked: true }], 'claude'), [plan({ plan: 'claude', locked: true })])).toBe(false);
+    expect(isLocked(at([], 'copilot'), [plan({ locked: true, connection: { plan: 'copilot', state: 'connected', account: null, tier: null, connectedAt: 1, lastUsedAt: null } })])).toBe(false);
+    expect(isLocked(at([{ ...cursor, locked: true, auth: { state: 'logged_in', checkedAt: 1 } }], 'cursor'))).toBe(false);
+  });
+
+  it('never reads as added for an agent the plan doesn’t have, only for the person’s own key', () => {
+    const claude = builtin('claude-code', 'Claude Code');
+    const none = new Set<string>();
+    expect(isAdded(at([claude], 'claude'), none)).toBe(true);
+    expect(isAdded(at([{ ...claude, locked: true }], 'claude'), none)).toBe(false);
+    expect(isAdded(at([{ ...claude, locked: true }], 'claude'), new Set(['anthropic']))).toBe(true);
   });
 });

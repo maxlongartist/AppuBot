@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { cloudText, controlNote, controlPill, computerDisplayName, computerOfSlot, serverOfSlot } from '@appubot/chat-core';
+import { useSandboxStep } from '../brain/brainSandbox';
 import { ownComputerName } from './cloudView';
 import { RotateCw } from '../../components/ui/icons';
 import { Button, Spinner } from '../../components/ui';
@@ -35,15 +36,16 @@ export { useCloudDesktop } from './screenSession';
 /**
  * `team`: a team's shared computer (absent: the person's own); `screen`: a bot's own screen there (its id; absent: the
  * computer's own, where bots have none); `teach`: mirror the input to its teach session;
+ * `sandbox`: one of the account's computers on demand (its id);
  * `signIn`: an agent's sign-in runs on its screen (the agent's name): control is taken at once, so its terminal or
  * browser takes your keys straight away; `from`: the preview it grows out of
  */
-export function openCloudDesktop(team?: string, o: { screen?: string; teach?: boolean; signIn?: string; from?: DOMRect } = {}): void {
+export function openCloudDesktop(team?: string, o: { screen?: string; sandbox?: string; teach?: boolean; signIn?: string; from?: DOMRect } = {}): void {
   // one of the person's servers has no screen port to open
   if (serverOfSlot(team)) return;
-  useCloudDesktop.setState({ open: true, team, screen: o.screen, teach: !!o.teach, signIn: o.signIn, from: o.from });
+  useCloudDesktop.setState({ open: true, team, screen: o.screen, sandbox: o.sandbox, teach: !!o.teach, signIn: o.signIn, from: o.from });
 }
-export function closeCloudDesktop(): void { useCloudDesktop.setState({ open: false, screen: undefined, teach: false, signIn: undefined }); }
+export function closeCloudDesktop(): void { useCloudDesktop.setState({ open: false, screen: undefined, sandbox: undefined, teach: false, signIn: undefined }); }
 
 /** what the viewer mirrors to a teach session on the computer: a click, a key, a wheel turn, at 0..1 of the screen */
 export type ViewerInput =
@@ -86,6 +88,7 @@ export function DesktopView() {
   useEffect(() => { if (PREVIEW) openCloudDesktop(undefined, { teach: PREVIEW === 'teach' }); }, []);
   const team = useCloudDesktop((s) => s.team);
   const screen = useCloudDesktop((s) => s.screen);
+  const sandbox = useCloudDesktop((s) => s.sandbox);
   const teach = useCloudDesktop((s) => s.teach);
   const signIn = useCloudDesktop((s) => s.signIn);
   const from = useCloudDesktop((s) => s.from);
@@ -94,9 +97,9 @@ export function DesktopView() {
   // the full viewer wants the screen while it's open (closing it lets the preview, if any, carry on paced)
   useEffect(() => {
     if (!open) return;
-    wantScreen('viewer', { full: true, team, screen, takeControl: teach || !!signIn });
+    wantScreen('viewer', { full: true, team, screen, sandbox, takeControl: teach || !!signIn });
     return () => releaseScreen('viewer');
-  }, [open, team, screen, teach, signIn]);
+  }, [open, team, screen, sandbox, teach, signIn]);
 
   return (
     <ScreenViewerShell open={open} from={from} label={teach ? t('cloud.screen.showOn', { name: title }) : title}>
@@ -107,6 +110,8 @@ export function DesktopView() {
 
 function Viewer({ teach, signIn }: { teach: boolean; signIn?: string }) {
   const t = useT();
+  const team = useCloudDesktop((s) => s.team);
+  const step = useSandboxStep(useCloudDesktop((s) => s.sandbox));
   // false while it fades out after closing: the picture goes back to the preview at once
   const open = useCloudDesktop((s) => s.open);
   const phase = useScreen((s) => s.phase);
@@ -201,7 +206,8 @@ function Viewer({ teach, signIn }: { teach: boolean; signIn?: string }) {
         <div className={cn('absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-copy text-white/70', lastFrame && 'bg-black/55')} role="status">
           {busy ? <Spinner size={18} /> : null}
           <span className="max-w-[420px]">
-            {phase === 'waking' ? t('cloud.screen.wakingUp')
+            {busy && step && !team ? step
+              : phase === 'waking' ? t('cloud.screen.wakingUp')
               : busy ? t('cloud.screen.connecting')
                 : phase === 'paused' ? t('cloud.screen.paused')
                   : why || t('cloud.screen.didntOpen')}

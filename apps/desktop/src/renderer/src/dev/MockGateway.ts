@@ -44,7 +44,7 @@ import { benchMessages } from './benchThread';
 import { installBench } from './mockBench';
 import { Runs } from './mockChat';
 import { mockCloudState, mockCredit, mockHostOf, mockLive, mockNeeds, mockNeedsAt, mockStartOnCloud } from './mockCloud';
-import { mockPlanAsked, mockStartOnBrain } from './mockBrain';
+import { mockLocked, mockPlanAsked, mockStartOnBrain } from './mockBrain';
 import { openPlan } from '../features/brain/planStore';
 import { brainOn } from '../features/brain/brainStore';
 import { setCloudClientFactory, switchComputer, useCloudLink } from '../features/cloud/cloudClient';
@@ -97,6 +97,7 @@ export class MockGateway implements GatewayLike {
     this.messages = seed.messages;
     this.handlers = createHandlers(this);
     if (this.cloud) this.becomeCloud(opts.hostName);
+    if (mockLocked()) this.db.providers = this.db.providers.map((p) => (p.id === 'opencode' || p.profile?.source === 'credit' ? p : { ...p, locked: true }));
     // the renderer bench (apps/desktop/bench): `?long=600` puts a long history before Appu's main chat, `?bench=1`
     // adds window.__appubotBench
     const q = new URLSearchParams(location.search);

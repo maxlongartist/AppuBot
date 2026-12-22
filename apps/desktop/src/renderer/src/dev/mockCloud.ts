@@ -43,6 +43,7 @@ import { computerDisplayName, seatDropOffer } from '@appubot/chat-core';
 import { GatewayError } from '../lib/gateway';
 import { fixStart, paywallStart } from '../features/cloud/cloudAccount';
 import type { Handlers } from './mockHandlers';
+import type { SandboxComputer, SandboxComputers } from '@appubot/protocol';
 import { mockBrainState } from './mockBrain';
 import { mockCredits, mockCreditsHistory } from './mockCredits';
 import type { MockGateway } from './MockGateway';
@@ -53,7 +54,7 @@ type CloudHandlers = Pick<Handlers,
   | 'cloudAccount.portal' | 'cloudAccount.accountPage' | 'cloudAccount.previewPlanChange' | 'cloudAccount.changePlan' | 'cloudAccount.cancelPlanChange'
   | 'cloudAccount.pair' | 'cloudAccount.devices' | 'cloudAccount.removeDevice' | 'cloudAccount.connection' | 'cloudAccount.desktopLink' | 'cloudAccount.start'
   | 'cloudAccount.credits' | 'cloudAccount.creditsHistory'
-  | 'cloudAccount.sandbox' | 'cloudAccount.sandboxStart' | 'cloudAccount.sandboxStop' | 'cloudAccount.sandboxScreen'
+  | 'cloudAccount.sandbox' | 'cloudAccount.sandboxComputers' | 'cloudAccount.sandboxStart' | 'cloudAccount.sandboxStop' | 'cloudAccount.sandboxScreen'
   | 'cloudAccount.notices' | 'cloudAccount.accessLog' | 'cloudAccount.exportStart' | 'cloud.export'
   | 'cloudAccount.backups' | 'cloudAccount.repair'
   | 'cloudAccount.team' | 'cloudAccount.invite' | 'cloudAccount.resendInvite' | 'cloudAccount.revokeInvite' | 'cloudAccount.setMemberRole'
@@ -585,6 +586,20 @@ function preview(to: { plan: CloudPlanId; interval: CloudInterval }, from: Cloud
 
 let mockSandbox: 'none' | 'starting' | 'restoring' | 'ready' | 'saving' = ((): typeof mockSandbox => { const p = q().get('sandbox'); return p === 'starting' || p === 'restoring' || p === 'ready' || p === 'saving' ? p : 'none'; })();
 
+/** `&sandboxes=<n>` with `&brain=…&on=brain`: the account's computers on demand (Scout's, one just starting, one the person opened, one that didn't start); absent: the backend keeps only the one */
+let mockComputers: SandboxComputers | null = ((): SandboxComputers | null => {
+  const n = Number(q().get('sandboxes') ?? 0);
+  if (!n) return null;
+  const now = Date.now();
+  const list: SandboxComputer[] = [
+    { id: 'sbx_1', size: '2x4', phase: 'ready', startedAt: now - 72 * 60_000, botId: 'bot_cloud_ada', botName: 'Ada', busy: true, credits: 1.42, creditsPerHour: 1.18 },
+    { id: 'sbx_2', size: '4x16', phase: 'ready', startedAt: now - 9 * 60_000, botId: 'bot_cloud_scout', botName: 'Scout', credits: 0.62, creditsPerHour: 4.12 },
+    { id: 'sbx_3', size: '2x4', phase: 'starting', startedAt: now - 8_000 },
+    { id: 'sbx_4', size: '4x8', phase: 'none', startedAt: now - 3 * 60_000, botId: 'bot_cloud_scout', botName: 'Scout', error: { code: 'failed', message: 'It didn’t start. Try again.' } },
+  ];
+  return { max: 3, computers: list.slice(0, n) };
+})();
+
 export function createCloudHandlers(g: MockGateway): CloudHandlers {
   let state = mockCloudState();
   // `&members=12&billing=y`: where the paywall opens
@@ -755,8 +770,10 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
     'cloudAccount.sandbox': () => ({ phase: mockSandbox }),
     'cloudAccount.credits': () => mockCredits(),
     'cloudAccount.creditsHistory': (p) => mockCreditsHistory(p.cursor),
+    'cloudAccount.sandboxComputers': () => mockComputers,
     'cloudAccount.sandboxStart': () => { if (mockSandbox === 'none') mockSandbox = 'starting'; return { phase: mockSandbox }; },
-    'cloudAccount.sandboxStop': () => { mockSandbox = 'none'; return { phase: mockSandbox }; },
+    'cloudAccount.sandboxStop': (p) => {
+      if (p.id && mockComputers) { mockComputers = { ...mockComputers, computers: mockComputers.computers.filter((c) => c.id !== p.id) }; return { phase: 'none' }; } mockSandbox = 'none'; return { phase: mockSandbox }; },
     'cloudAccount.sandboxScreen': () => ({ desktop: 'wss://example.invalid/websockify', live: 'wss://example.invalid/live', expiresAt: Date.now() + 60_000 }),
     'cloudAccount.desktopLink': () => ({ websocketUrl: new URLSearchParams(location.search).get('vnc') ?? 'wss://example.invalid/websockify', expiresAt: Date.now() + 60_000 }),
     'cloudAccount.start': (p) => {

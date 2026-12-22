@@ -4,9 +4,10 @@
  * cloud chat stopped), `limit` (its storage used up) or `pro`. `&on=brain` opens on the cloud's bots once the
  * Mac follows the brain. A message gets a streamed answer; the first chat has a task running on a cloud computer.
  * The cloud plans: ChatGPT connected, Copilot needing a new sign-in, Claude, Grok and Cursor to sign in (a Grok sign-in
- * shows its link and code and waits); `&plan=<id>` opens Settings › Agents › Add at one.
+ * shows its link and code and waits); every one is locked but on `pro`. `&plan=<id>` opens Settings › Agents › Add at one.
+ * `&locked=1`: the agents and AppuBot AI's Claude models are locked as Free has them (`mockLocked`).
  */
-import type { Bot, BrainChat, BrainEntry, BrainFile, BrainStatus, BrainTask, BrainView, PlanId, PlanOption, PlanSignIn } from '@appubot/protocol';
+import { PLAN_REQUIRED, type Bot, type BrainChat, type BrainEntry, type BrainFile, type BrainStatus, type BrainTask, type BrainView, type PlanId, type PlanOption, type PlanSignIn } from '@appubot/protocol';
 import { GatewayError } from '../lib/gateway';
 import type { Handlers } from './mockHandlers';
 import type { MockGateway } from './MockGateway';
@@ -24,6 +25,8 @@ const q = (): URLSearchParams => new URLSearchParams(typeof location !== 'undefi
 /** `&brain=…`: the state, or null (the switch is off) */
 export const mockBrainState = (): string | null => q().get('brain');
 export const mockStartOnBrain = (): boolean => q().get('on') === 'brain';
+/** `&locked=1`: the agents on the person's own AI plans, the ones that run on the computer, and Claude on AppuBot AI are locked */
+export const mockLocked = (): boolean => q().get('locked') === '1';
 /** `&plan=<id>`: Settings › Agents › Add opens at that cloud plan */
 export const mockPlanAsked = (): PlanId | null => { const p = q().get('plan'); return p === 'chatgpt' || p === 'claude' || p === 'copilot' || p === 'grok' || p === 'cursor' ? p : null; };
 
@@ -119,19 +122,20 @@ export function createBrainHandlers(g: MockGateway): BrainHandlers {
   };
   setTimeout(tick, 9000);
 
-  const plans: PlanOption[] = [
+  const plans = ([
     { plan: 'chatgpt', signIn: 'device', available: true, connection: { plan: 'chatgpt', state: 'connected', account: 's***@example.com', tier: 'ChatGPT Plus', connectedAt: now - 3 * DAY, lastUsedAt: now - 2 * HOUR } },
     { plan: 'claude', signIn: 'device', available: true, connection: null },
     { plan: 'copilot', signIn: 'device', available: true, connection: { plan: 'copilot', state: 'reconnect', account: '@octocat', tier: 'Copilot Pro', connectedAt: now - 9 * DAY, lastUsedAt: now - DAY } },
     { plan: 'grok', signIn: 'device', available: true, connection: null },
     { plan: 'cursor', signIn: 'device', available: true, connection: null },
-  ];
+  ] satisfies PlanOption[] as PlanOption[]).map((p): PlanOption => (state === 'pro' ? p : { ...p, locked: true }));
   let signIn: PlanSignIn | null = null;
   const LINK: Record<PlanId, string> = { chatgpt: 'https://auth.openai.com/codex/device', claude: 'https://claude.ai/oauth/authorize?code=true', copilot: 'https://github.com/login/device', grok: 'https://accounts.x.ai/device', cursor: 'https://cursor.com/loginDeepControl?mode=login' };
 
   return {
     'brain.plans': () => ({ plans: plans.map((p) => ({ ...p })), signIn }),
     'brain.planSignIn': (p) => {
+      if (plans.find((x) => x.plan === p.plan)?.locked) throw new GatewayError(PLAN_REQUIRED, 'AI plans come with a paid plan.');
       signIn = { id: `si_${Date.now().toString(36)}`, plan: p.plan, state: 'starting', url: null, code: null, expiresAt: null, message: null, startedAt: Date.now() };
       return { signIn: { ...signIn }, connection: null };
     },

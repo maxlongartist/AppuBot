@@ -8,6 +8,7 @@ import { PLAN_SIGN_IN_ENDED, type PlanId, type PlanSignIn, type PlansView } from
 import { errorMessage } from '../../lib/gateway';
 import { pushToast, ui } from '../../lib/store';
 import { t } from '../../lib/i18n';
+import { openedPlans } from '../billing/Locked';
 import { brainCall, onBrainNotice, useBrain } from './brainStore';
 
 export const PLAN_NAMES: Record<PlanId, string> = { chatgpt: 'ChatGPT', claude: 'Claude', copilot: 'GitHub Copilot', grok: 'Grok', cursor: 'Cursor' };
@@ -102,7 +103,7 @@ export async function signInPlan(plan: PlanId): Promise<void> {
     const r = await brainCall('brain.planSignIn', { plan });
     if (r.signIn) follow(r.signIn);
   } catch (e) {
-    setFailed(plan, errorMessage(e));
+    if (!openedPlans(e)) setFailed(plan, errorMessage(e));
   } finally {
     setBusy(plan, false);
   }

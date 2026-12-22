@@ -9,7 +9,7 @@ import { optimisticCall } from '../../../lib/optimistic';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
 import { Trans } from '../../../lib/Trans';
 import { native } from '../../../lib/native';
-import { agentRowId, byId, pushToast, setState, upsertBy, useStore } from '../../../lib/store';
+import { agentRowId, byId, pushToast, setState, ui, upsertBy, useStore } from '../../../lib/store';
 import { ProviderActions, ProviderMark, ProviderStatusBadge, refreshProviders } from '../../providers/ProviderRow';
 import { LowUsageBadge } from '../../providers/LowUsageBadge';
 import { AddMark } from '../../providers/providerLogos';
@@ -215,7 +215,7 @@ function ProviderItem({ provider: p, registry }: { provider: Provider; registry:
         {!p.builtin ? (
           <Button size="icon-sm" variant="danger" icon={Trash2} aria-label={t('prefs.providers.removeNamed', { name: p.name })} title={t('prefs.providers.remove')} onClick={() => removeProvider(p, baseName)} />
         ) : null}
-        <Switch label={t('prefs.providers.enable', { name: p.name })} checked={p.enabled} onChange={(v) => void setEnabled(p, v)} />
+        <Switch label={t('prefs.providers.enable', { name: p.name })} checked={p.enabled && !p.locked} onChange={(v) => (p.locked ? ui.openPlans() : void setEnabled(p, v))} />
       </div>
     </div>
   );

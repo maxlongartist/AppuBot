@@ -717,6 +717,7 @@ export default {
   'shared.paywall.ownPlans': 'Oder nutze dein ChatGPT-, Claude-, Google-AI- oder SuperGrok-Abo',
   'shared.paywall.ownPlansCloud': 'Oder nutze dein ChatGPT-, Claude-, Grok-, Copilot- oder Cursor-Abo',
   'shared.paywall.ownPlansUse': 'Nutzt dein eigenes ChatGPT-, Claude-, Google-AI- oder SuperGrok-Abo',
+  'shared.paywall.ownPlansCloudUse': 'Nutzt dein eigenes ChatGPT-, Claude-, Grok-, Copilot- oder Cursor-Abo',
   'shared.paywall.creditRow': '${amount} Claude pro Monat inklusive',
   'shared.paywall.creditRowShared': '${amount} Claude pro Monat inklusive, geteilt',
   'shared.paywall.trialName_one': '{count} Tag gratis testen',

@@ -916,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Bulut planı',
   'brain.plan.signIn': 'Oturum aç',
+  'brain.plan.kept': 'AppuBot, {name} botlarını bulutta çalıştırmak için bu oturumu şifreli olarak saklar. İstediğin zaman bağlantıyı kesebilirsin.',
   'brain.plan.reconnect': 'Yeniden bağlan',
   'brain.plan.disconnect': 'Bağlantıyı kes',
   'brain.plan.connect': 'Bağlan',

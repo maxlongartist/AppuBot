@@ -3,9 +3,9 @@
  * once from any app, then used by that maker's own agent (Codex, Claude Code, Copilot CLI, Grok) on the computer a
  * task runs on. The login is kept encrypted on the backend and handed to one task at a time.
  *
- * - `device` plans show a link and a one-time code: the person opens the link on any device, signs in with the maker
- *   and enters the code. The app polls `signInGet` until it ends.
- * - `paste` plans take a token the maker's own CLI printed on the person's computer (`claude setup-token`).
+ * A sign-in is a link the person opens on any device to sign in with the maker, and a one-time code. ChatGPT, Copilot
+ * and Grok give the code here, to enter on the maker's page (`code`); Claude's page shows it, and it is sent back here
+ * (`codeBack`, `signInCode`). The app polls `signInGet` until the sign-in ends.
  *
  * A connection the maker stops accepting (signed out, revoked, the plan ended) turns `reconnect`: the person signs in
  * again from the same row. Off until launch: every route answers 404 while the backend's switch is off.
@@ -20,8 +20,8 @@ export const PLAN_REQUIRED = 'plan_required';
 export const PlanId = z.enum(['chatgpt', 'claude', 'copilot', 'grok']);
 export type PlanId = z.infer<typeof PlanId>;
 
-/** how a plan signs in: a link and a code (`device`), or a token pasted from the maker's CLI (`paste`) */
-export const PlanSignInKind = z.enum(['device', 'paste']);
+/** how a plan signs in: a link and a code, on any device */
+export const PlanSignInKind = z.enum(['device']);
 export type PlanSignInKind = z.infer<typeof PlanSignInKind>;
 
 /** `reconnect`: the maker stopped taking the login; tasks can't use it until the person signs in again */
@@ -53,9 +53,11 @@ export const PlanSignInSchema = z.object({
   url: z.string().max(2000).nullable(),
   /** the one-time code to enter there */
   code: z.string().max(64).nullable(),
+  /** the maker's page shows a code of its own, to send back with `signInCode`; gone while one is being checked */
+  codeBack: z.literal(true).optional(),
   /** when the code stops working */
   expiresAt: z.number().int().nullable(),
-  /** why it failed, in one short line */
+  /** why it failed, or why the code sent back wasn't taken (still `waiting`), in one short line */
   message: z.string().max(300).nullable(),
   startedAt: z.number().int(),
 });
@@ -80,11 +82,11 @@ export const PlansViewSchema = z.object({
 });
 export type PlansView = z.infer<typeof PlansViewSchema>;
 
-/** `POST /v1/plans/:plan/sign-in`: `token` for a `paste` plan, nothing for a `device` one */
-export const PlanSignInStartSchema = z.object({ token: z.string().trim().min(1).max(4000).optional() });
-export type PlanSignInStart = z.infer<typeof PlanSignInStartSchema>;
+/** `POST /v1/plans/sign-in/:id/code`: the code the maker's page showed (`codeBack`) */
+export const PlanSignInCodeSchema = z.object({ code: z.string().trim().min(1).max(1000) });
+export type PlanSignInCode = z.infer<typeof PlanSignInCodeSchema>;
 
-/** what `POST /v1/plans/:plan/sign-in` answers: the sign-in (`device`), or the stored connection (`paste`) */
+/** what `POST /v1/plans/:plan/sign-in` answers: the sign-in to follow (`connection` stays null; released apps read it) */
 export const PlanSignInStartedSchema = z.object({ signIn: PlanSignInSchema.nullable(), connection: PlanConnectionSchema.nullable() });
 export type PlanSignInStarted = z.infer<typeof PlanSignInStartedSchema>;
 
@@ -92,10 +94,12 @@ export type PlanSignInStarted = z.infer<typeof PlanSignInStartedSchema>;
 export const PLANS_ROUTES = {
   /** `PlansViewSchema` */
   list: { method: 'GET', path: '' },
-  /** `PlanSignInStartSchema` in, `PlanSignInStartedSchema` out */
+  /** `PlanSignInStartedSchema` */
   signInStart: { method: 'POST', path: '/:plan/sign-in' },
   /** `PlanSignInSchema` (asking also moves a waiting sign-in on) */
   signInGet: { method: 'GET', path: '/sign-in/:id' },
+  /** `PlanSignInCodeSchema` in, `PlanSignInSchema` out; a code that isn't whole is refused (`invalid_request`) */
+  signInCode: { method: 'POST', path: '/sign-in/:id/code' },
   /** `PlanSignInSchema` */
   signInCancel: { method: 'POST', path: '/sign-in/:id/cancel' },
   /** the login is deleted; `{ ok: true }` */

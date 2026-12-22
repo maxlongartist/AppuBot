@@ -32,6 +32,8 @@ let dir: string;
 let sockets: FakeSocket[];
 let events: { event: EventName; payload: unknown }[];
 let notes: NotifyOptions[];
+const PLAN_SIGN_IN = { id: 'psi1', plan: 'claude', state: 'waiting', url: 'https://claude.ai/oauth/authorize', code: null, codeBack: true, expiresAt: null, message: null, startedAt: 1 };
+
 let hidden: boolean;
 let owner: { email: string } | null;
 
@@ -46,7 +48,8 @@ function brain() {
       if (u.endsWith('/v1/brain')) return json({ enabled: true, plan: 'free', caps: null, usage: null, home: null });
       if (u.includes('/files/read')) return new Response(new Uint8Array([104, 105]));
       if (u.endsWith('/v1/plans')) return json({ plans: [{ plan: 'chatgpt', signIn: 'device', available: true, connection: null }], signIn: null });
-      if (u.endsWith('/v1/plans/claude/sign-in')) return json({ signIn: null, connection: { plan: 'claude', state: 'connected', account: null, tier: 'Claude Max', connectedAt: 1, lastUsedAt: null } });
+      if (u.endsWith('/v1/plans/claude/sign-in')) return json({ signIn: PLAN_SIGN_IN, connection: null });
+      if (u.endsWith('/v1/plans/sign-in/psi1/code')) return json({ ...PLAN_SIGN_IN, codeBack: undefined });
       if (u.includes('/entries')) return json({ entries: [{ seq: 1, id: 'e1', chatId: 'c1', at: 1, kind: 'user', text: 'old' }], more: false });
       return json({ error: { code: 'not_found', message: 'no' } }, 404);
     }) as typeof fetch,
@@ -163,14 +166,15 @@ describe('the cloud brain on this Mac', () => {
     expect(() => b.cancel('u1')).toThrow();
     expect(() => b.files('/')).toThrow();
     expect(() => b.plans()).toThrow();
-    expect(() => b.planSignIn('claude', 'x')).toThrow();
+    expect(() => b.planSignIn('claude')).toThrow();
   });
 
   it('reads the plans and signs one in while followed, and keeps the backend\'s refusal code', async () => {
     const b = brain();
     await opened(b);
     expect((await b.plans()).plans.map((p) => p.plan)).toEqual(['chatgpt']);
-    expect((await b.planSignIn('claude', 'sk-ant-oat01-x')).connection?.tier).toBe('Claude Max');
+    expect((await b.planSignIn('claude')).signIn?.codeBack).toBe(true);
+    expect((await b.planSignInCode('psi1', 'abc#def')).codeBack).toBeUndefined();
     await expect(b.planDisconnect('grok')).rejects.toMatchObject({ code: 'not_found' });
   });
 });

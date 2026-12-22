@@ -674,6 +674,7 @@ export default {
   'shared.paywall.ownPlans': 'Hoặc dùng gói ChatGPT, Claude, Google AI hoặc SuperGrok của bạn',
   'shared.paywall.ownPlansCloud': 'Hoặc dùng gói ChatGPT, Claude, Grok, Copilot hoặc Cursor của bạn',
   'shared.paywall.ownPlansUse': 'Dùng gói ChatGPT, Claude, Google AI hoặc SuperGrok của chính bạn',
+  'shared.paywall.ownPlansCloudUse': 'Dùng gói ChatGPT, Claude, Grok, Copilot hoặc Cursor của chính bạn',
   'shared.paywall.creditRow': 'Bao gồm ${amount} Claude mỗi tháng',
   'shared.paywall.creditRowShared': 'Bao gồm ${amount} Claude mỗi tháng, dùng chung',
   'shared.paywall.trialName_other': 'dùng thử miễn phí {count} ngày',

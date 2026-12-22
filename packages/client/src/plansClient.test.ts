@@ -3,7 +3,6 @@ import { PlansApiError, PlansClient, planSignInEnded } from './plansClient';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const signIn = (state: string) => ({ id: 'si1', plan: 'chatgpt', state, url: 'https://auth.openai.com/codex/device', code: 'ABCD-1234', expiresAt: 9, message: null, startedAt: 1 });
-const connection = { plan: 'claude', state: 'connected', account: 's***@example.com', tier: 'Claude Max', connectedAt: 1, lastUsedAt: null };
 
 function setup(answer: (url: string, init?: RequestInit) => Response) {
   const calls: { url: string; method: string; body?: unknown; auth?: string | null }[] = [];
@@ -21,23 +20,26 @@ describe('PlansClient', () => {
     expect(calls[0]).toMatchObject({ url: 'https://b.example/v1/plans', method: 'GET', auth: 'Bearer tok' });
   });
 
-  test('starts a device sign-in with no body, a paste one with its token, and follows, cancels and disconnects', async () => {
+  test('starts a sign-in, follows it, sends a code back, cancels and disconnects', async () => {
     const { c, calls } = setup((url) => {
       if (url.endsWith('/chatgpt/sign-in')) return json({ signIn: signIn('starting'), connection: null });
-      if (url.endsWith('/claude/sign-in')) return json({ signIn: null, connection });
+      if (url.endsWith('/claude/sign-in')) return json({ signIn: { ...signIn('starting'), id: 'si2', plan: 'claude', url: null, code: null }, connection: null });
+      if (url.endsWith('/si2/code')) return json({ ...signIn('waiting'), id: 'si2', plan: 'claude', code: null });
       if (url.endsWith('/cancel')) return json(signIn('cancelled'));
       if (url.endsWith('/disconnect')) return json({ ok: true });
       return json(signIn('waiting'));
     });
     expect((await c.signIn('chatgpt')).signIn?.state).toBe('starting');
-    expect((await c.signIn('claude', 'sk-ant-oat01-x')).connection?.tier).toBe('Claude Max');
+    expect((await c.signIn('claude')).signIn?.id).toBe('si2');
+    expect((await c.signInCode('si2', 'abc#def')).codeBack).toBeUndefined();
     const waiting = await c.signInGet('si1');
     expect([waiting.url, waiting.code, planSignInEnded(waiting)]).toEqual(['https://auth.openai.com/codex/device', 'ABCD-1234', false]);
     expect(planSignInEnded(await c.signInCancel('si1'))).toBe(true);
     expect(await c.disconnect('claude')).toEqual({ ok: true });
     expect(calls.map((x) => [x.method, x.url.replace('https://b.example', ''), x.body])).toEqual([
       ['POST', '/v1/plans/chatgpt/sign-in', {}],
-      ['POST', '/v1/plans/claude/sign-in', { token: 'sk-ant-oat01-x' }],
+      ['POST', '/v1/plans/claude/sign-in', {}],
+      ['POST', '/v1/plans/sign-in/si2/code', { code: 'abc#def' }],
       ['GET', '/v1/plans/sign-in/si1', undefined],
       ['POST', '/v1/plans/sign-in/si1/cancel', undefined],
       ['POST', '/v1/plans/claude/disconnect', undefined],

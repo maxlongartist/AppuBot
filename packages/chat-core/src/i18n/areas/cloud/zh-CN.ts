@@ -891,6 +891,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': '云端套餐',
   'brain.plan.signIn': '登录',
+  'brain.plan.kept': 'AppuBot 会加密保存此登录信息，用于在云端运行你的 {name} 机器人。你可以随时断开连接。',
   'brain.plan.reconnect': '重新连接',
   'brain.plan.disconnect': '断开连接',
   'brain.plan.connect': '连接',

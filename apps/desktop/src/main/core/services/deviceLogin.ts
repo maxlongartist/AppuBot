@@ -41,6 +41,8 @@ import { t } from '../i18n';
 export const DEVICE_LOGIN_TIMEOUT_MS = 20 * 60_000;
 /** how often a run's caught links are read */
 const URLS_POLL_MS = 300;
+/** how long a CLI is given to turn down a pasted code as incomplete (it does so at once, before asking its maker) */
+const CODE_ANSWER_MS = 700;
 /** what the runner needs to run: the command, its args and env, whether it must see a terminal, and whether it prints a token instead of saving a login */
 export interface DeviceLoginCommand { command: string; args: string[]; env: Record<string, string>; pty?: boolean; token?: boolean }
 
@@ -213,13 +215,18 @@ export class DeviceLoginService {
     return run.login;
   }
 
-  /** The code the CLI asked to have pasted (a running login only). */
+  /**
+   * The code the CLI asked to have pasted (a running login only). One it calls incomplete is refused in its own words,
+   * and the login still waits for the whole one.
+   */
   async code(id: string, code: string): Promise<DeviceLogin> {
     const run = this.runs.get(id);
     if (!run || !run.child || (run.login.state !== 'waiting' && run.login.state !== 'starting')) throw new RpcError('invalid_state', t('main.deviceLogin.noCodeWait'));
+    const before = run.output.length;
     try { run.child.stdin?.write(`${code.trim()}\n`); } catch (e) { throw new RpcError('internal', t('main.deviceLogin.codeFailed', { error: errMsg(e) })); }
-    run.login = { ...run.login, prompt: undefined };
-    this.emit(run);
+    const partial = await partialCode(run, before);
+    if (partial) throw new RpcError('invalid_params', partial);
+    if (run.child) this.update(run, { ...run.login, prompt: undefined });
     return run.login;
   }
 
@@ -332,7 +339,7 @@ export class DeviceLoginService {
     run.child = null;
     if (child && child.exitCode === null) { try { child.kill('SIGTERM'); } catch { /* gone */ } }
     if (run.login.state === 'done' || run.login.state === 'failed') return;
-    run.login = { ...run.login, state, message };
+    run.login = { ...run.login, state, message, prompt: undefined };
     this.emit(run);
   }
 
@@ -359,6 +366,18 @@ export class DeviceLoginService {
   private emit(run: Run): void {
     this.ctx.bus.emit('provider.login', run.login);
   }
+}
+
+/** What a CLI says of a code that was only half copied (Claude Code), while it goes on waiting for the whole one. */
+const PARTIAL_CODE_RE = /^.*\b(?:full|whole|complete) code\b.*$/im;
+async function partialCode(run: Run, before: number): Promise<string | null> {
+  const end = Date.now() + CODE_ANSWER_MS;
+  while (run.child && Date.now() < end) {
+    const said = run.output.slice(before).replace(ANSI, '').match(PARTIAL_CODE_RE)?.[0]?.trim();
+    if (said) return said;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return null;
 }
 
 function lastLines(output: string): string {

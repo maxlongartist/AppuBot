@@ -82,6 +82,19 @@ export function botsToRunOn(ctx: CoreCtx, caller: Caller, others: string[] = [])
   return [own.filter(reaches), usable.filter(reaches), own].find((l) => l.length) ?? usable;
 }
 
+/**
+ * The bots work may run on for a person who isn't there to ask (`person`, as `Bot.memberId` names them; `''` the
+ * computer's own account), with none named: as `botsToRunOn`, and only shared ones for nobody known. Every bot on a
+ * computer with no team.
+ */
+export function botsToRunFor(ctx: CoreCtx, person: string | undefined): Bot[] {
+  const all = ctx.s.bots.list();
+  if (!publicDoor(ctx.deps) || !hasTeam(ctx)) return all;
+  if (person === undefined) return all.filter((b) => b.shared === true);
+  const admin = !person || ctx.store.devices.get().devices.some((d) => d.memberId === person && d.role === 'owner');
+  return botsToRunOn(ctx, { role: admin ? 'owner' : 'full', ...(person ? { member: person } : { account: true }) });
+}
+
 /** what a call needs of the bots it names */
 type Need = 'use' | 'change';
 

@@ -13,7 +13,7 @@ import { WORKFLOW_CHAT_KEPT, WORKFLOW_CHAT_RUN, WorkflowChatSchema, WorkflowEdit
 import { applyWorkflowEdits, changeItems, workflowChatPreface } from '@appubot/chat-core';
 import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
-import { botsToRunOn, mayUse, workflowBots, type Caller } from '../memberAccess';
+import { botsToRunOn, mayUse, personFor, workflowBots, type Caller } from '../memberAccess';
 import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
@@ -28,6 +28,8 @@ export class WorkflowChatService {
   private file: JsonFile<WorkflowChat[]>;
   /** replies going: the reply's message id → its workflow */
   private going = new Map<string, string>();
+  /** who wrote last in a chat's thread: what its bot changes there is theirs */
+  private writers = new Map<string, string | undefined>();
   private offs: (() => void)[] = [];
 
   constructor(private ctx: CoreCtx) {
@@ -130,6 +132,7 @@ export class WorkflowChatService {
     // words go first with the files: a message of files alone still carries the line about the workflow
     const { userMessage, agentMessageId } = this.ctx.s.chat.send({ threadId: thread.id, text: p.text.trim() ? p.text : ' ', attachments, images: [] }, 'desktop', { quiet: true, preface });
     this.going.set(agentMessageId, w.id);
+    this.writers.set(thread.id, personFor(who));
     const chat = this.put({ ...this.get(p.id), threadId: thread.id, pick, working: agentMessageId, steps: steps.length ? { ...c.steps, [userMessage.id]: steps } : c.steps });
     return { chat, userMessage, agentMessageId };
   }
@@ -155,7 +158,7 @@ export class WorkflowChatService {
     const before = { nodes: w.nodes, edges: w.edges, groups: w.groups };
     const r = applyWorkflowEdits(before, WorkflowEditSchema.array().parse(p.edits), { defaultBot: th.botId });
     if (!r) return { text: 'Nothing changed: each edit named a step that isn\'t there, a locked step, or a connection the board refuses. Read get_workflow again.' };
-    const next = this.ctx.s.workflows.update(w.id, { nodes: r.doc.nodes, edges: r.doc.edges, groups: r.doc.groups });
+    const next = this.ctx.s.workflows.update(w.id, { nodes: r.doc.nodes, edges: r.doc.edges, groups: r.doc.groups }, undefined, this.writers.get(th.id));
     this.ctx.bus.emit('workflow.chat.edit', { workflowId: w.id, before: { nodes: before.nodes, edges: before.edges }, after: { nodes: next.nodes, edges: next.edges } });
     const items = changeItems(before, next, stepName);
     const said = items.map((i) => `${i.op} ${i.name} (${i.id})`).join(', ');
@@ -168,6 +171,7 @@ export class WorkflowChatService {
     this.going.delete(e.message.id);
     const c = this.get(id);
     if (c.working === e.message.id) this.put({ ...c, working: undefined });
+    if (c.threadId) this.writers.delete(c.threadId);
     // off the lists of chats until it is asked again
     try { if (c.threadId) this.ctx.s.threads.archive(c.threadId, true); } catch (err) { this.ctx.log.warn('workflow chat: archiving its thread failed', errMsg(err)); }
   }

@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, heyAppuOn, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
+import { personFor } from './memberAccess';
 import { RpcError } from './util';
 import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
@@ -676,18 +677,18 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'agent.dashboard.set': (p, cx) => s.dashboard.agentSet(agentCtx(cx), p),
     'agent.dashboard.remove': (p, cx) => s.dashboard.agentRemove(agentCtx(cx), p.id),
     'workflows.list': () => s.workflows.list(),
-    'workflows.create': (p) => s.workflows.create(p),
-    'workflows.update': (p) => s.workflows.update(p.id, p.patch, p.base),
+    'workflows.create': (p, cx) => s.workflows.create(p, { person: personFor(cx) }),
+    'workflows.update': (p, cx) => s.workflows.update(p.id, p.patch, p.base, personFor(cx)),
     'workflows.delete': (p) => s.workflows.delete(p.id),
     'workflows.versions': (p) => s.workflows.versions(p.id),
     'workflows.version': (p) => s.workflows.version(p.id, p.versionId),
-    'workflows.restore': (p) => s.workflows.restore(p.id, p.versionId),
+    'workflows.restore': (p, cx) => s.workflows.restore(p.id, p.versionId, personFor(cx)),
     'workflows.folders': () => s.workflows.folders(),
     'workflows.folder': (p) => s.workflows.folderAction(p),
-    'workflows.run': (p) => s.workflows.run(p.id, { input: p.input, dryRun: p.dryRun, from: p.from, only: p.only, replay: p.replay }),
+    'workflows.run': (p, cx) => s.workflows.run(p.id, { input: p.input, dryRun: p.dryRun, from: p.from, only: p.only, replay: p.replay, person: personFor(cx) }),
     'workflows.runs': (p) => s.workflows.runs(p.id, p.limit, p.before),
     'workflows.stop': (p) => s.workflows.cancelRun(p.runId),
-    'workflows.retry': (p) => s.workflows.retry(p.runId),
+    'workflows.retry': (p, cx) => s.workflows.retry(p.runId, personFor(cx)),
     'workflows.answer': (p) => s.workflows.answer(p),
     'workflows.chat.get': (p, cx) => s.workflowChat.get(p.id, cx),
     'workflows.chat.send': (p, cx) => s.workflowChat.send(p, cx),

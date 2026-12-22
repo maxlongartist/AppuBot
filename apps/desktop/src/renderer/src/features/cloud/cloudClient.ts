@@ -29,7 +29,7 @@ import { macName } from '../../lib/macName';
 import { IS_WEB } from '../../lib/platform';
 import { dismissToast, getState, isSideView, pushToast, setState, setToastComputer, ui, useStore, type AppState } from '../../lib/store';
 import type { CloudConnection, CloudServerConnection } from '@appubot/protocol';
-import { cloudConnection, loadCloud, pairCloud, useCloud } from './cloudAccount';
+import { cloudCall, cloudConnection, loadCloud, pairCloud, useCloud } from './cloudAccount';
 import { canWork, cloudPhase } from './cloudView';
 import { forgetCommands } from '../chat/threadCommands';
 import { IDLE_CLOSE_MS, holdLeftMs, holdsCloud, type HoldState } from './cloudHold';
@@ -42,7 +42,9 @@ import { checkServer } from './serverCheck';
 import { dropSendsFor, failWaiting, hasPending, pumpOutbox, restoreSends, sendsFor, setOutboxLink, useOutbox } from '../../lib/outbox';
 import { BrainGateway, isBrainClient } from '../brain/brainGateway';
 import { brainOn } from '../brain/brainStore';
-import { brainWireClient, brainWireOn, isBrainWireClient } from '../brain/brainWire';
+import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from '../brain/brainWire';
+import { withSandboxLive } from '../brain/sandboxLive';
+import { followSandbox, sandboxReady } from '../brain/brainSandbox';
 
 export { IDLE_CLOSE_MS };
 
@@ -306,6 +308,8 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
     ...(isBrainWireClient(client) ? [useCloud.subscribe((st, before) => {
       if (st.view !== before.view && client.state === 'unauthorized' && st.view?.brainWire === true && st.view.account !== before.view?.account) client.connect();
     })] : []),
+    // the account's computer on demand (where it has no computer of its own): the computer entry shows it
+    ...(isBrainWireClient(client) ? [followSandbox(client)] : []),
     client.onAny((event, payload) => {
       // off screen and still open (the hold's last minutes): its list in the sidebar follows it (rosters.ts)
       if (activeComputer() !== 'cloud') { followRoster(key, event, payload); return; }
@@ -342,7 +346,12 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
 
 /** The brain's client, with its files as blobs the way a cloud computer's are (through its own fetch, never a URL with a session on it). */
 function wireClient(): GatewayLike {
-  const client = brainWireClient();
+  // the bot browser on the account's computer on demand goes to that computer's own live socket (brain/sandboxLive.ts)
+  const client = withSandboxLive(brainWireClient(), {
+    liveUrl: async () => (await cloudCall('cloudAccount.sandboxScreen', {})).live,
+    on: sandboxReady,
+    device: { id: IS_WEB ? brainTransport().deviceId() || 'web' : 'desktop', name: IS_WEB ? 'AppuBot on the web' : macName(), platform: IS_WEB ? 'web' : 'desktop' },
+  });
   fetches.set(client, client.wireFetch);
   return Object.assign(client, {
     fileUrl: (file: Pick<FileAttachment, 'url'> | string): string => {

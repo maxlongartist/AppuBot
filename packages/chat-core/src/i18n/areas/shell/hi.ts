@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'पूर्ववत करें',
   'search.placeholder': 'सभी चैट में खोजें',
   'search.empty': 'कोई संदेश नहीं मिला',
+  'search.archived': '{date} से पहले के कुछ संदेशों में खोज नहीं हुई',
   'search.allResults': 'सभी नतीजे',
   'library.title': 'लाइब्रेरी',
   'library.search': 'फ़ाइलें खोजें',

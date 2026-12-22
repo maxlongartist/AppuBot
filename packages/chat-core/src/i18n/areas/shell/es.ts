@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'Deshacer',
   'search.placeholder': 'Buscar en todos los chats',
   'search.empty': 'No se encontraron mensajes',
+  'search.archived': 'No se buscó en algunos mensajes anteriores al {date}',
   'search.allResults': 'Todos los resultados',
   'library.title': 'Biblioteca',
   'library.search': 'Buscar archivos',

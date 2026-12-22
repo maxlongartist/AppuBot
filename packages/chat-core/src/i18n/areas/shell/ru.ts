@@ -1301,6 +1301,7 @@ export default {
   'dashboard.undo': 'Отменить',
   'search.placeholder': 'Искать во всех чатах',
   'search.empty': 'Сообщения не найдены',
+  'search.archived': 'Часть сообщений до {date} не вошла в поиск',
   'search.allResults': 'Все результаты',
   'library.title': 'Библиотека',
   'library.search': 'Искать файлы',

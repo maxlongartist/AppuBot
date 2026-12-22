@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'Annuler',
   'search.placeholder': 'Rechercher dans tous les chats',
   'search.empty': 'Aucun message trouvé',
+  'search.archived': 'Certains messages avant le {date} n’ont pas été recherchés',
   'search.allResults': 'Tous les résultats',
   'library.title': 'Bibliothèque',
   'library.search': 'Rechercher des fichiers',

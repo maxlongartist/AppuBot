@@ -206,7 +206,7 @@ function Viewer({ teach, signIn }: { teach: boolean; signIn?: string }) {
                 : phase === 'paused' ? t('cloud.screen.paused')
                   : why || t('cloud.screen.didntOpen')}
           </span>
-          {!busy ? <Button size="sm" variant="secondary" icon={RotateCw} onClick={retryScreen}>{phase === 'paused' ? t('cloud.panel.keepWatching') : t('cloud.tryAgain')}</Button> : null}
+          {!busy ? <Button size="sm" variant="secondary" icon={RotateCw} className="bg-white/10 text-white hover:bg-white/15 active:bg-white/20" onClick={retryScreen}>{phase === 'paused' ? t('cloud.panel.keepWatching') : t('cloud.tryAgain')}</Button> : null}
         </div>
       ) : null}
       control={live || phase === 'reconnecting' ? { pill, disabled: !live, onAction: onPill, note } : null}

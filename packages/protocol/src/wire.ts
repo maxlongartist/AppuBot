@@ -18,6 +18,7 @@ import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
 import { BrainGatewayEvents, BrainGatewayMethods } from './brainGateway';
 import { BrowserEvents, BrowserMethods } from './browser';
 import { SandboxEvents } from './sandbox';
+import { SandboxAccountMethods } from './sandboxAccount';
 import { CreditsEvents, CreditsMethods } from './credits';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
@@ -436,11 +437,12 @@ export const Methods = {
   'threads.get': { params: z.object({ id: Id }), result: z.object({ thread: ThreadSchema, messages: z.array(MessageSchema) }) },
   /**
    * Every chat's messages searched for words (each word, or the start of one, must be in a message), the best matches
-   * first. `indexing`: older chats are still being added, so more may turn up. Absent before `SystemInfo.messageSearch`.
+   * first. `indexing`: older chats are still being added, so more may turn up. `archivedBefore`: some messages up to that
+   * time are in the archive and weren't searched (a cloud account's oldest). Absent before `SystemInfo.messageSearch`.
    */
   'search.messages': {
     params: z.object({ query: z.string().trim().min(1).max(200), botId: Id.optional(), limit: z.number().int().min(1).max(200).default(60) }),
-    result: z.object({ hits: z.array(MessageSearchHitSchema), indexing: z.boolean() }),
+    result: z.object({ hits: z.array(MessageSearchHitSchema), indexing: z.boolean(), archivedBefore: Timestamp.optional() }),
   },
   /**
    * a thread's slash commands: a paired device's thread lists, hello and `thread.*` events leave them out (`leanThread`:
@@ -1095,6 +1097,14 @@ export const Methods = {
     result: z.object({ how: z.enum(['search', 'words']), results: z.array(z.object({ text: z.string(), day: z.string().nullable(), pinned: z.boolean() })) }),
   },
   'agent.saveSkill': { params: z.object({ name: z.string(), description: z.string().default(''), body: z.string() }), result: SkillSchema },
+  /*
+   * The calling bot's own skill by name: its SKILL.md without the front matter (`steps`), a long one in pieces (`next`:
+   * the `from` of the following piece). `note`: what the skill has besides its steps that isn't here to read.
+   */
+  'agent.skills.open': {
+    params: z.object({ name: z.string().min(1).max(200), from: z.number().int().min(0).default(0) }),
+    result: z.object({ name: z.string(), path: z.string(), note: z.string().optional(), next: z.number().int().optional(), steps: z.string() }),
+  },
   'agent.context': { params: Empty, result: z.object({ botId: Id, threadId: Id, botName: z.string(), workspace: z.string(), computerUse: z.boolean() }) },
   /*
    * A bot looking after itself and the other bots: its own profile and theirs, and their conversations (text only).
@@ -1360,6 +1370,8 @@ export const Methods = {
 
   /* AppuBot Cloud: the Mac's account (`cloudAccount.*`, owner only) and the cloud computer's export (cloud.ts) */
   ...CloudGatewayMethods,
+  /* the computer on demand of an account whose cloud is its brain, through that account (sandboxAccount.ts) */
+  ...SandboxAccountMethods,
   /* the cloud brain, through the Mac's core (brainGateway.ts) */
   ...BrainGatewayMethods,
   /* a cloud account's Usage Credits (credits.ts) */

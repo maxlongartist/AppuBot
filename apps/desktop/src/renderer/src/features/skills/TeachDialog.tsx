@@ -8,6 +8,7 @@ import { IS_MAC } from '../../lib/platform';
 import { activeComputer } from '../../lib/gateway';
 import { openCloudDesktop } from '../cloud/DesktopView';
 import { useCloudLink } from '../cloud/cloudClient';
+import { SANDBOX_TEACH_WAIT_MS, useBrainOwn } from '../brain/brainSandbox';
 import { setState, ui, useStore } from '../../lib/store';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../settings/nav';
 import { t, useT } from '../../lib/i18n';
@@ -51,6 +52,7 @@ export function TeachDialog({ open, onClose }: { open: boolean; onClose: () => v
   /** your AppuBot computer: it records through its screen (the desktop view opens in teach mode) */
   const [throughScreen, setThroughScreen] = useState(false);
   const onCloud = activeComputer() === 'cloud';
+  const onDemand = useBrainOwn() && onCloud;
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +89,11 @@ export function TeachDialog({ open, onClose }: { open: boolean; onClose: () => v
     e?.preventDefault();
     if (!valid || busy) return;
     setBusy(true);
-    const session = await call('teach.start', { botId, name: name.trim(), goal: goal.trim() }, { errorTitle: manual ? tr('skills.teach.startFailed') : tr('skills.teach.recordFailed') });
+    const session = await call('teach.start', { botId, name: name.trim(), goal: goal.trim() }, {
+      errorTitle: manual ? tr('skills.teach.startFailed') : tr('skills.teach.recordFailed'),
+      // a computer on demand is made first
+      ...(onDemand ? { timeoutMs: SANDBOX_TEACH_WAIT_MS } : {}),
+    });
     setBusy(false);
     if (!session) return;
     setState({ teach: session });

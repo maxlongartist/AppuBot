@@ -1,7 +1,7 @@
 /**
  * Dev-only: the account's cloud brain for the mock gateway. `&brain=<state>` turns the account's switch on
  * (`CloudAccountView.brain`) with that plan: `free` (the free week, day 3), `ending` (its last two days), `ended` (over:
- * cloud chat stopped), `limit` (today's messages used up) or `pro`. `&on=brain` opens on the cloud's bots once the
+ * cloud chat stopped), `limit` (its storage used up) or `pro`. `&on=brain` opens on the cloud's bots once the
  * Mac follows the brain. A message gets a streamed answer; the first chat has a task running on a cloud computer.
  * The cloud plans: ChatGPT connected, Copilot needing a new sign-in, Claude, Grok and Cursor to sign in (a Grok sign-in
  * shows its link and code and waits); `&plan=<id>` opens Settings › Agents › Add at one.
@@ -33,9 +33,9 @@ function status(state: string, now: number): BrainStatus {
     enabled: true,
     plan: free ? 'free' : 'pro',
     caps: free
-      ? { messagesPerDay: 50, aiMessagesPerDay: 20, historyDays: 7, brainStorageBytes: 20 * MB, storageBytes: 200 * MB, versions: 1, uploadMaxBytes: 10 * MB, computer: { cpu: 2, memory: 4096 }, computerMsLeft: 35 * MIN, cloudEndsAt: now + (state === 'ending' ? 1.4 * DAY : state === 'ended' ? -HOUR : 4.6 * DAY), channels: false }
-      : { messagesPerDay: 5000, aiMessagesPerDay: null, historyDays: null, brainStorageBytes: 2 * GB, storageBytes: 5 * GB, versions: 7, uploadMaxBytes: 500 * MB, computer: { cpu: 4, memory: 8192 }, computerMsLeft: null, cloudEndsAt: null, channels: true },
-    usage: { messagesToday: state === 'limit' ? 50 : free ? 12 : 214, aiMessagesToday: free ? 8 : 0, storageBytes: free ? 46 * MB : 1.7 * GB, brainStorageBytes: 3 * MB, computerMsUsed: 25 * MIN },
+      ? { messagesPerDay: null, aiMessagesPerDay: null, historyDays: 7, brainStorageBytes: 20 * MB, storageBytes: 200 * MB, versions: 1, uploadMaxBytes: 10 * MB, computer: { cpu: 2, memory: 4096 }, computerMsLeft: 35 * MIN, cloudEndsAt: now + (state === 'ending' ? 1.4 * DAY : state === 'ended' ? -HOUR : 4.6 * DAY), channels: true }
+      : { messagesPerDay: null, aiMessagesPerDay: null, historyDays: null, brainStorageBytes: 2 * GB, storageBytes: 20 * GB, versions: 7, uploadMaxBytes: 500 * MB, computer: { cpu: 4, memory: 8192 }, computerMsLeft: null, cloudEndsAt: null, channels: true },
+    usage: { messagesToday: 0, aiMessagesToday: 0, storageBytes: state === 'limit' ? 200 * MB : free ? 46 * MB : 1.7 * GB, brainStorageBytes: 3 * MB, computerMsUsed: 25 * MIN },
     home: { version: 3, savedAt: now - 2 * HOUR, bytes: free ? 46 * MB : 1.7 * GB },
   };
 }
@@ -160,7 +160,6 @@ export function createBrainHandlers(g: MockGateway): BrainHandlers {
     'brain.entries': (p) => ({ entries: entries.filter((e) => e.chatId === p.chatId) }),
     'brain.send': (p) => {
       if (state === 'ended') throw new GatewayError('free_ended', 'The free week is over.');
-      if (state === 'limit') throw new GatewayError('limit', 'Today’s messages are used up.');
       const chat = p.chatId ? chats.find((c) => c.id === p.chatId) : undefined;
       const chatId = chat?.id ?? `bchat_${Date.now().toString(36)}`;
       if (!chat) { chats.push({ id: chatId, title: p.text.slice(0, 40), createdAt: Date.now(), updatedAt: Date.now(), lastSeq: 0, botId: p.botId! }); }

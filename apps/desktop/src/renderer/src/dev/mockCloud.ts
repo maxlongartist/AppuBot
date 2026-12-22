@@ -51,6 +51,7 @@ type CloudHandlers = Pick<Handlers,
   | 'cloudAccount.addComputer' | 'cloudAccount.renameComputer'
   | 'cloudAccount.portal' | 'cloudAccount.accountPage' | 'cloudAccount.previewPlanChange' | 'cloudAccount.changePlan' | 'cloudAccount.cancelPlanChange'
   | 'cloudAccount.pair' | 'cloudAccount.devices' | 'cloudAccount.removeDevice' | 'cloudAccount.connection' | 'cloudAccount.desktopLink' | 'cloudAccount.start'
+  | 'cloudAccount.sandbox' | 'cloudAccount.sandboxStart' | 'cloudAccount.sandboxStop' | 'cloudAccount.sandboxScreen'
   | 'cloudAccount.notices' | 'cloudAccount.accessLog' | 'cloudAccount.exportStart' | 'cloud.export'
   | 'cloudAccount.backups' | 'cloudAccount.repair'
   | 'cloudAccount.team' | 'cloudAccount.invite' | 'cloudAccount.resendInvite' | 'cloudAccount.revokeInvite' | 'cloudAccount.setMemberRole'
@@ -580,6 +581,8 @@ function preview(to: { plan: CloudPlanId; interval: CloudInterval }, from: Cloud
   };
 }
 
+let mockSandbox: 'none' | 'starting' | 'restoring' | 'ready' | 'saving' = ((): typeof mockSandbox => { const p = q().get('sandbox'); return p === 'starting' || p === 'restoring' || p === 'ready' || p === 'saving' ? p : 'none'; })();
+
 export function createCloudHandlers(g: MockGateway): CloudHandlers {
   let state = mockCloudState();
   // `&members=12&billing=y`: where the paywall opens
@@ -746,6 +749,11 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
       } : null;
     },
     // `?vnc=ws://127.0.0.1:<port>/websockify`: a real screen port to stream from (renders of a live screen)
+    // the computer on demand of an account whose cloud is its brain: none until started (`&sandbox=<phase>` to start elsewhere)
+    'cloudAccount.sandbox': () => ({ phase: mockSandbox }),
+    'cloudAccount.sandboxStart': () => { if (mockSandbox === 'none') mockSandbox = 'starting'; return { phase: mockSandbox }; },
+    'cloudAccount.sandboxStop': () => { mockSandbox = 'none'; return { phase: mockSandbox }; },
+    'cloudAccount.sandboxScreen': () => ({ desktop: 'wss://example.invalid/websockify', live: 'wss://example.invalid/live', expiresAt: Date.now() + 60_000 }),
     'cloudAccount.desktopLink': () => ({ websocketUrl: new URLSearchParams(location.search).get('vnc') ?? 'wss://example.invalid/websockify', expiresAt: Date.now() + 60_000 }),
     'cloudAccount.start': (p) => {
       if (p.computer) { const c = needComputer(p.computer); g.later(() => { c.phase = 'running'; refresh(); }, 1200); return { ...mockComputerView(c).computer!, state: 'waking' as const }; }

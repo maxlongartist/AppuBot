@@ -104,6 +104,9 @@ describe('words', async () => {
     expect(cloudLacks({ cloud: { state: 'ok' } })).toEqual({ voice: true, power: true, permissions: true, teach: false, agentCursor: true, vaultCards: true, background: true });
   });
   it('a server lacks the screen besides: no teach, Fix your computer, plan, desktop or cloud devices; a cloud computer none of those', () => {
+    // the account's cloud brain says it by its platform: teach mode records on its computer on demand
+    expect(cloudLacks({ platform: 'cloud' })).toEqual({ voice: true, power: true, permissions: true, teach: false, agentCursor: true, vaultCards: true, background: true });
+    expect(Object.values(cloudLacks({ platform: 'darwin' })).some(Boolean)).toBe(false);
     expect(cloudLacks({ cloud: { state: 'ok', host: 'self' } })).toEqual({ voice: true, power: true, permissions: true, teach: true, agentCursor: true, vaultCards: true, background: true });
     const all = { fix: true, plan: true, desktop: true, cloudDevices: true };
     expect(serverLacks({ system: { cloud: { state: 'ok', host: 'self' } } })).toEqual(all);

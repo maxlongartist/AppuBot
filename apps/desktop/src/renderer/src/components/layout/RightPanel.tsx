@@ -16,7 +16,8 @@ import { ComputerPanel } from '../../features/cloud/ComputerPanel';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
 import { useCloudLink } from '../../features/cloud/cloudClient';
 import { openCloudDesktop } from '../../features/cloud/DesktopView';
-import { useServerLacks } from '../../features/cloud/useCloudLacks';
+import { useNoSandbox, useServerLacks } from '../../features/cloud/useCloudLacks';
+import { useBrainOwn, useSandbox } from '../../features/brain/brainSandbox';
 import { ResizeHandle } from './ResizeHandle';
 import { closeRightPanel } from './closeRightPanel';
 import { FOLDED_WIDTH, useSidebarFold } from './sidebarFold';
@@ -164,8 +165,14 @@ export function RightPanel() {
   const working = useStore((s) => { const t = selectSelectedThread(s); return !!t && t.botId === s.selectedBotId && t.status === 'running'; });
   // the bot's own browser has a tab only while it shows a page
   const browsing = useStore((s) => !!s.computer?.browsers?.some((b) => b.botId === s.selectedBotId));
-  // one of the person's servers has no screen to show here
-  const noScreen = useServerLacks().desktop;
+  // one of the person's servers has no screen to show here, nor an account with no computer on demand
+  const noServerScreen = useServerLacks().desktop;
+  const noSandbox = useNoSandbox() && !MOCK_SCREEN;
+  const noScreen = noServerScreen || noSandbox;
+  // the account's computer on demand, on its own cloud
+  const demand = useSandbox((st) => st.status);
+  const ownCloud = useCloudLink((st) => st.computer === 'cloud' && !st.team);
+  const onDemand = useBrainOwn() && ownCloud ? demand : null;
   const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && (noScreen || !remote)) ? 'overview' : chosen;
   // the box open under the bot: the tab the panel was opened on (the chat's header opens none), until a click closes it
   const [box, setBox] = useState<RightTab | null>(tab === 'computer' && remote ? null : tab);
@@ -206,7 +213,7 @@ export function RightPanel() {
                 <PanelBox
                   section={t('nav.panel.computer')} icon={Monitor} tone="#4f8cff"
                   label={remote ? t('nav.panel.box.computer', { name: bot.name }) : t('app.thisMac')}
-                  sub={remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
+                  sub={onDemand && connected ? t(onDemand.phase === 'ready' ? 'shared.server.online' : onDemand.phase === 'starting' || onDemand.phase === 'restoring' ? 'cloud.screen.wakingUp' : 'cloud.view.asleep') : remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
                   open={false}
                   action={remote ? Maximize2 : ChevronRight}
                   onToggle={(from) => (remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}

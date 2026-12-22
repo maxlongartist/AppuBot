@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'পূর্বাবস্থায় ফেরান',
   'search.placeholder': 'সব চ্যাটে খুঁজুন',
   'search.empty': 'কোনো বার্তা পাওয়া যায়নি',
+  'search.archived': '{date}-এর আগের কিছু বার্তায় খোঁজা হয়নি',
   'search.allResults': 'সব ফলাফল',
   'library.title': 'লাইব্রেরি',
   'library.search': 'ফাইল খুঁজুন',

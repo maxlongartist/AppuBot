@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'Geri al',
   'search.placeholder': 'Tüm sohbetlerde ara',
   'search.empty': 'Mesaj bulunamadı',
+  'search.archived': '{date} öncesindeki bazı mesajlarda arama yapılmadı',
   'search.allResults': 'Tüm sonuçlar',
   'library.title': 'Kitaplık',
   'library.search': 'Dosyalarda ara',

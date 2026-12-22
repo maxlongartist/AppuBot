@@ -308,6 +308,7 @@ describe('gateway', () => {
     const sk = await agent.call('agent.saveSkill', { name: 'make-invoice', description: 'Make an invoice', body: '1. Open Numbers' });
     expect(readFileSync(sk.path, 'utf8')).toMatch(/^---\nname: make-invoice\ndescription: "Make an invoice"\n---/);
     expect((await owner.call('skills.list', {})).map((s) => s.name)).toContain('make-invoice');
+    expect(await agent.call('agent.skills.open', { name: 'make-invoice' })).toEqual({ name: 'make-invoice', path: sk.path, steps: '1. Open Numbers' });
 
     // ask_user → answered from the owner
     const asked = waitEvent(owner, 'question.asked', (q) => q.threadId === threadId);

@@ -15,7 +15,7 @@ import { call, questionWaitingIn } from '../../lib/actions';
 import { basename, mentionChoices, mentionQuery, sentBubble } from '@appubot/chat-core';
 import { appearanceNow, isSendKey } from '../../lib/appearance';
 import { PLATFORM, TEACH } from '../../lib/platform';
-import { cloudLacks } from '../cloud/cloudView';
+import { useCloudLacks } from '../cloud/useCloudLacks';
 import { native } from '../../lib/native';
 import { getState, pushToast, ui, useStore } from '../../lib/store';
 import { startVoice } from '../voice/useVoiceConversation';
@@ -463,7 +463,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
   }, []);
   const plainItems = useMemo(() => addItems?.(insert) ?? [], [addItems, insert]);
   // a bot's chat: + is a menu of Upload files and Teach a task (show the bot once, it learns the steps), where teaching works
-  const canTeach = useStore((s) => TEACH && !cloudLacks(s.system).teach);
+  const canTeach = !useCloudLacks().teach && TEACH;
   const botItems = useMemo<MenuItem[]>(() => (canTeach && bot ? [{ label: t('nav.palette.action.teach'), icon: GraduationCap, onSelect: () => ui.openModal({ kind: 'teach' }) }] : []), [canTeach, bot, t]);
   const pick = useCallback((c: SlashCommand) => { setText(`/${c.name} `); ta.current?.focus(); }, []);
   /** the @ being typed becomes "@Name ", the caret after it */

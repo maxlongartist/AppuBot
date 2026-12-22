@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': '실행 취소',
   'search.placeholder': '모든 채팅 검색',
   'search.empty': '메시지를 찾을 수 없음',
+  'search.archived': '{date} 이전 메시지 일부는 검색되지 않았습니다',
   'search.allResults': '모든 결과',
   'library.title': '보관함',
   'library.search': '파일 검색',

@@ -125,10 +125,11 @@ export function pickerPlans(v: CloudAccountView | null | undefined, interval: Cl
 /** `background`: the bots always work on the computer's real screen there (it is theirs), so no "Work in the background" */
 export interface CloudLacks { voice: boolean; power: boolean; permissions: boolean; teach: boolean; agentCursor: boolean; vaultCards: boolean; background: boolean }
 export const NOTHING_LACKING: CloudLacks = { voice: false, power: false, permissions: false, teach: false, agentCursor: false, vaultCards: false, background: false };
-export function cloudLacks(system: Pick<SystemInfo, 'cloud'> | null | undefined): CloudLacks {
-  if (!system?.cloud) return NOTHING_LACKING;
+export function cloudLacks(system: Pick<SystemInfo, 'cloud'> & { platform?: string } | null | undefined): CloudLacks {
+  // the account's cloud brain names itself by its platform: its computer on demand is a cloud computer too
+  if (!system?.cloud && system?.platform !== 'cloud') return NOTHING_LACKING;
   // teach mode records through its screen (live view / Open desktop), so it stays where there is one: a server shows none
-  return { voice: true, power: true, permissions: true, teach: system.cloud.host === 'self', agentCursor: true, vaultCards: true, background: true };
+  return { voice: true, power: true, permissions: true, teach: system.cloud?.host === 'self', agentCursor: true, vaultCards: true, background: true };
 }
 
 /**

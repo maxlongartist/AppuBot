@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': 'Urungkan',
   'search.placeholder': 'Cari di semua chat',
   'search.empty': 'Tidak ada pesan',
+  'search.archived': 'Beberapa pesan sebelum {date} tidak dicari',
   'search.allResults': 'Semua hasil',
   'library.title': 'Pustaka',
   'library.search': 'Cari file',

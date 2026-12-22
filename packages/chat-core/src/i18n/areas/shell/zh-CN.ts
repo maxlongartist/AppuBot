@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': '撤销',
   'search.placeholder': '搜索所有聊天',
   'search.empty': '未找到消息',
+  'search.archived': '{date} 之前的部分消息未被搜索',
   'search.allResults': '所有结果',
   'library.title': '资料库',
   'library.search': '搜索文件',

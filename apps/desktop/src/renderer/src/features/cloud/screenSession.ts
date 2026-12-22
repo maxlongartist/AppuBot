@@ -9,6 +9,7 @@ import { RECONNECT_GIVE_UP, autoStart, rateOver, reconnectDelayMs, stepQuality, 
 import { CLIPBOARD_MAX, PREVIEW_LEVELS, PREVIEW_PACE_MS, XK_CONTROL_L, controlUntil, localControl, screenRefused, screenUrl, shortcutKeysym, type ScreenPhase } from './screenView';
 import { ViewerChannel } from './viewerChannel';
 import { ScreenWants } from './screenWants';
+import { brainOwnView, loadSandbox, sandboxGone, sandboxStopped } from '../brain/brainSandbox';
 
 /*
  * The screen of your AppuBot computer (or a team's), one connection for every view of it in this window: the side
@@ -180,6 +181,8 @@ function reconcile(list: Want[]): void {
   const wasFull = useScreen.getState().full;
   set({ full, team, screen });
   if (!running) { start(team, screen); return; }
+  // opened again after it failed: asked for anew, not shown failed
+  if (full && !wasFull && useScreen.getState().phase === 'failed') { retryScreen(); return; }
   applyMode(full);
   if (wasFull && !full) giveBack();
   if (takeOnConnect && useScreen.getState().phase === 'connected') { takeOnConnect = false; takeControl(); }
@@ -264,10 +267,18 @@ function dispose(): void {
 async function fetchLink(): Promise<void> {
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   const my = ++gen;
+  // a computer on demand that went isn't made again to reconnect: Try again (or Wake) starts one
+  if (failures && !runningTeam && brainOwnView(useCloud.getState().view)) {
+    await loadSandbox();
+    if (my !== gen || !running) return;
+    if (sandboxGone()) { refuse(sandboxStopped() ?? t('cloud.screen.dropped')); return; }
+  }
   if (!failures) set({ phase: 'linking', why: '' });
   const l = (await desktopLink(runningTeam)) ?? null;
   if (my !== gen || !running) return;
   if (!l) {
+    const stopped = runningTeam ? undefined : sandboxStopped();
+    if (stopped) { refuse(stopped); return; }
     if (failures) { lost(t('cloud.screen.noLink')); return; }
     set({ phase: 'failed', why: t('cloud.screen.noLink') });
     return;

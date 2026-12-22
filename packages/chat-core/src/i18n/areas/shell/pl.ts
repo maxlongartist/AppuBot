@@ -1301,6 +1301,7 @@ export default {
   'dashboard.undo': 'Cofnij',
   'search.placeholder': 'Szukaj we wszystkich czatach',
   'search.empty': 'Nie znaleziono wiadomości',
+  'search.archived': 'Nie przeszukano części wiadomości sprzed {date}',
   'search.allResults': 'Wszystkie wyniki',
   'library.title': 'Biblioteka',
   'library.search': 'Szukaj plików',

@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'Rückgängig',
   'search.placeholder': 'Alle Chats durchsuchen',
   'search.empty': 'Keine Nachrichten gefunden',
+  'search.archived': 'Einige Nachrichten vor dem {date} wurden nicht durchsucht',
   'search.allResults': 'Alle Ergebnisse',
   'library.title': 'Bibliothek',
   'library.search': 'Dateien suchen',

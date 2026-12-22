@@ -5,7 +5,7 @@
  * delete). The browser does the paying and signing in; the app only opens the links the Mac's core hands it.
  */
 import { create } from 'zustand';
-import type { CloudAccountView, CloudBackupList, CloudConnection, CloudServerClaim, CloudServerClaimStatus, CloudServerConnection, CloudRepairKind, CloudRepairResponse, CloudDesktopLink, CloudGatewayMethods, CloudInterval, CloudPlanChangePreview, CloudPlanChangeResponse, CloudPlanId, CloudTeam, CloudTeamLogins, CloudTeamRole, CloudWorkspace, MethodParams, MethodResult } from '@appubot/protocol';
+import type { CloudAccountView, CloudBackupList, CloudConnection, CloudServerClaim, CloudServerClaimStatus, CloudServerConnection, CloudRepairKind, CloudRepairResponse, CloudDesktopLink, CloudGatewayMethods, SandboxAccountMethods, CloudInterval, CloudPlanChangePreview, CloudPlanChangeResponse, CloudPlanId, CloudTeam, CloudTeamLogins, CloudTeamRole, CloudWorkspace, MethodParams, MethodResult } from '@appubot/protocol';
 import { GatewayError, errorMessage, localGateway, type CallOptions } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { pushToast, ui } from '../../lib/store';
@@ -16,8 +16,10 @@ import { teamComputerLong, yourComputerCap } from './names';
 import { PAIRED_DEVICES_MAX, type CloudPairedDevice } from '@appubot/protocol';
 import { computerOfSlot, heldComputers, serverOfSlot, slotTarget, teamOfSlot } from '@appubot/chat-core';
 import { track } from '../../lib/analytics';
+import { SANDBOX_READY_WAIT_MS } from '@appubot/client';
+import { brainOwnView, loadSandbox, sandboxStopped, startSandbox } from '../brain/brainSandbox';
 
-export type CloudMethod = keyof typeof CloudGatewayMethods;
+export type CloudMethod = keyof typeof CloudGatewayMethods | keyof typeof SandboxAccountMethods;
 
 /** One of the Mac's `cloudAccount.*` calls: always this Mac's own gateway, whichever computer is on screen. */
 export function cloudCall<K extends CloudMethod>(method: K, params: MethodParams<K>, opts?: CallOptions): Promise<MethodResult<K>> {
@@ -233,12 +235,22 @@ function takeComputer(computer: CloudAccountView['computer'], team?: string): vo
 
 /** Wakes the computer now (refused on hold or after the plan ended: the toast says why). */
 export async function startCloud(team?: string): Promise<void> {
+  // the account's own cloud is its brain: its computer is the one on demand
+  if (!team && brainOwnView(useCloud.getState().view)) { await act(busyKey('start', team), t('cloud.account.err.start'), () => startSandbox()); return; }
   takeComputer(await act(busyKey('start', team), t('cloud.account.err.start'), () => cloudCall('cloudAccount.start', target(team))), team);
 }
 
 /** A 60 s signed link to the cloud's desktop (Open desktop). */
 export function desktopLink(team?: string): Promise<CloudDesktopLink | undefined> {
-  return act(busyKey('desktop', team), t('cloud.account.err.desktop'), () => cloudCall('cloudAccount.desktopLink', target(team)));
+  return act(busyKey('desktop', team), t('cloud.account.err.desktop'), async () => {
+    if (team || !brainOwnView(useCloud.getState().view)) return cloudCall('cloudAccount.desktopLink', target(team));
+    // the computer on demand is started and waited for (client sandboxDesktop.ts); one that can't be says why on the screen itself
+    try { return await cloudCall('cloudAccount.desktopLink', {}, { timeoutMs: SANDBOX_READY_WAIT_MS + 30_000 }); } catch (e) {
+      await loadSandbox();
+      if (sandboxStopped()) return undefined;
+      throw e;
+    }
+  });
 }
 
 /** Pairs this Mac with a cloud computer (the core does it through the backend; a team's as this person). */

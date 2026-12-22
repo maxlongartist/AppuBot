@@ -18,7 +18,7 @@ import { CloudFakeBackend } from './cloudFake';
 let mac: Core;
 let root: string;
 let fake: CloudFakeBackend;
-const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403 };
+const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403, sandbox: 'none' as 'none' | 'starting' | 'ready', sandboxError: '' };
 const asked: string[] = [];
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -35,6 +35,14 @@ const backend: typeof fetch = async (input, init) => {
     if (path === '/brain/gw/api/health') return st.wire === 200 ? json(200, { ok: true, version: 'cloud', hostName: 'AppuBot Cloud' }) : json(st.wire, { error: { code: st.wire === 404 ? 'not_found' : 'brain_off', message: 'no' } });
     if (path === '/brain/ticket' && method === 'POST') return st.ticket === 200 ? json(200, { ticket: 'bt1.x.y', url: 'wss://cloud.test/v1/brain/socket?ticket=bt1.x.y', expiresAt: Date.now() + 60_000 }) : json(403, { error: { code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' } });
     if (path === '/brain' && method === 'GET') return json(200, { enabled: true, plan: 'free', caps: null, usage: null, home: null });
+    // made by the second look at it after a start
+    if (path.startsWith('/brain/sandbox') && st.sandboxError) return path.endsWith('/screen') ? json(409, { error: { code: 'not_ready', message: 'Not ready yet.' } }) : json(200, { phase: 'none', error: { code: 'failed', message: st.sandboxError } });
+    if (path === '/brain/sandbox' && method === 'GET') { const phase = st.sandbox; if (phase === 'starting') st.sandbox = 'ready'; return json(200, { phase }); }
+    if (path === '/brain/sandbox/start' && method === 'POST') { if (st.sandbox === 'none') st.sandbox = 'starting'; return json(200, { phase: st.sandbox }); }
+    if (path === '/brain/sandbox/screen' && method === 'POST') {
+      if (st.sandbox !== 'ready') return json(409, { error: { code: 'not_ready', message: 'Not ready yet.' } });
+      return json(200, { desktop: 'wss://sbx.test/websockify?a37_token=t', live: 'wss://sbx.test/live?t=1', expiresAt: Date.now() + 60_000 });
+    }
     if (path === '/brain/access-log' && method === 'GET') return json(200, { items: [{ at: 1_700_000_000_000, action: 'vault.release', actor: 'system', reason: 'Scout signed in to github.com' }] });
     return json(404, { error: { code: 'not_found', message: 'no' } });
   }
@@ -129,6 +137,26 @@ describe('the brain’s gateway on the Mac’s account', () => {
     expect(asked).toEqual(['GET /brain/access-log']);
   });
 
+  it('the computer on demand: Open desktop starts it, waits for it and opens its VNC link as a computer’s', async () => {
+    const acc = mac.services.cloudAccount;
+    expect((await acc.sandbox()).phase).toBe('none');
+    asked.length = 0;
+    const link = await acc.desktopLink();
+    expect(link.websocketUrl).toBe('wss://sbx.test/websockify?a37_token=t');
+    expect(asked.filter((a) => a === 'POST /brain/sandbox/start')).toHaveLength(1);
+    // links are few an hour: one to learn it isn't ready, one once it is
+    expect(asked.filter((a) => a === 'POST /brain/sandbox/screen')).toHaveLength(2);
+    expect((await acc.sandbox()).phase).toBe('ready');
+  }, 15_000);
+
+  it('one that can’t start: Open desktop refuses with the status error’s own words, asked to start once', async () => {
+    st.sandboxError = 'Your files didn’t load. They’re still saved. Try again.';
+    asked.length = 0;
+    await expect(mac.services.cloudAccount.desktopLink()).rejects.toMatchObject({ code: 'unavailable', message: st.sandboxError });
+    expect(asked).toEqual(['POST /brain/sandbox/screen', 'POST /brain/sandbox/start']);
+    st.sandboxError = '';
+  });
+
   it('a refused ticket keeps the backend’s code and words', async () => {
     st.ticket = 403;
     await expect(mac.services.cloudAccount.brainWireTicket()).rejects.toMatchObject({ code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' });
@@ -143,5 +171,7 @@ describe('the brain’s gateway on the Mac’s account', () => {
     expect(v.brainWire).toBeUndefined();
     expect(mac.services.cloudAccount.brain.on).toBe(false);
     expect(mac.services.cloudAccount.link.on).toBe(false);
+    // no computer on demand without the brain's gateway
+    await expect(mac.services.cloudAccount.sandbox()).rejects.toMatchObject({ code: 'unavailable' });
   });
 });

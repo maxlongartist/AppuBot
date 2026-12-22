@@ -19,6 +19,7 @@ import { emailSupport, openSupport } from '../../features/support/support';
 import { startVoice } from '../../features/voice/useVoiceConversation';
 import { currentVoiceRoute } from '../../features/voice/macVoice';
 import { cloudLacks } from '../../features/cloud/cloudView';
+import { noSandbox } from '../../features/cloud/useCloudLacks';
 import { openWhatsNew } from '../../features/whatsNew/WhatsNew';
 import { useComputers } from '../../features/cloud/ComputerMenu';
 import { useRosters } from '../../features/cloud/rosters';
@@ -166,7 +167,7 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
     a('apps', AppsAdd, t('nav.connectApps'), () => openMarketApps(), undefined, 'integrations gmail slack'),
     a('pair', QrCode, t('nav.palette.action.pair'), () => ui.openModal({ kind: 'pair' }), undefined, 'phone iphone android mobile qr devices'),
     // teach mode records the user's clicks and keys: where computer use runs
-    ...(TEACH && !lacks.teach ? [a('teach', GraduationCap, t('nav.palette.action.teach'), () => ui.openModal({ kind: 'teach' }), undefined, 'record skill')] : []),
+    ...(TEACH && !lacks.teach && !noSandbox() ? [a('teach', GraduationCap, t('nav.palette.action.teach'), () => ui.openModal({ kind: 'teach' }), undefined, 'record skill')] : []),
     // a remote computer's screen is the bots' own: no background mode there
     ...(COMPUTER_USE && s.settings && !lacks.background ? [a('background', MousePointerClick, background ? t('nav.palette.action.onScreen') : t('nav.palette.action.background'), () => {
       const cur = getState().settings;

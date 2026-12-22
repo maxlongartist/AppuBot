@@ -9,7 +9,7 @@
  * Each browser pairs once with each cloud computer as a device of its own ("Chrome on Mac"); the device token and the
  * pinned key are kept in this origin's IndexedDB under the account, and forgotten at sign-out.
  */
-import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, type CloudScope } from '@appubot/client';
+import { BrainClient, CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, sandboxDesktopLink, type CloudScope } from '@appubot/client';
 import {
   SettingsSchema, fromBase64Url, marketItemOf, newId, setChannelCipher, webCryptoChannelCipher,
   type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
@@ -19,6 +19,7 @@ import { computerOfSlot, computerSlot, hasComputer, serverOfSlot, teamOfSlot } f
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
 import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
+import { setWebBrainStatusSource } from '../features/brain/webBrainStatus';
 
 /** where the app and the backend live: `/app` on this host (the dev server proxies it) */
 export const WEB_BASE = (import.meta.env.BASE_URL || '/app/').replace(/\/+$/, '');
@@ -105,6 +106,10 @@ export class WebCore implements GatewayLike {
     this.api = new CloudApi({ baseUrl: `${origin}${WEB_BASE}`, token: null, fetch: webFetch(), onUnauthorized: () => this.toSignIn() });
     // the brain's gateway on this origin: its ticket and files with the page's own cookie (features/brain/brainWire.ts)
     setWebBrainTransport(() => webTransport({ origin, base: WEB_BASE, header: WEB_HEADER, deviceId: () => this.pairId(), deviceName: this.device().name }));
+    // the brain's plan and usage for Settings › Usage, with the page's own session (no Mac follows the brain here)
+    // (the cookie is the session: webFetch drops the bearer this placeholder makes)
+    const brain = new BrainClient({ baseUrl: `${origin}${WEB_BASE}`, token: () => 'cookie', fetch: webFetch() });
+    setWebBrainStatusSource(() => brain.status());
   }
 
   /** Asks the brain's gateway whether it answers for this account, while the account's brain is on (then every WIRE_CHECK_MS). */
@@ -279,6 +284,10 @@ export class WebCore implements GatewayLike {
     return computer ? { computer } : team;
   }
 
+  /** The account's own cloud is its brain, reached as a gateway, with no computer of its own: its computer is the one on demand. */
+  private brainOwn(): boolean { return this.view.brain === true && this.view.brainWire === true && !hasComputer(this.view); }
+  private needBrainOwn(): void { if (!this.brainOwn()) throw new GatewayError('unavailable', 'This account has no computer on demand.'); }
+
   private async act<T>(fn: () => Promise<T>, after = false): Promise<T> {
     this.signedIn();
     try {
@@ -387,7 +396,18 @@ export class WebCore implements GatewayLike {
     'cloudAccount.cacheGet': async (p) => (await kvGet<{ data: string; savedAt: number }>(this.cacheKey('cache', p.computer ? computerSlot(p.computer) : p.team)).catch(() => undefined)) ?? null,
     'cloudAccount.cacheSet': async (p) => { await kvSet(this.cacheKey('cache', p.computer ? computerSlot(p.computer) : p.team), p.data ? { data: p.data, savedAt: Date.now() } : undefined).catch(() => undefined); return { ok: true as const }; },
     'cloudAccount.pageGet': async () => null,
-    'cloudAccount.desktopLink': (p) => this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team))),
+    'cloudAccount.desktopLink': (p) => (!p.computer && !p.team && this.brainOwn()
+      ? this.act(() => sandboxDesktopLink({
+        screen: () => this.api.sandboxScreen(), start: () => this.api.sandboxStart(), status: () => this.api.sandbox(),
+        notReady: (e) => e instanceof CloudApiError && e.code === 'not_ready',
+        refused: (code, message) => new GatewayError(code === 'limit' ? 'limit' : 'unavailable', message),
+      }))
+      : this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team)))),
+    // the computer on demand of an account whose cloud is its brain (protocol sandbox.ts)
+    'cloudAccount.sandbox': () => this.act(() => { this.needBrainOwn(); return this.api.sandbox(); }),
+    'cloudAccount.sandboxStart': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(); }),
+    'cloudAccount.sandboxStop': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(); }),
+    'cloudAccount.sandboxScreen': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(); }),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },
     'cloudAccount.notices': (p) => this.act(() => this.api.notices(p.after, this.on(p.computer ? computerSlot(p.computer) : p.team))),
     // the account's own cloud is its brain (no computer of its own): the brain's log

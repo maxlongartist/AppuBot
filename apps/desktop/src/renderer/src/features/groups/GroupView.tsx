@@ -14,6 +14,7 @@ import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, useLiquidGlass
 import { GroupTile } from '../../components/layout/Sidebar';
 import { setState, ui, useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
+import { useNoSandbox } from '../cloud/useCloudLacks';
 import { ChatMarkdown } from '../chat/Markdown';
 import { Composer } from '../chat/Composer';
 import { LiveElapsed } from '../chat/LiveTimer';
@@ -54,7 +55,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
   const tr = useT();
   const panelOpen = useStore((s) => s.rightOpen);
   // the computer's screen is the one thing the side panel has for a room (a remote computer's)
-  const remote = useCloudLink((s) => s.computer === 'cloud');
+  const noSandbox = useNoSandbox();
+  const remote = useCloudLink((s) => s.computer === 'cloud') && !noSandbox;
   const chats = groupChats(group);
   const orbGlass = useLiquidGlass<HTMLSpanElement>();
   const nameGlass = useLiquidGlass<HTMLSpanElement>();

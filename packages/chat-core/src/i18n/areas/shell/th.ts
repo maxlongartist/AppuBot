@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': 'เลิกทำ',
   'search.placeholder': 'ค้นหาในทุกแชต',
   'search.empty': 'ไม่พบข้อความ',
+  'search.archived': 'ข้อความบางส่วนก่อน {date} ไม่ได้ถูกค้นหา',
   'search.allResults': 'ผลลัพธ์ทั้งหมด',
   'library.title': 'คลัง',
   'library.search': 'ค้นหาไฟล์',

@@ -98,13 +98,22 @@ final class LiveTests: XCTestCase {
         XCTAssertNotNil(meta["changed_rect"], "the first frame is a whole change")
         let captured = meta["captured_at"] as! Double
         XCTAssertLessThan(abs(captured - Date().timeIntervalSince1970 * 1000), 5_000)
-        // a still screen: about one frame a second, with no change
+        // a still picture: about one frame a second, with no change. The fixture's window alone, with nothing focused:
+        // macOS redraws its own menu bar a few seconds into a capture, and a system dialog can come up
+        let blurred = fixture.count
+        fixture.write("reset")
+        XCTAssertNotNil(fixture.wait(5, from: blurred) { $0["ev"] as? String == "reset" })
+        let alone = helper.count
+        try request("ha_stream_start", ["private": fixtureApp])
+        XCTAssertNotNil(event("frame", 5, after: alone, { ($0["meta"] as? [String: Any])?["private"] as? Bool == true }), "no frame of the window alone")
         Thread.sleep(forTimeInterval: 1.0)
         let still = helper.count
         Thread.sleep(forTimeInterval: 2.5)
         let beats = helper.all(from: still).filter { $0["kind"] as? String == "frame" }
         XCTAssertGreaterThanOrEqual(beats.count, 1)
         XCTAssertLessThanOrEqual(beats.count, 4)
+        let changes = beats.compactMap { ($0["meta"] as? [String: Any])?["changed_rect"] }
+        XCTAssertTrue(changes.isEmpty, "a still window changed: \(changes)")
         // a few typed characters are a change, with the rectangle where they went
         let c = try controls()
         let changed = helper.count

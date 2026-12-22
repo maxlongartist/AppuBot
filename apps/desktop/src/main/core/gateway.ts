@@ -43,7 +43,7 @@ import { headless, publicDoor, relayReached } from './mode';
 import type { AgentContext, Role } from './auth';
 import { ACTIVITY_METHODS } from './services/updateRestart';
 import { buildHandlers, buildSnapshot, checkHiddenTurn, checkRole, checkWorking, type CallCtx, type Handlers } from './handlers';
-import { checkAgentCall, checkMemberCall, checked, filterResult, filterSnapshot, hasTeam, personFor, seesEvent, seesThread, type Caller } from './memberAccess';
+import { callerOfDevice, checkAgentCall, checkMemberCall, checked, filterResult, filterSnapshot, hasTeam, personFor, seesEvent, seesThread, type Caller } from './memberAccess';
 import type { BusEvent } from './events';
 import { errMsg, RpcError } from './util';
 import { getLocale, isRtl } from '@appubot/chat-core';
@@ -1160,8 +1160,7 @@ export class Gateway {
 
   /** who a paired device is, for what a team member reaches (memberAccess.ts): only on a team's computer */
   private callerOf(a: { role: string; device: { memberId?: string } }): Caller {
-    if (a.device.memberId && this.publicDoor) return { role: a.role, member: a.device.memberId };
-    return { role: a.role, ...(this.publicDoor && hasTeam(this.ctx) ? { account: true } : {}) };
+    return callerOfDevice(this.ctx, { role: a.role, memberId: a.device.memberId });
   }
 
   /** An event's payload as `conn` gets it: a paired device's threads come without their slash commands. */

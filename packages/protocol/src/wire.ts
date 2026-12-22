@@ -1489,8 +1489,11 @@ export const Events = {
   'voice.status': VoiceStatusSchema,
   /** a live call's words as they come, and its end (`liveCall.start`) */
   'liveCall.event': LiveCallEventSchema,
-  /** `kind`: what it is about when the apps also show that themselves (the desktop's own toast for a question or an approval) */
-  'notification': z.object({ id: Id, title: z.string(), body: z.string(), threadId: Id.optional(), groupId: Id.optional(), workflowId: Id.optional(), workflowStep: z.string().max(80).optional(), level: z.enum(['info', 'success', 'warning', 'error']).default('info'), kind: z.enum(['question', 'approval']).optional(), ts: Timestamp }),
+  /**
+   * `kind`: what it is about when the apps also show that themselves (the desktop's own toast for a question or an
+   * approval). `botIds`: the bots it is about besides its chat's or group's (a workflow run's, a messenger's).
+   */
+  'notification': z.object({ id: Id, title: z.string(), body: z.string(), threadId: Id.optional(), groupId: Id.optional(), workflowId: Id.optional(), workflowStep: z.string().max(80).optional(), botIds: z.array(Id).optional(), level: z.enum(['info', 'success', 'warning', 'error']).default('info'), kind: z.enum(['question', 'approval']).optional(), ts: Timestamp }),
   /* AppuBot Cloud: the Mac's account view changed, a cloud notice came (cloud.ts) */
   ...CloudGatewayEvents,
   ...BrainGatewayEvents,

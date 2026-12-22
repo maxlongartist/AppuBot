@@ -15,6 +15,7 @@
  */
 import type { Bot, MethodName, Workflow } from '@appubot/protocol';
 import type { CoreCtx } from './context';
+import { publicDoor } from './mode';
 import { RpcError } from './util';
 
 /**
@@ -49,6 +50,13 @@ export function mayChange(bot: BotLike, caller: Caller): boolean {
  */
 export function hasTeam(ctx: CoreCtx): boolean {
   return !!ctx.s.system.cloudLogins() || ctx.s.devices.members().length > 0 || ctx.s.bots.list().some((b) => !!b.memberId);
+}
+
+/** who a paired device is, for what it reaches: only on a team's computer */
+export function callerOfDevice(ctx: CoreCtx, device: { role: string; memberId?: string }): Caller {
+  if (!publicDoor(ctx.deps)) return { role: device.role };
+  if (device.memberId) return { role: device.role, member: device.memberId };
+  return { role: device.role, ...(hasTeam(ctx) ? { account: true } : {}) };
 }
 
 /** The person a device is on a team's computer, as `Bot.memberId` names them (`''`: the computer's own account); undefined where nothing is checked. */
@@ -196,6 +204,19 @@ function seesWorkflow(ctx: CoreCtx, w: Pick<Workflow, 'nodes'>, caller: Caller):
   return workflowBots(w.nodes).every((id) => { const b = ctx.s.bots.get(id); return !b || mayUse(b, caller); });
 }
 
+/** what a notice is about: the bots it names, its chat, its group, its workflow; none of them, the computer itself */
+export interface NoticeAbout { botIds?: string[]; threadId?: string; groupId?: string; workflowId?: string }
+
+/** Whether a person's device hears of a notice, live or pushed: one about bots, only when the person may use all of them. */
+export function seesNotice(ctx: CoreCtx, n: NoticeAbout, caller: Caller): boolean {
+  if (!checked(caller)) return true;
+  const w = n.workflowId ? ctx.s.workflows.list().find((x) => x.id === n.workflowId) : undefined;
+  return (n.botIds ?? []).every((id) => seesBotId(ctx, id, caller))
+    && (!n.threadId || seesThread(ctx, n.threadId, caller))
+    && (!n.groupId || seesItem(ctx, 'item', { groupId: n.groupId }, caller))
+    && (!w || seesWorkflow(ctx, w, caller));
+}
+
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Rec) : undefined);
 
@@ -257,6 +278,7 @@ export function seesEvent(ctx: CoreCtx, event: string, payload: unknown, caller:
   const r = rec(payload);
   // a stored file: the chat it belongs to (one of no chat, a bot's export or an upload, goes to whoever asked for it)
   if (event === 'file.created') return seesThread(ctx, r ? ctx.s.files.getRecord(String(r.id))?.threadId : undefined, caller);
+  if (event === 'notification') return seesNotice(ctx, payload as NoticeAbout, caller);
   if (event === 'liveCall.event') return seesThread(ctx, ctx.s.liveCall.threadOfCall(String(r?.callId ?? '')), caller);
   return seesItem(ctx, EVENT_KIND[event] ?? 'item', payload, caller);
 }

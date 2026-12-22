@@ -27,6 +27,8 @@ export interface NotifyOptions {
   /** the workflow a click on the notice opens (one waiting on an approval, one whose run failed), at `step` when it names one */
   workflow?: string;
   step?: string;
+  /** the bots it is about besides its chat's or group's: on a computer several people use, only those who may use them hear of it */
+  botIds?: string[];
   /** what a bot's notice is about: a kind switched off in Settings leaves it out of the OS's notifications */
   about?: NotifyAbout;
   /** paired phones hear of it too, through the relay (services/push.ts): what about, whose, and its line with previews on */
@@ -78,7 +80,7 @@ export class NotificationsService {
     const o = this.onBoard(given);
     // the event keeps the thread a workflow's notice is about: a phone on the live link opens it there (this window
     // opens the workflow instead, by `workflowId`)
-    const payload = { id: newId('ntf'), title: o.title, body: o.body ?? '', threadId: o.computer ? undefined : given.threadId, ...(o.groupId ? { groupId: o.groupId } : {}), ...(o.workflow ? { workflowId: o.workflow, ...(o.step ? { workflowStep: o.step } : {}) } : {}), level: o.level ?? 'info', ...(o.kind ? { kind: o.kind } : {}), ts: Date.now() };
+    const payload = { id: newId('ntf'), title: o.title, body: o.body ?? '', threadId: o.computer ? undefined : given.threadId, ...(o.groupId ? { groupId: o.groupId } : {}), ...(o.workflow ? { workflowId: o.workflow, ...(o.step ? { workflowStep: o.step } : {}) } : {}), level: o.level ?? 'info', ...(o.botIds?.length ? { botIds: o.botIds } : {}), ...(o.kind ? { kind: o.kind } : {}), ts: Date.now() };
     // phones get it pushed whatever the user is doing here (services/push.ts decides per phone): a Mac notification
     // is easy to miss, and judging whether someone is at the computer dropped routines' notices for people who weren't
     if (o.push) {
@@ -86,7 +88,7 @@ export class NotificationsService {
       // on an AppuBot Cloud computer every such notice is counted for the user's Mac too (no text goes with it)
       if (this.ctx.deps.cloud) this.countCloudNotice({ kind: p.kind, botId: p.botId, botName: p.botName, threadId: given.threadId });
       try {
-        this.ctx.s.push?.notice({ nid: payload.id, kind: p.kind, botName: p.botName, botId: p.botId, threadId: given.threadId, title: p.title ?? p.botName, text: p.text });
+        this.ctx.s.push?.notice({ nid: payload.id, kind: p.kind, botName: p.botName, botId: p.botId, threadId: given.threadId, groupId: o.groupId, workflowId: o.workflow, title: p.title ?? p.botName, text: p.text });
       } catch (e) { this.ctx.log.warn('push failed', String(e)); }
     }
     const inApp = () => this.ctx.bus.emit('notification', payload);

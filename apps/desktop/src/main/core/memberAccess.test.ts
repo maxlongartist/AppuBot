@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Bot, Thread } from '@appubot/protocol';
+import type { Bot, PushMessage, Thread, WorkflowNode } from '@appubot/protocol';
 import { createCore, type Core } from './app';
 import type { CoreDeps } from './context';
 import { FakeRuntime } from './testing/fakeRuntime';
@@ -21,13 +21,25 @@ let core: Core;
 let runtime: FakeRuntime;
 let root: string;
 const phones: TestPhone[] = [];
+/** what the relay was asked to push, in order */
+const pushed: PushMessage[] = [];
+const relay = (async (input: string | URL | Request, init?: RequestInit) => {
+  if (!String(input).startsWith('http://relay.test/push')) throw new Error('offline');
+  const messages = init?.method === 'POST' ? (JSON.parse(String(init.body)) as { messages: PushMessage[] }).messages : [];
+  pushed.push(...messages);
+  return Response.json({ nonce: 'bm9uY2U', results: messages.map(() => ({ status: 'sent' })) });
+}) as typeof fetch;
 
 interface Res { ok: boolean; result?: unknown; error?: { code: string; message: string } }
 interface Person { token: string; deviceId: string; hello: { snapshot: { bots: Bot[]; threads: Thread[] } }; events: { event: string; payload: unknown }[]; call(method: string, params?: unknown): Promise<Res>; get(path: string): Promise<number> }
 
 /** a team member's phone, paired through the control server's path as the backend does, its gateway open */
 async function pairMember(id: string, role: 'owner' | 'full', device = `${id}-phone`): Promise<Person> {
-  const info = await core.services.devices.startPairing(120, { role, member: { id, email: `${id}@acme.test` } });
+  return pair(id, device, { role, member: { id, email: `${id}@acme.test` } });
+}
+
+async function pair(id: string, device: string, as: Parameters<Core['services']['devices']['startPairing']>[1]): Promise<Person> {
+  const info = await core.services.devices.startPairing(120, as);
   const phone = await TestPhone.direct(`ws://127.0.0.1:${core.gateway.port}/secure`, info.connectKey!);
   phones.push(phone);
   const paired = await phone.request('POST', '/api/pair', { code: info.code, device: { id: device, name: device, platform: 'ios' } });
@@ -58,7 +70,7 @@ beforeAll(async () => {
     openExternal: () => undefined, openTerminal: () => undefined, nativeNotify: async () => ({ shown: false, error: 'headless' }),
     version: '2026.12.12', hostName: 'Acme', log: silentLogger, validate: true, port: 0, quiet: true,
     computerBackends: () => [], helperTransport: () => null,
-    cloud: CLOUD,
+    cloud: CLOUD, fetch: relay, connect: { relayUrl: 'ws://relay.test' },
   });
   await core.start();
   runtime.reply = () => 'ok';
@@ -170,5 +182,104 @@ describe('a team member reaches only their own bots and shared ones', () => {
     expect((await cy.call('bots.update', { id: boBot.id, patch: { memberId: 'acc_cy' } })).error?.code).toBe('forbidden');
     expect((await ada.call('bots.update', { id: boBot.id, patch: { memberId: 'acc_ada' } })).ok).toBe(true);
     expect((await ada.call('threads.messages', { id: boThread })).ok).toBe(true);
+  });
+});
+
+describe('a notice reaches the people who may use the bot it is about', () => {
+  let di: Person, el: Person, account: Person;
+  let diBot: Bot, elBot: Bot;
+
+  /** who hears of the notice that says `text`, once `raise` raised it: the phones pushed to, and the open apps that got it live */
+  async function heard(text: string, raise: () => unknown): Promise<{ pushed: string[]; live: string[] }> {
+    pushed.length = 0;
+    const people = [di, el, account];
+    for (const p of people) p.events.length = 0;
+    const seq = core.ctx.bus.seq;
+    const says = (e: { event: string; payload: unknown }) => e.event === 'notification' && JSON.stringify(e.payload).includes(text);
+    await raise();
+    await until(() => core.ctx.bus.since(seq)!.some(says));
+    await new Promise((r) => setTimeout(r, 20));
+    await until(() => core.services.push.pending === 0);
+    for (const p of people) await p.call('system.ping');
+    return {
+      pushed: pushed.map((m) => m.data.deviceId).filter((id) => people.some((p) => p.deviceId === id)).sort(),
+      live: people.filter((p) => p.events.some(says)).map((p) => p.deviceId).sort(),
+    };
+  }
+  const only = (...p: Person[]) => { const ids = p.map((x) => x.deviceId).sort(); return { pushed: ids, live: ids }; };
+  const live = (...p: Person[]) => ({ pushed: [], live: p.map((x) => x.deviceId).sort() });
+
+  beforeAll(async () => {
+    di = await pairMember('acc_di', 'full');
+    el = await pairMember('acc_el', 'full');
+    account = await pair('account', 'account-phone', { role: 'owner' });
+    for (const p of [di, el, account]) {
+      expect((await p.call('devices.setPush', { push: { token: `fcm-${p.deviceId}`, platform: 'ios', previews: true, kinds: ['done', 'needs-you', 'failed'] } })).ok).toBe(true);
+    }
+    diBot = (await di.call('bots.create', { name: 'Di bot', providerId: 'claude-code' })).result as Bot;
+    elBot = (await el.call('bots.create', { name: 'El bot', providerId: 'claude-code' })).result as Bot;
+  });
+
+  it('a finished turn: its owner’s devices, and everyone’s once the bot is shared', async () => {
+    const turn = () => core.services.chat.send({ botId: diBot.id, text: 'my inbox', attachments: [], images: [] });
+    expect(await heard('Di bot', turn)).toEqual(only(di));
+    await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+    expect(await heard('Di bot', turn)).toEqual(only(di, el, account));
+    await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+    expect(await heard('Di bot', turn)).toEqual(only(di));
+  });
+
+  it('a bot of the computer’s own account: the account’s devices', async () => {
+    const own = (await account.call('bots.create', { name: 'Account bot', providerId: 'claude-code' })).result as Bot;
+    expect(await heard('Account bot', () => core.services.chat.send({ botId: own.id, text: 'hi', attachments: [], images: [] }))).toEqual(only(account));
+  });
+
+  it('a group’s: whoever may use every bot in it', async () => {
+    await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+    const group = core.services.groups.create({ name: 'Room', botIds: [diBot.id, elBot.id] });
+    const report = () => core.services.notifications.notify({ title: 'Room', groupId: group.id, push: { kind: 'done', botId: diBot.id, botName: 'Di bot', text: 'El bot found it' } });
+    expect(await heard('Room', report)).toEqual(only(el));
+    await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+  });
+
+  it('a workflow’s: whoever may use every bot in it, whatever the notice says', async () => {
+    const flow = (name: string, step: object) => {
+      const at = { x: 0, y: 0 };
+      const feeds = (to: string) => ({ id: `to-${to}`, from: 'text', to });
+      return core.services.workflows.create({
+        name,
+        nodes: [{ ...at, id: 'text', kind: 'prompt', text: 'the numbers' }, { ...at, id: 'step', ...step } as WorkflowNode, { ...at, id: 'bot', kind: 'agent', botId: diBot.id, task: 'Read {{previous}}' }] as WorkflowNode[],
+        edges: [feeds('step'), feeds('bot')],
+      });
+    };
+    const sends = flow('Sends the numbers', { kind: 'output', target: 'notify' });
+    expect(await heard('Sends the numbers', () => core.services.workflows.run(sends.id))).toEqual(live(di));
+    const asks = flow('Asks first', { kind: 'approval', question: 'Send them?' });
+    expect(await heard('Asks first', () => core.services.workflows.run(asks.id))).toEqual(live(di));
+    const fails = flow('Has no file', { kind: 'output', target: 'file' });
+    expect(await heard('Has no file', () => core.services.workflows.run(fails.id))).toEqual(live(di));
+  });
+
+  it('the routines a paused computer skipped: each bot’s to its own people', async () => {
+    const routine = (botId: string, name: string) => core.services.routines.create({ botId, name, prompt: 'p', schedule: '0 9 * * *', enabled: true, deliverTo: 'thread' });
+    const mine = routine(diBot.id, 'Di brief');
+    const other = routine(elBot.id, 'El brief');
+    const skip = async () => {
+      core.services.system.setCloudState({ state: 'on-hold' });
+      await core.services.routines.run(mine.id);
+      await core.services.routines.run(other.id);
+      core.services.system.setCloudState({ state: 'ok' });
+    };
+    expect(await heard('Di brief', skip)).toEqual(live(di));
+    expect(await heard('El brief', skip)).toEqual(live(el));
+  });
+
+  it('someone new writing to a bot’s messenger: whoever may use the bot', async () => {
+    const notice = { title: 'Someone wrote to Di bot', botIds: [diBot.id] };
+    expect(await heard('Someone wrote', () => core.services.notifications.notify(notice))).toEqual(live(di));
+  });
+
+  it('one about the computer itself: everyone, as before', async () => {
+    expect(await heard('Phone paired', () => core.services.notifications.notify({ title: 'Phone paired' }))).toEqual(live(di, el, account));
   });
 });

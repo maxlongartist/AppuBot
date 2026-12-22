@@ -12,6 +12,7 @@ import { Cron } from 'croner';
 import { RoutineSchema, newId, type Message, type MethodParams, type Routine, type RoutineRun, type Thread } from '@appubot/protocol';
 import { skippedRoutinesText } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
+import { hasTeam } from '../memberAccess';
 import type { StoredRoutineRun } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
@@ -323,11 +324,13 @@ export class RoutinesService {
 
   /**
    * The computer is working again (the payment went through): each bot with skipped runs gets one system message in its chat listing them, and the user one
-   * notification; the list is cleared. Nothing when nothing was skipped.
+   * notification (one per bot where several people use the computer, so each hears of their own); the list is cleared. Nothing when nothing was skipped.
    */
   reportSkipped(): void {
     if (!this.skipped.size) return;
+    const tell = (names: string[], botId?: string) => this.ctx.s.notifications.notify({ title: t('notify.routines.skippedTitle'), body: skippedRoutinesText(names), level: 'warning', ...(botId ? { botIds: [botId] } : {}) });
     const all: string[] = [];
+    const team = hasTeam(this.ctx);
     for (const [botId, list] of this.skipped) {
       const names = list.map((s) => s.name);
       all.push(...names);
@@ -335,9 +338,10 @@ export class RoutinesService {
         const thread = this.ctx.s.threads.chatFor(botId);
         this.ctx.s.chat.appendPart(thread.id, { type: 'system', text: skippedRoutinesText(names), level: 'warning' });
       } catch (e) { this.ctx.log.warn(`listing ${botId}'s skipped routines failed`, errMsg(e)); }
+      if (team) tell(names, botId);
     }
     this.skipped.clear();
-    this.ctx.s.notifications.notify({ title: t('notify.routines.skippedTitle'), body: skippedRoutinesText(all), level: 'warning' });
+    if (!team) tell(all);
   }
 
   stop(): void {

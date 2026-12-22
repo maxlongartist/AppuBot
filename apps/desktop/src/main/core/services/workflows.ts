@@ -33,6 +33,7 @@ import {
   checkPasses, readAnswer, readYesNo, replyTextOf, runScope, stepFailure, usesModel, answersMessage, listensTo, originProblem, upstreamOf, valueProblemsText, valuesInto, workflowNodeProblem, workflowNodeText, type FieldValues,
 } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
+import { workflowBots } from '../memberAccess';
 import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
@@ -613,7 +614,7 @@ export class WorkflowsService {
         const problem = workflowNodeProblem({ ...node, locked: false }, (id) => bots.get(id), true) ?? (text ? null : t(fed ? 'shared.workflow.nothingToSend' : 'shared.workflow.needsInput'));
         if (problem) { this.failed(runId, index, problem, true); return; }
         if (node.target === 'notify') {
-          this.ctx.s.notifications.notify({ title: node.title.trim() || r.name, body: text, level: 'info', about: 'routine' });
+          this.ctx.s.notifications.notify({ title: node.title.trim() || r.name, body: text, level: 'info', about: 'routine', botIds: this.runBots(r) });
           this.endAttempt(runId, index);
           this.moveStep(runId, index, 'done', { endedAt: Date.now() });
           this.advance(runId);
@@ -641,7 +642,7 @@ export class WorkflowsService {
         this.moveStep(runId, index, 'wait', { sent: clip(text), attempts: [{ startedAt: Date.now() }], ...(wakeAt ? { wakeAt } : {}) });
         this.moveRun(runId, 'wait');
         if (wakeAt) this.timer(runId, index, wakeAt);
-        this.ctx.s.notifications.notify({ title: r.name, body: text || t('main.workflows.approvalWaiting'), level: 'info', about: 'approval', workflow: r.workflowId });
+        this.ctx.s.notifications.notify({ title: r.name, body: text || t('main.workflows.approvalWaiting'), level: 'info', about: 'approval', workflow: r.workflowId, botIds: this.runBots(r) });
       }
     }
   }
@@ -916,6 +917,11 @@ export class WorkflowsService {
     return this.getRun(runId);
   }
 
+  /** the bots a run's steps use (its own copy of the board): who hears of its notices */
+  private runBots(r: WorkflowRun): string[] {
+    return [...new Set(workflowBots(r.nodes))].filter((id) => !!this.ctx.s.bots.get(id));
+  }
+
   private end(runId: string, how: 'done' | 'failed' | 'declined' | 'stopped', error?: string): void {
     const event: RunEvent = how === 'failed' ? 'fail' : how === 'declined' ? 'decline' : how === 'stopped' ? 'stop' : 'done';
     const r = this.getRun(runId);
@@ -930,7 +936,7 @@ export class WorkflowsService {
     this.noteLast(ended);
     if (ended.status === 'failed') {
       const at = ended.stepRuns.findIndex((s) => s.status === 'failed');
-      this.ctx.s.notifications.notify({ title: ended.name, body: t('main.workflows.failedAtStep', { step: at >= 0 ? stepName(ended.nodes[at]!) : ended.name }), level: 'error', about: 'failed', workflow: ended.workflowId });
+      this.ctx.s.notifications.notify({ title: ended.name, body: t('main.workflows.failedAtStep', { step: at >= 0 ? stepName(ended.nodes[at]!) : ended.name }), level: 'error', about: 'failed', workflow: ended.workflowId, botIds: this.runBots(ended) });
     }
     this.prune(ended.workflowId);
     this.pump(ended.workflowId);

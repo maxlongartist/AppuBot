@@ -14,6 +14,9 @@ import { z } from 'zod';
 
 export const PLANS_API_PREFIX = '/v1/plans';
 
+/** the refusal of what the account's plan doesn't have (an AI plan, an agent that runs on the included computer, Claude on AppuBot AI, on Free), over REST and the wire: the app shows the plans */
+export const PLAN_REQUIRED = 'plan_required';
+
 export const PlanId = z.enum(['chatgpt', 'claude', 'copilot', 'grok']);
 export type PlanId = z.infer<typeof PlanId>;
 
@@ -65,6 +68,8 @@ export const PlanOptionSchema = z.object({
   signIn: PlanSignInKind,
   /** false while the backend has this plan switched off for new sign-ins and tasks */
   available: z.boolean(),
+  /** the account's plan doesn't have it (Free): shown as locked, and a tap shows the plans; one connected before can still be disconnected */
+  locked: z.literal(true).optional(),
   connection: PlanConnectionSchema.nullable(),
 });
 export type PlanOption = z.infer<typeof PlanOptionSchema>;

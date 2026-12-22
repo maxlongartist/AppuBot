@@ -465,22 +465,18 @@ describe('a notice reaches the people who may use the bot it is about', () => {
       await share(el, elBot, false);
     });
 
-    it('a member since removed: no longer their bot, though the workflow goes on', async () => {
-      const fi = await pairMember('acc_fi', 'full');
-      expect((await fi.call('bots.create', { name: 'Fi bot', providerId: 'claude-code' })).ok).toBe(true);
-      const id = await make(fi);
-      expect(await due(id)).toBe('acc_fi');
-      core.services.devices.revokeMember('acc_fi');
-      expect(await due(id)).toBe('Add a bot first');
-    });
-
-    it('someone with no bot of their own: a shared one, else none', async () => {
+    it('someone with no bot of their own, or since removed: a shared one, else none', async () => {
       const cy = await pairMember('acc_cy2', 'full');
       const id = await make(cy);
       expect(await pressed(cy, id)).toBe('Add a bot first');
       await share(di, diBot, true);
       expect(await pressed(cy, id)).toBe('acc_di');
       await share(di, diBot, false);
+      // once removed, their own bot isn't used either, though the workflow goes on
+      expect((await cy.call('bots.create', { name: 'Cy bot', providerId: 'claude-code' })).ok).toBe(true);
+      expect(await due(id)).toBe('acc_cy2');
+      core.services.devices.revokeMember('acc_cy2');
+      expect(await due(id)).toBe('Add a bot first');
     });
   });
 

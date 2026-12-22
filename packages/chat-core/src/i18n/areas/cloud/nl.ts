@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} is klaar',
   'onboarding.cloud.welcomeBack': 'Welkom terug',
   'onboarding.cloud.readyBody': 'Je bots werken daar dag en nacht, met Claude inbegrepen. Je kunt ook altijd {thisMachine} instellen, via het computermenu.',
+  'onboarding.cloud.readyBodyCredits': 'Je bots werken daar dag en nacht. Je kunt ook altijd {thisMachine} instellen, via het computermenu.',
   'onboarding.cloud.open': 'Openen',
   'onboarding.cloud.heldNote': 'Bij Facturering in Instellingen staat wat je moet doen zodra het instellen klaar is.',
   'onboarding.cloud.ownForNow': 'Voorlopig {thisMachine} instellen',
@@ -915,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Cloudabonnement',
   'brain.plan.signIn': 'Inloggen',
+  'brain.plan.kept': 'AppuBot bewaart deze aanmelding versleuteld om je {name}-bots in de cloud te draaien. Loskoppelen kan altijd.',
   'brain.plan.reconnect': 'Opnieuw verbinden',
   'brain.plan.disconnect': 'Loskoppelen',
   'brain.plan.connect': 'Verbinden',

@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} ist bereit',
   'onboarding.cloud.welcomeBack': 'Willkommen zurück',
   'onboarding.cloud.readyBody': 'Deine Bots arbeiten dort Tag und Nacht, Claude inklusive. Du kannst jederzeit auch {thisMachine} einrichten, über das Computermenü.',
+  'onboarding.cloud.readyBodyCredits': 'Deine Bots arbeiten dort Tag und Nacht. Du kannst jederzeit auch {thisMachine} einrichten, über das Computermenü.',
   'onboarding.cloud.open': 'Öffnen',
   'onboarding.cloud.heldNote': 'Unter Abrechnung in den Einstellungen steht, was zu tun ist, sobald die Einrichtung fertig ist.',
   'onboarding.cloud.ownForNow': 'Vorerst {thisMachine} einrichten',
@@ -915,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Cloud-Tarif',
   'brain.plan.signIn': 'Anmelden',
+  'brain.plan.kept': 'AppuBot bewahrt diese Anmeldung verschlüsselt auf, um deine {name}-Bots in der Cloud auszuführen. Du kannst sie jederzeit trennen.',
   'brain.plan.reconnect': 'Neu verbinden',
   'brain.plan.disconnect': 'Trennen',
   'brain.plan.connect': 'Verbinden',

@@ -226,6 +226,8 @@ export function createHandlers(g: MockGateway): Handlers {
     },
     // the mock has no gateway to frame a kept page from: its cloud pages show their "can't be shown" line
     'cloudAccount.pageGet': () => null,
+    'credits.get': () => { throw new GatewayError('unknown_method', 'Unknown method credits.get'); },
+    'credits.history': () => { throw new GatewayError('unknown_method', 'Unknown method credits.history'); },
     'cloudAccount.pageSet': () => { throw new Error('Pages aren’t kept in the mock.'); },
 
     /* ---------- bots ---------- */

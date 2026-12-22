@@ -4,7 +4,7 @@ import {
   clampMembers, paywallCss, paywallIconPaths, paywallView, stepPeople, stepperText, trialDaysOf, trialPriceOf,
   type CurrentPlan, type PaywallMode, type PaywallCell, type PaywallIcon, type PaywallKind, type PlanGroup, type TrialPriceLine,
 } from '@appubot/chat-core';
-import { CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudInterval } from '@appubot/protocol';
+import { CLOUD_TEAM_MEMBERS, type CloudAccountView, type CloudCatalog, type CloudInterval } from '@appubot/protocol';
 import geistUrl from '../../assets/fonts/geist-latin-wght-normal.woff2?url';
 import { native } from '../../lib/native';
 import { SUPPORT_EMAIL, openSupport } from '../support/support';
@@ -116,7 +116,7 @@ export function PlanCards({ view, choice, layout = 'row', centered, mode, curren
 
       <div className="pw-grid">
         <div className="pw-cols" data-cols={Math.min(4, v.columns + (extra ? 1 : 0))}>
-          {v.free ? <FreeCell onPick={onFree} label={freeLabel} /> : null}
+          {v.free ? <FreeCell catalog={view.catalog} onPick={onFree} label={freeLabel} /> : null}
           {v.cells.map((c) => (
             <Cell
               key={c.id}
@@ -125,7 +125,7 @@ export function PlanCards({ view, choice, layout = 'row', centered, mode, curren
               off={c.off}
               badge={c.badge?.text}
               price={<Price price={c.price} per={c.per} struck={c.struck} sub={c.sub} trial={c.trial} />}
-              stat={c.stat ? { big: c.stat } : undefined}
+              stat={c.stat ? { big: c.stat, ...(c.statSub ? { sub: c.statSub } : {}) } : undefined}
               after={c.after}
               cta={(
                 <button
@@ -286,9 +286,9 @@ export function OfferCards({ children }: { children: ReactNode }) {
 }
 
 /** Free, the first card of the Personal row: bots on this computer, on the AI plan you already have. The person's plan until they pick another. */
-function FreeCell({ onPick, label }: { onPick?: (() => void) | undefined; label?: string | undefined }) {
+function FreeCell({ catalog, onPick, label }: { catalog: CloudCatalog | undefined; onPick?: (() => void) | undefined; label?: string | undefined }) {
   const t = useT();
-  const free = freeCard();
+  const free = freeCard(catalog);
   return (
     <Cell
       name={free.name}

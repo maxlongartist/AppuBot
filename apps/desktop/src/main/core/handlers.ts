@@ -841,10 +841,14 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'brain.files': (p) => s.cloudAccount.brain.files(p.path),
     'brain.download': (p) => s.cloudAccount.brain.download(p.path),
     'brain.plans': () => s.cloudAccount.brain.plans(),
-    'brain.planSignIn': (p) => s.cloudAccount.brain.planSignIn(p.plan, p.token),
+    'brain.planSignIn': (p) => s.cloudAccount.brain.planSignIn(p.plan),
     'brain.planSignInGet': (p) => s.cloudAccount.brain.planSignInGet(p.id),
+    'brain.planSignInCode': (p) => s.cloudAccount.brain.planSignInCode(p.id, p.code),
     'brain.planSignInCancel': (p) => s.cloudAccount.brain.planSignInCancel(p.id),
     'brain.planDisconnect': (p) => s.cloudAccount.brain.planDisconnect(p.plan),
+    // a cloud account's: this computer keeps no balance
+    'credits.get': () => { throw new RpcError('unknown_method', 'Unknown method credits.get'); },
+    'credits.history': () => { throw new RpcError('unknown_method', 'Unknown method credits.history'); },
     'cloudAccount.serverConnection': (p) => s.cloudAccount.serverConnection(p.computer),
     'cloud.export': async () => {
       if (!ctx.deps.cloud) throw new RpcError('unsupported', t('main.handlers.exportCloudOnly'));

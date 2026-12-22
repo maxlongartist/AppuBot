@@ -824,6 +824,7 @@ export const en = {
   'onboarding.cloud.ready': '{name} is ready',
   'onboarding.cloud.welcomeBack': 'Welcome back',
   'onboarding.cloud.readyBody': 'Your bots work there, day and night, with Claude included. You can set up {thisMachine} too, any time, from the computer menu.',
+  'onboarding.cloud.readyBodyCredits': 'Your bots work there, day and night. You can set up {thisMachine} too, any time, from the computer menu.',
   'onboarding.cloud.open': 'Open it',
   'onboarding.cloud.heldNote': 'Billing has what to do, in Settings once setup is done.',
   'onboarding.cloud.ownForNow': 'Set up {thisMachine} for now',
@@ -1071,6 +1072,7 @@ export const en = {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Cloud plan',
   'brain.plan.signIn': 'Sign in',
+  'brain.plan.kept': 'AppuBot keeps this sign-in encrypted to run your {name} bots in the cloud. Disconnect any time.',
   'brain.plan.reconnect': 'Reconnect',
   'brain.plan.disconnect': 'Disconnect',
   'brain.plan.connect': 'Connect',

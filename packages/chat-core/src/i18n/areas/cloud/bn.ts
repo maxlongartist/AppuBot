@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} প্রস্তুত',
   'onboarding.cloud.welcomeBack': 'আবার স্বাগতম',
   'onboarding.cloud.readyBody': 'আপনার বট সেখানে দিনরাত কাজ করে, Claude সহ। আপনি যেকোনো সময় কম্পিউটার মেনু থেকে {thisMachine}-ও সেট আপ করতে পারেন।',
+  'onboarding.cloud.readyBodyCredits': 'আপনার বট সেখানে দিনরাত কাজ করে। আপনি যেকোনো সময় কম্পিউটার মেনু থেকে {thisMachine}-ও সেট আপ করতে পারেন।',
   'onboarding.cloud.open': 'এটি খুলুন',
   'onboarding.cloud.heldNote': 'সেট আপ শেষ হলে সেটিংসের বিলিং-এ কী করতে হবে লেখা থাকবে।',
   'onboarding.cloud.ownForNow': 'আপাতত {thisMachine} সেট আপ করুন',
@@ -915,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'ক্লাউড প্ল্যান',
   'brain.plan.signIn': 'সাইন ইন করুন',
+  'brain.plan.kept': 'ক্লাউডে আপনার {name} বট চালাতে AppuBot এই সাইন-ইন এনক্রিপ্ট করে রাখে। যেকোনো সময় সংযোগ বিচ্ছিন্ন করতে পারেন।',
   'brain.plan.reconnect': 'আবার সংযোগ করুন',
   'brain.plan.disconnect': 'সংযোগ বিচ্ছিন্ন করুন',
   'brain.plan.connect': 'সংযোগ করুন',

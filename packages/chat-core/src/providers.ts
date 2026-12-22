@@ -99,7 +99,7 @@ export const CONNECTION_MARKS: Readonly<Record<string, ProviderMark>> = {
 export function connectionMark(id: string): ProviderMark | undefined {
   const same: Record<string, ProviderMark | undefined> = {
     openai: PROVIDER_MARKS.codex, openrouter: MODEL_MARKS.openrouter, google: REGISTRY_MARKS.gemini, nvidia: MODEL_MARKS.nvidia,
-    'opencode-go': PROVIDER_MARKS.opencode, 'kimi-code': REGISTRY_MARKS.kimi, 'ollama-cloud': CONNECTION_MARKS.ollama,
+    'opencode-go': PROVIDER_MARKS.opencode, 'opencode-zen': PROVIDER_MARKS.opencode, 'kimi-code': REGISTRY_MARKS.kimi, 'ollama-cloud': CONNECTION_MARKS.ollama,
   };
   return same[id] ?? CONNECTION_MARKS[id];
 }

@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} 준비 완료',
   'onboarding.cloud.welcomeBack': '다시 오신 것을 환영합니다',
   'onboarding.cloud.readyBody': '봇이 그곳에서 밤낮으로 작업하며, Claude가 포함되어 있습니다. {thisMachine}도 컴퓨터 메뉴에서 언제든 설정할 수 있습니다.',
+  'onboarding.cloud.readyBodyCredits': '봇이 그곳에서 밤낮으로 작업합니다. {thisMachine}도 컴퓨터 메뉴에서 언제든 설정할 수 있습니다.',
   'onboarding.cloud.open': '열기',
   'onboarding.cloud.heldNote': '설정이 끝나면 설정의 결제에서 해야 할 일을 확인하세요.',
   'onboarding.cloud.ownForNow': '지금은 {thisMachine} 설정하기',
@@ -890,6 +891,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': '클라우드 요금제',
   'brain.plan.signIn': '로그인',
+  'brain.plan.kept': 'AppuBot은 클라우드에서 {name} 봇을 실행하기 위해 이 로그인을 암호화해 보관합니다. 언제든지 연결을 해제할 수 있습니다.',
   'brain.plan.reconnect': '다시 연결',
   'brain.plan.disconnect': '연결 해제',
   'brain.plan.connect': '연결',

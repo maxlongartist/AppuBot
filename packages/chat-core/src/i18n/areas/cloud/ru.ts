@@ -733,6 +733,7 @@ export default {
   'onboarding.cloud.ready': '{name} готов',
   'onboarding.cloud.welcomeBack': 'С возвращением',
   'onboarding.cloud.readyBody': 'Ваши боты работают там днём и ночью, Claude включён. Настроить {thisMachine} можно когда угодно, из меню компьютеров.',
+  'onboarding.cloud.readyBodyCredits': 'Ваши боты работают там днём и ночью. Настроить {thisMachine} можно когда угодно, из меню компьютеров.',
   'onboarding.cloud.open': 'Открыть',
   'onboarding.cloud.heldNote': 'В разделе Оплата в Настройках будет написано, что делать, когда настройка закончится.',
   'onboarding.cloud.ownForNow': 'Пока настроить {thisMachine}',
@@ -965,6 +966,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Облачный тариф',
   'brain.plan.signIn': 'Войти',
+  'brain.plan.kept': 'AppuBot хранит этот вход в зашифрованном виде, чтобы запускать ваших ботов {name} в облаке. Отключить можно в любой момент.',
   'brain.plan.reconnect': 'Подключить снова',
   'brain.plan.disconnect': 'Отключить',
   'brain.plan.connect': 'Подключить',

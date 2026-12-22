@@ -82,6 +82,20 @@ describe('DeviceLoginService', () => {
         setTimeout(() => process.exit(4), 20000);
         return;
       }
+      if (mode === 'whole') {
+        console.log('If the browser didn\\'t open, visit:\\nhttps://auth.example.test/authorize');
+        process.stdout.write('Paste code here if prompted > ');
+        let line = '';
+        process.stdin.on('data', (d) => {
+          line += d;
+          if (!line.includes('\\n')) return;
+          if (line.includes('#')) { console.log('Login successful.'); process.exit(0); }
+          line = '';
+          console.log('That doesn\\'t look like the full code. Copy all of it, including the # in the middle.');
+        });
+        setTimeout(() => process.exit(4), 20000);
+        return;
+      }
       if (mode === 'here') {
         // for this computer's own window: its BROWSER is the person's own, and a link back here is no relay
         if (!String(process.env.BROWSER ?? '').includes('login-links')) console.log('   HERE-BRWSR1');
@@ -137,6 +151,19 @@ describe('DeviceLoginService', () => {
     expect(core.services.providers.list().find((p) => p.id === id)?.keysSaved).toContain('CLAUDE_CODE_OAUTH_TOKEN');
     expect(events.map((e) => e.state)).toEqual(expect.arrayContaining(['waiting', 'done']));
     await expect(svc.code(id, 'late')).rejects.toMatchObject({ code: 'invalid_state' });
+  });
+
+  it('says so when only part of a code was pasted, and still takes the whole one', async () => {
+    const id = providerId();
+    const svc = core.services.deviceLogin;
+    await svc.start(id, 'whole');
+    await until(() => !!svc.status(id)?.prompt);
+    // the CLI says it on the prompt's own line and goes on waiting, as Claude Code does
+    await expect(svc.code(id, 'half')).rejects.toMatchObject({ code: 'invalid_params', message: 'That doesn\'t look like the full code. Copy all of it, including the # in the middle.' });
+    expect(svc.status(id)).toMatchObject({ state: 'waiting', prompt: 'Paste code here if prompted >' });
+    await svc.code(id, 'whole#code');
+    await until(() => svc.status(id)?.state === 'done' || svc.status(id)?.state === 'failed');
+    expect(svc.status(id)).toMatchObject({ state: 'done' });
   });
 
   it('catches the page a CLI opens, and finishes a sign-in that comes back to it here', async () => {

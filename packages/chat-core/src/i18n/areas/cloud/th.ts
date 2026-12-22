@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} พร้อมแล้ว',
   'onboarding.cloud.welcomeBack': 'ยินดีต้อนรับกลับมา',
   'onboarding.cloud.readyBody': 'บอทของคุณทำงานที่นั่นทั้งกลางวันและกลางคืน รวม Claude ด้วย คุณตั้งค่า{thisMachine}ได้ทุกเมื่อจากเมนูคอมพิวเตอร์',
+  'onboarding.cloud.readyBodyCredits': 'บอทของคุณทำงานที่นั่นทั้งกลางวันและกลางคืน คุณตั้งค่า{thisMachine}ได้ทุกเมื่อจากเมนูคอมพิวเตอร์',
   'onboarding.cloud.open': 'เปิด',
   'onboarding.cloud.heldNote': 'เมื่อตั้งค่าเสร็จ ดูสิ่งที่ต้องทำได้ที่การเรียกเก็บเงินในการตั้งค่า',
   'onboarding.cloud.ownForNow': 'ตั้งค่า{thisMachine}ไปก่อน',
@@ -890,6 +891,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'แพ็กเกจคลาวด์',
   'brain.plan.signIn': 'ลงชื่อเข้าใช้',
+  'brain.plan.kept': 'AppuBot เก็บการลงชื่อเข้าใช้นี้แบบเข้ารหัสเพื่อเรียกใช้บอท {name} ของคุณบนคลาวด์ ยกเลิกการเชื่อมต่อได้ทุกเมื่อ',
   'brain.plan.reconnect': 'เชื่อมต่ออีกครั้ง',
   'brain.plan.disconnect': 'ยกเลิกการเชื่อมต่อ',
   'brain.plan.connect': 'เชื่อมต่อ',

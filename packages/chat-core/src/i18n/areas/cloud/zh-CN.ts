@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name}已准备就绪',
   'onboarding.cloud.welcomeBack': '欢迎回来',
   'onboarding.cloud.readyBody': '你的机器人在那里日夜工作，并已包含 Claude。你也可以随时从电脑菜单设置{thisMachine}。',
+  'onboarding.cloud.readyBodyCredits': '你的机器人在那里日夜工作。你也可以随时从电脑菜单设置{thisMachine}。',
   'onboarding.cloud.open': '打开',
   'onboarding.cloud.heldNote': '设置完成后，可在“设置”的“账单”中查看需要处理的事项。',
   'onboarding.cloud.ownForNow': '先设置{thisMachine}',
@@ -890,6 +891,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': '云端套餐',
   'brain.plan.signIn': '登录',
+  'brain.plan.kept': 'AppuBot 会加密保存此登录信息，用于在云端运行你的 {name} 机器人。你可以随时断开连接。',
   'brain.plan.reconnect': '重新连接',
   'brain.plan.disconnect': '断开连接',
   'brain.plan.connect': '连接',

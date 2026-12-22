@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} sudah siap',
   'onboarding.cloud.welcomeBack': 'Selamat datang kembali',
   'onboarding.cloud.readyBody': 'Bot Anda bekerja di sana siang dan malam, termasuk Claude. Anda juga bisa menyiapkan {thisMachine} kapan saja dari menu komputer.',
+  'onboarding.cloud.readyBodyCredits': 'Bot Anda bekerja di sana siang dan malam. Anda juga bisa menyiapkan {thisMachine} kapan saja dari menu komputer.',
   'onboarding.cloud.open': 'Buka',
   'onboarding.cloud.heldNote': 'Petunjuknya ada di Tagihan, di Pengaturan, setelah penyiapan selesai.',
   'onboarding.cloud.ownForNow': 'Siapkan {thisMachine} untuk sekarang',
@@ -890,6 +891,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Paket cloud',
   'brain.plan.signIn': 'Masuk',
+  'brain.plan.kept': 'AppuBot menyimpan info masuk ini secara terenkripsi untuk menjalankan bot {name} Anda di cloud. Putuskan kapan saja.',
   'brain.plan.reconnect': 'Hubungkan lagi',
   'brain.plan.disconnect': 'Putuskan',
   'brain.plan.connect': 'Hubungkan',

@@ -58,6 +58,9 @@ export function planShapeText(s: CloudShape, quotaBytes?: number): string {
   return quotaBytes === undefined ? shapeText(s) : t('shared.cloud.shapeStorage', { memory: s.memory, cpu: s.cpu, disk: planStorageGb(s, quotaBytes) });
 }
 
+/** Whether the plans include Usage Credits (the catalog's `gives`), and so no monthly Claude of their own. */
+export const plansGiveCredits = (catalog: Pick<CloudCatalog, 'plans'> | null | undefined): boolean => !!catalog?.plans.some((p) => p.gives);
+
 /** The catalog's `storageQuotaBytes` for a plan (absent until the cloud brain is on). */
 export function catalogStorageQuota(catalog: CloudCatalog | null | undefined, id: CloudPlanId | undefined): number | undefined {
   return id ? catalog?.plans.find((p) => p.id === id)?.storageQuotaBytes : undefined;
@@ -212,7 +215,7 @@ export function fitsMembers(plan: Pick<CloudWorkCatalogPlan, 'maxMembers' | 'min
 const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'HUF', 'TWD', 'UGX', 'XAF', 'XOF']);
 const SYMBOL: Record<string, string> = { USD: '$', INR: '₹', EUR: '€', GBP: '£', JPY: '¥', AUD: 'A$', CAD: 'C$', SGD: 'S$' };
 /** "3040" → "3,040" (the integer part grouped in threes; the fraction left as is) */
-function groupThousands(text: string): string {
+export function groupThousands(text: string): string {
   const [int, frac] = text.split('.');
   const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return frac === undefined ? grouped : `${grouped}.${frac}`;

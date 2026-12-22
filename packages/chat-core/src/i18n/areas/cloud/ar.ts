@@ -777,6 +777,7 @@ export default {
   'onboarding.cloud.ready': '{name} جاهز',
   'onboarding.cloud.welcomeBack': 'مرحبًا بعودتك',
   'onboarding.cloud.readyBody': 'تعمل بوتاتك هناك ليلًا ونهارًا، وClaude مشمول. ويمكنك إعداد {thisMachine} أيضًا في أي وقت من قائمة الكمبيوتر.',
+  'onboarding.cloud.readyBodyCredits': 'تعمل بوتاتك هناك ليلًا ونهارًا. ويمكنك إعداد {thisMachine} أيضًا في أي وقت من قائمة الكمبيوتر.',
   'onboarding.cloud.open': 'افتحه',
   'onboarding.cloud.heldNote': 'ستجد ما عليك فعله في الفوترة ضمن الإعدادات بعد انتهاء الإعداد.',
   'onboarding.cloud.ownForNow': 'إعداد {thisMachine} حاليًا',
@@ -1015,6 +1016,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'خطة سحابية',
   'brain.plan.signIn': 'تسجيل الدخول',
+  'brain.plan.kept': 'يحتفظ AppuBot بتسجيل الدخول هذا مشفّرًا لتشغيل بوتات {name} لديك في السحابة. يمكنك قطع الاتصال في أي وقت.',
   'brain.plan.reconnect': 'إعادة الاتصال',
   'brain.plan.disconnect': 'قطع الاتصال',
   'brain.plan.connect': 'اتصال',

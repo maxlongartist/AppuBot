@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} hazır',
   'onboarding.cloud.welcomeBack': 'Tekrar hoş geldiniz',
   'onboarding.cloud.readyBody': 'Botlarınız orada gece gündüz çalışır, Claude dahil. İstediğiniz zaman bilgisayar menüsünden {thisMachine} da kurabilirsiniz.',
+  'onboarding.cloud.readyBodyCredits': 'Botlarınız orada gece gündüz çalışır. İstediğiniz zaman bilgisayar menüsünden {thisMachine} da kurabilirsiniz.',
   'onboarding.cloud.open': 'Aç',
   'onboarding.cloud.heldNote': 'Kurulum bitince Ayarlar’daki Faturalandırma bölümünde ne yapacağınız yazar.',
   'onboarding.cloud.ownForNow': 'Şimdilik {thisMachine} kur',
@@ -915,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Bulut planı',
   'brain.plan.signIn': 'Oturum aç',
+  'brain.plan.kept': 'AppuBot, {name} botlarını bulutta çalıştırmak için bu oturumu şifreli olarak saklar. İstediğin zaman bağlantıyı kesebilirsin.',
   'brain.plan.reconnect': 'Yeniden bağlan',
   'brain.plan.disconnect': 'Bağlantıyı kes',
   'brain.plan.connect': 'Bağlan',

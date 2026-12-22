@@ -173,3 +173,10 @@ describe('CloudApi: a person’s own servers', () => {
     await expect(api.serverGrant('srv_1', { name: 'Mac', platform: 'macos' }, 'dev_1')).rejects.toMatchObject({ code: 'bad_answer' });
   });
 });
+
+describe('CloudApi: a refusal this app has no word for', () => {
+  it('keeps the backend’s code and message', async () => {
+    const fetch = (async () => new Response(JSON.stringify({ error: { code: 'plan_required', message: 'AI plans come with a paid plan.' } }), { status: 403, headers: { 'content-type': 'application/json' } })) as typeof globalThis.fetch;
+    await expect(new CloudApi({ baseUrl: 'https://cloud.test', token: 'cs_x', fetch }).session()).rejects.toMatchObject({ code: 'plan_required', message: 'AI plans come with a paid plan.', status: 403 });
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * A connection's models, as its `/models` answers: OpenAI's `{ data: [{ id }] }` (most), a bare array (Together),
  * `{ models: [...] }` (some gateways), Anthropic's pages (`has_more`, `last_id`). Models that can't chat
- * (embeddings, speech, images, moderation) are left out.
+ * (embeddings, speech, images, moderation) are left out, by their name or by the `type` some lists give.
  */
 import { connectionHeaders, joinUrl, send } from './http';
 import type { ProviderPreset } from './presets';
@@ -9,11 +9,17 @@ import type { CallOptions, Connection } from './types';
 
 const NOT_CHAT = /(^|[-_/.:])(embed|embedding|embeddings|whisper|tts|transcribe|dall-e|image-gen|moderation|rerank|reranker)([-_/.:]|$)|text-embedding/i;
 
+const NOT_CHAT_TYPE = /^(embedding|image|audio|video|speech|transcription|realtime|decision|moderation|rerank)$/i;
+
+interface Listed { id?: unknown; name?: unknown; model?: unknown; type?: unknown; cost?: { text?: { input?: { price?: unknown }; output?: { price?: unknown } } } }
+const isFree = (m: Listed): boolean => m?.cost?.text?.input?.price === 0 && m.cost.text.output?.price === 0;
+
 /** The model ids in one `/models` answer, chat models only, in the server's order without repeats. */
-export function modelIdsOf(body: unknown, prefix?: string): string[] {
+export function modelIdsOf(body: unknown, prefix?: string, paidOnly = false): string[] {
   const list = Array.isArray(body) ? body : (body as { data?: unknown })?.data ?? (body as { models?: unknown })?.models;
   if (!Array.isArray(list)) return [];
-  const ids = list
+  const ids = (list as (string | Listed)[])
+    .filter((m) => typeof m !== 'object' || (!(typeof m?.type === 'string' && NOT_CHAT_TYPE.test(m.type)) && !(paidOnly && isFree(m))))
     .map((m) => (typeof m === 'string' ? m : typeof m?.id === 'string' ? m.id : typeof m?.name === 'string' ? m.name : typeof m?.model === 'string' ? m.model : ''))
     .map((id: string) => (prefix && id.startsWith(prefix) ? id.slice(prefix.length) : id))
     .filter((id: string) => id && !NOT_CHAT.test(id));
@@ -21,14 +27,14 @@ export function modelIdsOf(body: unknown, prefix?: string): string[] {
 }
 
 /** Ask the connection for its models (every page). Throws `ModelApiError` when it refuses or can't be reached. */
-export async function fetchModels(c: Connection, o: CallOptions & { prefix?: string } = {}): Promise<string[]> {
+export async function fetchModels(c: Connection, o: CallOptions & { prefix?: string; paidOnly?: boolean } = {}): Promise<string[]> {
   const headers = { accept: 'application/json', ...connectionHeaders(c) };
   const out: string[] = [];
   let after: string | undefined;
   for (let page = 0; page < 20; page++) {
     const url = joinUrl(c.baseUrl, 'models') + (c.api === 'anthropic' ? `?limit=1000${after ? `&after_id=${encodeURIComponent(after)}` : ''}` : '');
     const body = await (await send(url, { headers }, o)).json() as { has_more?: boolean; last_id?: string };
-    out.push(...modelIdsOf(body, o.prefix));
+    out.push(...modelIdsOf(body, o.prefix, o.paidOnly));
     if (c.api !== 'anthropic' || !body?.has_more || !body.last_id) break;
     after = body.last_id;
   }
@@ -42,7 +48,7 @@ export async function fetchModels(c: Connection, o: CallOptions & { prefix?: str
 export async function presetModels(preset: ProviderPreset | undefined, c: Connection, o: CallOptions = {}): Promise<string[]> {
   if (preset?.models === 'none') return [...(preset.suggested ?? [])];
   try {
-    const ids = await fetchModels(c, { ...o, ...(preset?.modelPrefix ? { prefix: preset.modelPrefix } : {}) });
+    const ids = await fetchModels(c, { ...o, ...(preset?.modelPrefix ? { prefix: preset.modelPrefix } : {}), ...(preset?.paidOnly ? { paidOnly: true } : {}) });
     return ids.length ? ids : [...(preset?.suggested ?? [])];
   } catch (e) {
     if (preset?.suggested?.length && !(e as { unauthorized?: boolean }).unauthorized) return [...preset.suggested];

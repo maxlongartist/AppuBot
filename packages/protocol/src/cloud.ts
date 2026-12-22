@@ -389,6 +389,12 @@ export const CloudPriceSchema = z.object({
 });
 export type CloudPrice = z.infer<typeof CloudPriceSchema>;
 
+/**
+ * What a plan gives where its bots run in AppuBot Cloud and start a computer only for a job: Usage Credits a month and
+ * how many computers may run at once. The plan cards then say this instead of one computer's size.
+ */
+export const CloudPlanGivesSchema = z.object({ credits: z.number().int().nonnegative(), computers: z.number().int().positive() });
+export type CloudPlanGives = z.infer<typeof CloudPlanGivesSchema>;
 /** one plan as the catalog lists it (`GET /v1/billing/catalog`): its shape and the price of each interval Dodo sells */
 export const CloudCatalogPlanSchema = z.object({
   id: CloudPlanId, name: z.string(),
@@ -400,10 +406,12 @@ export const CloudCatalogPlanSchema = z.object({
   /** how many people its workspace takes, its owner included (`CLOUD_PLAN_SEATS`); absent from a backend from before */
   seats: z.number().int().positive().optional().catch(undefined),
   /**
-   * The plan's cloud storage in bytes: the files its cloud computer keeps between tasks (2026-12-21: 1, 5 and 20 GB).
+   * The plan's cloud storage in bytes: the files its cloud computer keeps between tasks.
    * Absent until the cloud brain is on (a backend from before, or before launch): show `shape.disk` as before.
    */
   storageQuotaBytes: z.number().int().nonnegative().optional().catch(undefined),
+  /** absent: the plan is one computer (`shape`) */
+  gives: CloudPlanGivesSchema.optional().catch(undefined),
 });
 export type CloudCatalogPlan = z.infer<typeof CloudCatalogPlanSchema>;
 /** a Work plan in the catalog: the base price of each interval, the price per member and how many members it takes */
@@ -414,6 +422,9 @@ export const CloudWorkCatalogPlanSchema = z.object({
   /** what each member after the first adds (the seat add-on's price at that interval; the base includes the first) */
   perMember: z.object({ monthly: CloudPriceSchema.optional(), yearly: CloudPriceSchema.optional() }),
   minMembers: z.number().int().positive(), maxMembers: z.number().int().positive(),
+  /** as a personal plan's; the team shares them */
+  storageQuotaBytes: z.number().int().nonnegative().optional().catch(undefined),
+  gives: CloudPlanGivesSchema.optional().catch(undefined),
 });
 export type CloudWorkCatalogPlan = z.infer<typeof CloudWorkCatalogPlanSchema>;
 /**
@@ -429,6 +440,8 @@ export const CloudCatalogSchema = z.object({
    * 0 or absent: none. What a signed-out visitor is offered; a signed-in person's own is `CloudAccount.trialDays`.
    */
   trialDays: z.number().int().nonnegative().optional().catch(undefined),
+  /** what a free account gets of the cloud: its days there and its one-time Usage Credits, for a computer. Absent: nothing */
+  freeCloud: z.object({ days: z.number().int().positive(), credits: z.number().int().nonnegative() }).optional().catch(undefined),
   /**
    * The plans a first plan's trial comes with (2026-12-19: Starter and Pro); any other is paid in full from the first
    * day. Absent: every plan (a backend from before). Plan ids as strings, so one this app doesn't know is no error.

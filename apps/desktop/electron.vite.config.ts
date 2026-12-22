@@ -32,9 +32,13 @@ const mcpBridge = (): Plugin => ({
   },
 });
 
+// our own packages are TypeScript source, which Electron can't load as they are: bundled into main, never left for it to import
+const ourPackages = Object.entries((JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { dependencies: Record<string, string> }).dependencies)
+  .filter(([, version]) => version.startsWith('workspace:')).map(([name]) => name);
+
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin({ exclude: ['@appubot/protocol', '@appubot/agent-runtime', '@appubot/client', '@appubot/theme', '@appubot/chat-core', '@appubot/whatsapp', '@modelcontextprotocol/sdk'] }), noticesPlugin('main'), ortWasm(), mcpBridge()],
+    plugins: [externalizeDepsPlugin({ exclude: [...ourPackages, '@modelcontextprotocol/sdk'] }), noticesPlugin('main'), ortWasm(), mcpBridge()],
     resolve: { alias: { '@main': resolve('src/main') } },
     // voiceHost: the process that runs the speech models (core/services/voiceEngine.ts forks out/main/voiceHost.js);
     // memoryWorker: the thread that runs the memory search model (core/services/memoryEmbedder.ts)

@@ -309,6 +309,16 @@ describe('plans with Usage Credits', () => {
     expect(v.cells[0]!.groups.map((g) => g.title)).toEqual(['AppuBot Cloud', 'AI', 'Team']);
   });
 
+  it('a plan with no credits (a team’s) says its files and computers, and nothing of credits or included Claude', () => {
+    const none: CloudCatalog = { ...NEW, work: { ...NEW.work!, plans: NEW.work!.plans.map((p) => ({ ...p, gives: { credits: 0, computers: p.gives!.computers } })) } };
+    const v = paywallView(none, { mode: 'team', kind: 'work', interval: 'monthly', members: 2 });
+    for (const c of v.cells) {
+      expect([c.stat, c.statSub]).toEqual([undefined, undefined]);
+      expect(texts(c).join(' ')).not.toMatch(/redit|of Claude a month|vCPU/);
+    }
+    expect(v.cells[0]!.groups.slice(0, 2).map((g) => g.rows.map((r) => r.text))).toEqual([['20 GB storage', '3 cloud computers at once', 'No message limits'], ['Uses your own ChatGPT, Claude, Grok, Copilot or Cursor plan']]);
+  });
+
   it('Free adds its days and its credit in the cloud; without them it is the card as before', () => {
     expect(freeCard(NEW).groups.map((g) => g.title)).toEqual(['Your computer', 'AppuBot Cloud', 'AI']);
     expect(freeCard(NEW).groups[1]!.rows.map((r) => r.text)).toEqual(['7 days in the cloud', '1 Usage Credit for a cloud computer']);

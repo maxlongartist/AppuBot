@@ -717,6 +717,7 @@ export default {
   'shared.paywall.ownPlans': 'Ya da ChatGPT, Claude, Google AI veya SuperGrok planınızı kullanın',
   'shared.paywall.ownPlansCloud': 'Ya da ChatGPT, Claude, Grok, Copilot veya Cursor planınızı kullanın',
   'shared.paywall.ownPlansUse': 'Kendi ChatGPT, Claude, Google AI veya SuperGrok planınızı kullanır',
+  'shared.paywall.ownPlansCloudUse': 'Kendi ChatGPT, Claude, Grok, Copilot veya Cursor planınızı kullanır',
   'shared.paywall.creditRow': 'Ayda ${amount} değerinde Claude dahil',
   'shared.paywall.creditRowShared': 'Ayda ${amount} değerinde Claude dahil, paylaşımlı',
   'shared.paywall.trialName_one': '{count} günlük ücretsiz deneme',

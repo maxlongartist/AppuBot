@@ -83,7 +83,7 @@ export type BrainRoute = keyof typeof BRAIN_ROUTES;
 export const BrainChannelKind = z.enum(['telegram', 'imessage', 'slack', 'discord', 'whatsapp', 'email']);
 export type BrainChannelKind = z.infer<typeof BrainChannelKind>;
 
-export const BrainPlan = z.enum(['free', 'starter', 'pro', 'max', 'ultra']);
+export const BrainPlan = z.enum(['free', 'starter', 'pro', 'ultra']);
 export type BrainPlan = z.infer<typeof BrainPlan>;
 
 /** What an account's plan allows on the brain and its computer. `null`: no limit. */

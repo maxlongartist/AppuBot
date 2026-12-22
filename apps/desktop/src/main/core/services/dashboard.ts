@@ -11,7 +11,7 @@
  * page (`/dashboard-pages/:id`, the gateway) has no network at all.
  */
 import { exec } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, extname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
@@ -26,6 +26,7 @@ import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
 import { JsonFile } from '../store';
 import { errMsg, RpcError } from '../util';
+import { userFilesOf } from '../userFiles';
 
 type StoredCard = Omit<DashboardCard, 'source' | 'network' | 'page'> & { source?: DashboardSource; network?: string[] };
 interface DashboardFile { cards: StoredCard[]; allowed: Record<string, string>; allowedNetwork: Record<string, string> }
@@ -661,7 +662,7 @@ export class DashboardService {
     let size: number;
     try { size = statSync(path).size; } catch { throw new RpcError('not_found', `No file at ${path}`); }
     if (size > IMAGE_MAX) throw new RpcError('invalid_params', 'The picture is over 5 MB.');
-    const file = this.ctx.s.files.upload(new Uint8Array(readFileSync(path)), basename(path), type);
+    const file = this.ctx.s.files.upload(new Uint8Array(userFilesOf(this.ctx.deps).readSync(path)), basename(path), type);
     return { url: file.url, ...extra };
   }
 
@@ -703,7 +704,7 @@ export class DashboardService {
     let size: number;
     try { size = statSync(path).size; } catch { throw new RpcError('not_found', `No file at ${path}`); }
     if (size > MEDIA_MAX) throw new RpcError('invalid_params', 'The file is over 100 MB.');
-    const file = this.ctx.s.files.upload(new Uint8Array(readFileSync(path)), basename(path), media.mime);
+    const file = this.ctx.s.files.upload(new Uint8Array(userFilesOf(this.ctx.deps).readSync(path)), basename(path), media.mime);
     return { url: file.url, type: media.type, name: name ?? basename(path).slice(0, 120) };
   }
 

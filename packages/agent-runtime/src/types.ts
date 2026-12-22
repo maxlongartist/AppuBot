@@ -240,7 +240,17 @@ export interface Hands {
   close?(): void;
 }
 
+/** How an agent's own file requests (ACP `fs/*`) are done on this computer. */
+export interface AgentFiles {
+  /** rejects when there is no such file */
+  readText(path: string): Promise<string>;
+  /** makes the folders it needs */
+  writeText(path: string, text: string): Promise<void>;
+}
+
 export interface RuntimeHooks {
+  /** Opens the files a session's agent asks for, when this process shouldn't itself. */
+  files?: AgentFiles;
   /** The computer a new session's commands and files are on, when that isn't this one. */
   hands?(session: CreateSessionOptions): Hands | undefined;
   /** Must resolve with the chosen optionId, or null if cancelled. Blocks the agent turn until resolved. */

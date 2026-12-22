@@ -8,6 +8,7 @@ import { newId, type Bot, type FileAttachment } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
 import type { FileRecord } from '../store';
 import { mimeFromName, RpcError } from '../util';
+import { userFilesOf } from '../userFiles';
 import { machineParams, t } from '../i18n';
 
 /** A name every OS can save: no characters Windows refuses (a Telegram song "What?.mp3"), no trailing dots or spaces. */
@@ -159,7 +160,7 @@ export class FilesService {
     const dir = join(this.filesDir, id);
     mkdirSync(dir, { recursive: true });
     const storedPath = join(dir, name);
-    copyFileSync(rp, storedPath);
+    userFilesOf(this.ctx.deps).copySync(rp, storedPath);
     const rec = this.register({
       id, name, mimeType: mimeFromName(name), size: statSync(storedPath).size, url: `/files/${id}`, path: rp, caption,
       storedPath, threadId, createdAt: Date.now(), ...(o.preview ? { preview: o.preview } : {}),

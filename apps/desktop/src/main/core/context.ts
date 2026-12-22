@@ -87,6 +87,7 @@ import type { FreeAgentService } from './services/freeAgent';
 import type { installFreeAgent } from './services/freeAgentInstall';
 import type { installNativeAgent } from './services/nativeInstall';
 import type { DeviceLoginService } from './services/deviceLogin';
+import type { UserFiles } from './userFiles';
 
 /** what a native notification came to */
 export interface NotifyResult { shown: boolean; error?: string }
@@ -247,6 +248,11 @@ export interface CoreDeps {
    * everything runs as this process's user, as on a Mac.
    */
   memberUsers?: (scope: string) => MemberUser | undefined;
+  /**
+   * Opens the files a bot or its agent names, where this process isn't the user they run as (`userFiles.ts`). Absent:
+   * this process opens them itself, as on a Mac.
+   */
+  userFiles?: UserFiles;
   /** override the home folder searched for agent profiles (`~/.claude-*`, Synara's) and for the agents' logs Usage reads (tests) */
   homeDir?: string;
   /** whether a macOS Keychain item with this service name exists (`providerProfiles.ts`'s `keychainItem`), swapped in tests */

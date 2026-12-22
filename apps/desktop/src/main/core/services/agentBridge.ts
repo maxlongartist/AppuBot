@@ -1,5 +1,4 @@
 /** agent.* handlers - called by the MCP bridge on behalf of a running agent (role 'agent'). */
-import { readFile } from 'node:fs/promises';
 import { statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { LEVEL_MODE_ID, appOn, approvalLevel, levelAtLeast, type ApprovalLevel, GOAL_TURNS_DEFAULT, GOAL_TURNS_MAX, GROUP_GOAL_MESSAGES_DEFAULT, BOT_MESSAGE_HOPS_MAX, BOT_MESSAGE_WAIT_MS, computerUseSupported, currentChat, machineName, newId, withAppOn, type Bot, type FileAttachment, type FormChange, type Message, type MethodParams, type MethodResult, type Part, type QuestionForm, FormFieldSchema, type Skill } from '@appubot/protocol';
@@ -8,6 +7,7 @@ import { permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
 import type { AgentContext, Role } from '../auth';
 import type { CoreCtx } from '../context';
 import { mimeFromName, notFound, RpcError } from '../util';
+import { userFilesOf } from '../userFiles';
 import { cleanBotName, cleanBotTitle } from './bots';
 import { validateCron } from './routines';
 import { botMayReach } from '../memberAccess';
@@ -289,7 +289,7 @@ export class AgentBridgeService {
       const size = statSync(p).size;
       if (size > PAGE_IMAGE_MAX || total + size > PAGE_IMAGES_TOTAL) continue;
       total += size;
-      found.set(raw, `data:${mime};base64,${(await readFile(p)).toString('base64')}`);
+      found.set(raw, `data:${mime};base64,${(await userFilesOf(this.ctx.deps).read(p)).toString('base64')}`);
     }
     return found.size ? html.replace(PATH, (all, pre: string, raw: string) => (found.has(raw) ? pre + found.get(raw)! : all)) : html;
   }
@@ -306,7 +306,7 @@ export class AgentBridgeService {
       throw e;
     }
     if (statSync(rp).size > HEAR_MAX_BYTES) throw new RpcError('invalid_params', `That file is larger than ${HEAR_MAX_BYTES / 1024 / 1024} MB`);
-    const audio = new Uint8Array(await readFile(rp));
+    const audio = new Uint8Array(await userFilesOf(this.ctx.deps).read(rp));
     // OGG/Opus decodes here; anything else (WAV is sniffed by VoiceService) through the app's own decoder
     const ogg = OGG_EXT.has(extname(rp).slice(1).toLowerCase()) || String.fromCharCode(...audio.subarray(0, 4)) === 'OggS';
     try {

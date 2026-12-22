@@ -26,6 +26,7 @@ import { systemDirOf } from '../context';
 import type { FileRecord } from '../store';
 import { writeFileAtomic } from '../store';
 import { errMsg, RpcError, notFound, type Logger } from '../util';
+import { userFilesOf } from '../userFiles';
 import { t, tn } from '../i18n';
 import { readsInstructionFile, renderAgentInstructions, renderInstructionsPreface, renderCleanupPrompt, renderIntroPrompt, renderMemorySavePrompt, renderThreadOpenPrompt } from './bots';
 import { buildBridgeServer, defaultBridgeLauncher, floorHookCommand } from './bridgeEnv';
@@ -313,7 +314,9 @@ export class ChatService {
       for (let i = list.length - 1; i >= 0; i--) if (list[i]!.id === messageId) return list[i];
       return undefined;
     });
+    const { userFiles } = ctx.deps;
     this.hooks = {
+      ...(userFiles ? { files: { readText: async (path) => (await userFiles.read(path)).toString('utf8'), writeText: (path, text) => userFiles.write(path, text) } } : {}),
       requestPermission: (ask) => this.onPermission(ask),
       requestInput: (ask) => this.onInput(ask),
       onTurnOp: (sid, op) => {
@@ -1337,7 +1340,7 @@ export class ChatService {
    */
   private inlineImage(a: FileRecord): PromptBlock | null {
     let buf: Buffer;
-    try { buf = readFileSync(a.storedPath); } catch { return null; }
+    try { buf = userFilesOf(this.ctx.deps).ownSync(a.storedPath); } catch { return null; }
     const size = imageSize(buf);
     if (fitsAgent(a.mimeType, buf.length, size)) return { type: 'image', mimeType: a.mimeType, data: buf.toString('base64') };
     const codec = this.ctx.deps.imageCodec;

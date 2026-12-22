@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { APPUBOT_AI_PROVIDER_ID } from '@appubot/protocol';
-import { AgentAuthError, AgentBusyError, createAgentRuntime, type AgentRuntime, type ElicitationAnswer, type ElicitationAsk, type Hands, type McpServer, type PermissionAsk, type SessionInfo, type TurnOp } from './index';
+import { AgentAuthError, AgentBusyError, createAgentRuntime, type AgentFiles, type AgentRuntime, type ElicitationAnswer, type ElicitationAsk, type Hands, type McpServer, type PermissionAsk, type SessionInfo, type TurnOp } from './index';
 
 const FAKE = resolve(fileURLToPath(new URL('.', import.meta.url)), '../test/fake-agent.mjs');
 
@@ -40,7 +40,7 @@ describe('runtime against fake ACP agent', () => {
   // retried: Windows may hold the folder of a process that just ended for a moment longer
   afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
-  function makeRuntime(env: Record<string, string> = {}, secrets?: Record<string, string>, hands?: Hands): AgentRuntime {
+  function makeRuntime(env: Record<string, string> = {}, secrets?: Record<string, string>, hands?: Hands, files?: AgentFiles): AgentRuntime {
     ops = [];
     states = [];
     asks = [];
@@ -56,6 +56,7 @@ describe('runtime against fake ACP agent', () => {
         log: (_level, msg) => logs.push(msg),
         ...(secrets ? { secretEnv: (id: string) => (id === 'fake' ? secrets : undefined) } : {}),
         ...(hands ? { hands: (o) => (o.cwd === dir ? hands : undefined) } : {}),
+        ...(files ? { files } : {}),
       },
     });
     rt.setProviders([{ id: 'fake', name: 'Fake', command: '$node', args: [FAKE], env }]);
@@ -285,6 +286,23 @@ describe('runtime against fake ACP agent', () => {
     await waitFor(() => ran.length === 2);
     await runtime.closeSession(info.id);
     expect(killed).toBe(1);
+  }, 30000);
+
+  it('has the agent’s files opened by the host when it says how, and its commands run here', async () => {
+    const asked: string[] = [];
+    const files: AgentFiles = {
+      readText: async (path) => { asked.push(`read ${path}`); return readFileSync(path, 'utf8'); },
+      writeText: async (path, text) => { asked.push(`write ${path}`); writeFileSync(path, text); },
+    };
+    runtime = makeRuntime({}, undefined, undefined, files);
+    const info = await runtime.createSession({ providerId: 'fake', cwd: dir });
+    ops = [];
+    await runtime.prompt(info.id, [{ type: 'text', text: 'fs' }]);
+    expect(asked).toEqual([`write ${dir}/note.txt`, `read ${dir}/note.txt`]);
+    expect(ops.some((o) => o.op.op === 'delta' && o.op.delta === 'read:line2')).toBe(true);
+    ops = [];
+    await runtime.prompt(info.id, [{ type: 'text', text: 'terminal' }]);
+    expect(ops.some((o) => o.op.op === 'delta' && o.op.delta === 'exit=0 out=hi')).toBe(true);
   }, 30000);
 
   it('starts an agent the way the other computer’s host wants it, and says when it is gone', async () => {

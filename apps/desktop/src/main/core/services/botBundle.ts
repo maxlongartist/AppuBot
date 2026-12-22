@@ -21,6 +21,7 @@ import { BotBundleManifestSchema, BotSchema, LEVEL_MODE_ID, approvalLevel, Chara
 import type { CoreCtx } from '../context';
 import type { FileRecord } from '../store';
 import { errMsg, RpcError } from '../util';
+import { userFilesOf } from '../userFiles';
 import { EXCLUDED_BOT_DIRS, ZipWriter, walk } from './cloudExport';
 import { safeName } from './files';
 import { parseSkillMd, renderSkillMd } from './skills';
@@ -256,7 +257,7 @@ export class BotBundleService {
         try { real = realpathSync(join(root, name)); if (!statSync(real).isDirectory()) continue; } catch { continue; }
         const md = join(real, 'SKILL.md');
         let raw: string;
-        try { raw = readFileSync(md, 'utf8'); } catch { continue; }
+        try { raw = userFilesOf(this.ctx.deps).ownSync(md).toString('utf8'); } catch { continue; }
         let files = 0, bytes = 0;
         for (const f of walk(real, (abs, _rel, isDir) => !isDir || !EXCLUDED_BOT_DIRS.has(basename(abs)))) { files++; bytes += f.st.size; if (bytes > SHARED_SKILL_MAX) break; }
         if (bytes > SHARED_SKILL_MAX) continue;
@@ -271,7 +272,7 @@ export class BotBundleService {
   sharedSkill(name: string): SharedSkillText {
     const found = this.sharedSkillDirs().find((x) => x.skill.name === name);
     if (!found) throw new RpcError('not_found', t('main.botBundle.noSkill', { name }));
-    const p = parseSkillMd(readFileSync(join(found.dir, 'SKILL.md'), 'utf8'));
+    const p = parseSkillMd(userFilesOf(this.ctx.deps).ownSync(join(found.dir, 'SKILL.md')).toString('utf8'));
     return { name, description: p.description || name, body: p.body.trim(), files: found.skill.files };
   }
 

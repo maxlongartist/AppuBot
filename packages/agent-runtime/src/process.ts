@@ -925,7 +925,8 @@ export class AgentSession {
   }
 
   private async readTextFile(params: ReadTextFileRequest): Promise<ReadTextFileResponse> {
-    const text = this.hands ? await this.hands.readText(params.path) : await readFile(params.path, 'utf8');
+    const files = this.hands ?? this.hooks.files;
+    const text = files ? await files.readText(params.path) : await readFile(params.path, 'utf8');
     if (params.line == null && params.limit == null) return { content: text };
     const lines = text.split('\n');
     const start = Math.max(0, (params.line ?? 1) - 1);
@@ -934,7 +935,8 @@ export class AgentSession {
   }
 
   private async writeTextFile(params: WriteTextFileRequest): Promise<WriteTextFileResponse> {
-    if (this.hands) { await this.hands.writeText(params.path, params.content); return {}; }
+    const files = this.hands ?? this.hooks.files;
+    if (files) { await files.writeText(params.path, params.content); return {}; }
     await mkdir(dirname(params.path), { recursive: true });
     await writeFile(params.path, params.content, 'utf8');
     return {};

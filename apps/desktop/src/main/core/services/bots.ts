@@ -14,6 +14,7 @@ import {
 import type { CoreCtx } from '../context';
 import { publicDoor } from '../mode';
 import { notFound, RpcError, todayStamp } from '../util';
+import { userFilesOf } from '../userFiles';
 import { t } from '../i18n';
 import { writeFileAtomic } from '../store';
 import { checkCreditPick, isAppubotAi } from './credit';
@@ -714,7 +715,7 @@ export class BotsService {
         const p = join(ws, f);
         if (regenerate || !existsSync(p)) writeFileAtomic(p, instr);
         else {
-          const cur = readFileSync(p, 'utf8');
+          const cur = userFilesOf(this.ctx.deps).ownSync(p).toString('utf8');
           if (cur !== instr && cur.startsWith(GENERATED_MARK)) writeFileAtomic(p, instr);
         }
       }
@@ -729,7 +730,7 @@ export class BotsService {
 
   private readMemory(bot: Bot): string {
     const path = join(bot.workspace, MEMORY_FILE);
-    return existsSync(path) ? readFileSync(path, 'utf8') : '';
+    return existsSync(path) ? userFilesOf(this.ctx.deps).ownSync(path).toString('utf8') : '';
   }
 
   getMemory(id: string): MethodResult<'bots.memory.get'> {
@@ -767,7 +768,7 @@ export class BotsService {
   private aboutPath(): string { return join(this.ctx.paths.botsRoot, ABOUT_FILE); }
 
   private readAbout(): string {
-    try { return existsSync(this.aboutPath()) ? readFileSync(this.aboutPath(), 'utf8') : ''; } catch (e) {
+    try { return existsSync(this.aboutPath()) ? userFilesOf(this.ctx.deps).ownSync(this.aboutPath()).toString('utf8') : ''; } catch (e) {
       this.ctx.log.warn('could not read About you', String(e));
       return '';
     }

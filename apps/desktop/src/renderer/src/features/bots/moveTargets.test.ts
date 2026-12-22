@@ -15,6 +15,15 @@ describe('moveTargets', () => {
     expect(moveTargets('cloud', { ...own, teams }).map((t) => [t.key, t.team])).toEqual([['cloud:team_acme', 'team_acme']]);
   });
 
+  it('lists the account\'s cloud where it answers as a computer, with no computer of its own bought', () => {
+    const none = { paired: false, computer: { state: 'none' } };
+    expect(moveTargets('local', { ...none, brain: true, brainWire: true }).map((t) => t.key)).toEqual(['cloud']);
+    expect(moveTargets('local', { ...none, brain: true, brainWire: true, teams }).map((t) => t.key)).toEqual(['cloud', 'cloud:team_acme']);
+    // from it: another cloud computer, never this Mac or itself
+    expect(moveTargets('cloud', { ...none, brain: true, brainWire: true }).map((t) => t.key)).toEqual([]);
+    expect(moveTargets('local', { ...none, brain: true }).map((t) => t.key)).toEqual([]);
+  });
+
   it('lists each more computer of the person\'s own by its name, after their first and before a team\'s', () => {
     const view = { ...own, teams, computers: [extra('ws_1', 'Research'), extra('ws_2', 'Being set up', { ready: false }), extra('srv_1', 'Home server', { kind: 'server' })] };
     expect(moveTargets('local', view).map((t) => [t.key, t.label, t.team])).toEqual([['cloud', expect.any(String), undefined], ['cloud:c:ws_1', 'Research', 'c:ws_1'], ['cloud:team_acme', expect.any(String), 'team_acme']]);

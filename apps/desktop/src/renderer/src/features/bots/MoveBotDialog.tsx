@@ -36,12 +36,12 @@ export function openMoveBot(bot: Bot): void {
 /** `label` on its own (a list), `inText` inside a sentence ("From this Mac to your AppuBot computer") */
 export interface MoveTarget { key: ComputerKey; label: string; inText: string; team?: string }
 
-/** Every computer a bot could move to from `from`: this Mac, your AppuBot computer (once paired or bought), each more of your own by its name, each of your servers online, each team's. */
-export function moveTargets(from: ComputerKey, view: { paired?: boolean; computer?: { state?: string } | null; teams?: { team: { id: string; name: string }; paired?: boolean }[]; computers?: { id: string; name: string; kind: string; computer?: { state?: string; computer?: unknown } | undefined }[] | undefined } | null | undefined): MoveTarget[] {
+/** Every computer a bot could move to from `from`: this Mac, your AppuBot computer (once paired or bought, or the account's cloud where it answers as a computer), each more of your own by its name, each of your servers online, each team's. */
+export function moveTargets(from: ComputerKey, view: { paired?: boolean; brain?: boolean | undefined; brainWire?: boolean | undefined; computer?: { state?: string } | null; teams?: { team: { id: string; name: string }; paired?: boolean }[]; computers?: { id: string; name: string; kind: string; computer?: { state?: string; computer?: unknown } | undefined }[] | undefined } | null | undefined): MoveTarget[] {
   // moving is one way: a bot on an AppuBot computer goes only to another one, never back to this Mac (as Transfer)
   const here = t(PLATFORM === 'darwin' ? 'app.thisMac' : PLATFORM === 'win32' ? 'app.thisPc' : 'app.thisComputer');
   const out: MoveTarget[] = from === 'local' ? [{ key: 'local', label: here, inText: machineParams().thisMachine }] : [];
-  if (view && (view.paired || (view.computer?.state && view.computer.state !== 'none' && view.computer.state !== 'deleted'))) out.push({ key: 'cloud', label: t('bots.move.yourCloud'), inText: t('machine.yourCloud') });
+  if (view && (view.paired || (view.brain && view.brainWire) || (view.computer?.state && view.computer.state !== 'none' && view.computer.state !== 'deleted'))) out.push({ key: 'cloud', label: t('bots.move.yourCloud'), inText: t('machine.yourCloud') });
   for (const c of view?.computers ?? []) { if (c.kind === 'cloud' && c.computer?.computer) out.push({ key: `cloud:${computerSlot(c.id)}`, label: c.name, inText: c.name, team: computerSlot(c.id) }); }
   for (const x of ownServers(view as CloudAccountView | null | undefined)) { if (serverState(x) === 'online') out.push({ key: `cloud:${serverSlot(x.id)}`, label: x.name, inText: x.name, team: serverSlot(x.id) }); }
   for (const x of view?.teams ?? []) { const name = t('bots.move.teamCloud', { team: x.team.name }); out.push({ key: `cloud:${x.team.id}`, label: name, inText: name, team: x.team.id }); }

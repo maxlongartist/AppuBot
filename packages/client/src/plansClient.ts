@@ -1,6 +1,6 @@
 /**
  * A person's own AI plans on AppuBot's cloud computers (protocol `planSignIn.ts`), the same on the desktop and the
- * phone: the plans and their connections, a sign-in (a link and a code, or a pasted token) followed until it ends, and
+ * phone: the plans and their connections, a sign-in (a link and a code, entered there or sent back here) followed until it ends, and
  * a disconnect. Plain `fetch`; every route answers 404 while the backend's switch is off.
  */
 import {
@@ -65,12 +65,12 @@ export class PlansClient {
 
   /** every plan, its connection, and the sign-in in progress */
   list(): Promise<PlansView> { return this.call('GET', '', PlansViewSchema); }
-  /** starts a sign-in: a `device` plan answers the sign-in to follow, a `paste` one (`token`) the stored connection */
-  signIn(plan: PlanId, token?: string): Promise<PlanSignInStarted> {
-    return this.call('POST', `/${plan}/sign-in`, PlanSignInStartedSchema, token ? { token } : {});
-  }
+  /** starts a sign-in, to follow with `signInGet` */
+  signIn(plan: PlanId): Promise<PlanSignInStarted> { return this.call('POST', `/${plan}/sign-in`, PlanSignInStartedSchema, {}); }
   /** a sign-in as it is now (asking also moves a waiting one on) */
   signInGet(id: string): Promise<PlanSignIn> { return this.call('GET', `/sign-in/${encodeURIComponent(id)}`, PlanSignInSchema); }
+  /** the code the maker's page showed, sent back (`PlanSignIn.codeBack`) */
+  signInCode(id: string, code: string): Promise<PlanSignIn> { return this.call('POST', `/sign-in/${encodeURIComponent(id)}/code`, PlanSignInSchema, { code }); }
   signInCancel(id: string): Promise<PlanSignIn> { return this.call('POST', `/sign-in/${encodeURIComponent(id)}/cancel`, PlanSignInSchema); }
   disconnect(plan: PlanId): Promise<{ ok: true }> { return this.call('POST', `/${plan}/disconnect`, OkSchema); }
 }

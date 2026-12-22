@@ -890,6 +890,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'クラウドプラン',
   'brain.plan.signIn': 'サインイン',
+  'brain.plan.kept': 'AppuBot はこのサインイン情報を暗号化して保管し、クラウドで {name} のボットを動かします。いつでも接続を解除できます。',
   'brain.plan.reconnect': '再接続',
   'brain.plan.disconnect': '接続を解除',
   'brain.plan.connect': '接続',

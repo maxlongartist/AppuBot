@@ -965,6 +965,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Облачный тариф',
   'brain.plan.signIn': 'Войти',
+  'brain.plan.kept': 'AppuBot хранит этот вход в зашифрованном виде, чтобы запускать ваших ботов {name} в облаке. Отключить можно в любой момент.',
   'brain.plan.reconnect': 'Подключить снова',
   'brain.plan.disconnect': 'Отключить',
   'brain.plan.connect': 'Подключить',

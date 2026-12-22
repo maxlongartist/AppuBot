@@ -890,6 +890,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Paket cloud',
   'brain.plan.signIn': 'Masuk',
+  'brain.plan.kept': 'AppuBot menyimpan info masuk ini secara terenkripsi untuk menjalankan bot {name} Anda di cloud. Putuskan kapan saja.',
   'brain.plan.reconnect': 'Hubungkan lagi',
   'brain.plan.disconnect': 'Putuskan',
   'brain.plan.connect': 'Hubungkan',

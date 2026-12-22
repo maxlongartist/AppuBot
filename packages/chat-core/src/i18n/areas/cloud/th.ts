@@ -890,6 +890,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'แพ็กเกจคลาวด์',
   'brain.plan.signIn': 'ลงชื่อเข้าใช้',
+  'brain.plan.kept': 'AppuBot เก็บการลงชื่อเข้าใช้นี้แบบเข้ารหัสเพื่อเรียกใช้บอท {name} ของคุณบนคลาวด์ ยกเลิกการเชื่อมต่อได้ทุกเมื่อ',
   'brain.plan.reconnect': 'เชื่อมต่ออีกครั้ง',
   'brain.plan.disconnect': 'ยกเลิกการเชื่อมต่อ',
   'brain.plan.connect': 'เชื่อมต่อ',

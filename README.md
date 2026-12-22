@@ -298,7 +298,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 The app is free on your own computer, and stays that way. AppuBot Cloud is the optional extra: your bots run in the cloud, so they keep working while your laptop is off. When a job needs a computer, one is started for it, with a live desktop you can watch or take over, and removed when the job is done. It works from the desktop app or from just your phone.
 
-| Plan | Price | People | Usage Credits | Cloud files | Cloud computers at once |
+| Plan | Price | People | Usage Credits | Cloud storage | Cloud computers at once |
 | --- | --- | --- | --- | --- | --- |
 | **Free** | $0 | You | 1, once, for a cloud computer | 200 MB, for 7 days | 1 |
 | **Starter** | $19 a month | 1 | 200 a month | 12 GB | 2 |

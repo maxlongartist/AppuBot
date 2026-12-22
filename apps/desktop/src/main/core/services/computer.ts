@@ -68,6 +68,7 @@ export const SCREEN_WAIT_MS = 10 * 60_000;
 /** your AppuBot computer: a bot that has the screen and made no computer call for this long lets a waiting bot have it */
 export const SCREEN_IDLE_MS = 90_000;
 const GATE_POLL_MS = 200;
+const TURN_ENDED = 'Stopped: the turn ended.';
 const PAUSE_POLL_MS = 200;
 /** a wait the bot asked for ends this long after the window last changed */
 const WAIT_QUIET_MS = 700;
@@ -170,8 +171,8 @@ export class ComputerService {
   readonly control = new ScreenControlHolder();
   /** bots' steps waiting for control to come back or for their turn on the screen, by thread */
   private waits = new Map<string, ScreenWait>();
-  /** ends those waits when their turn ends */
-  private gateStops = new Map<string, () => void>();
+  /** ends those waits when their turn ends (a chat may have several calls waiting) */
+  private gateStops = new Map<string, Set<() => void>>();
   /** your AppuBot computer: the thread whose bot has the screen, and when it last used it (bots take turns: gate) */
   private lease: { threadId: string; lastAt: number } | null = null;
   /** who acts on this computer, Hey Appu or the bots: a bot's call is refused while Hey Appu runs (and the other way) */
@@ -383,7 +384,7 @@ export class ComputerService {
     // the next turn's first look at a window lists it whole again (the agent may have dropped this turn's from its context)
     for (const [key, views] of this.views) if (views.delete(threadId) && !views.size) this.views.delete(key);
     if (this.stopWaiting?.threadId === threadId) this.stopWaiting.stop();
-    this.gateStops.get(threadId)?.();
+    for (const stop of this.gateStops.get(threadId) ?? []) stop();
     // its turn on the screen is over: the next bot may have it
     if (this.lease?.threadId === threadId) { this.lease = null; this.emitStatus(); }
     this.actors.turnEnded(threadId);
@@ -447,20 +448,22 @@ export class ComputerService {
    * computer call for SCREEN_IDLE_MS). The waits show in the status (`waits`: "Paused while you're in control",
    * "Waiting for the screen") and end with the turn. Returns a line for the bot when it waited.
    */
-  private async gate(threadId: string | undefined): Promise<string | undefined> {
+  private async gate(threadId: string | undefined, over?: () => boolean): Promise<string | undefined> {
     if (!threadId) return undefined;
     const start = Date.now();
     let stopped = false;
     let last: { kind: ScreenWait['for']; who: string } | undefined;
     const stop = (): void => { stopped = true; };
-    this.gateStops.set(threadId, stop);
+    const stops = this.gateStops.get(threadId) ?? new Set();
+    this.gateStops.set(threadId, stops.add(stop));
     try {
       for (;;) {
+        // also when the screen came free in the meantime: a step whose turn ended while it waited is never made
+        if (stopped || over?.()) throw new RpcError('stopped', TURN_ENDED);
         const c = this.control.current();
         const idle = this.screenIdleMs ?? SCREEN_IDLE_MS;
         const other = this.onScreenOnly && !this.own && this.lease && this.lease.threadId !== threadId && Date.now() - this.lease.lastAt < idle ? this.lease : null;
         if (!c && !other) break;
-        if (stopped) throw new RpcError('stopped', 'Stopped: the turn ended.');
         const kind: ScreenWait['for'] = c ? 'control' : 'screen';
         const who = c ? c.name : this.botName(other!.threadId);
         const limit = kind === 'control' ? (this.controlWaitMs ?? CONTROL_WAIT_MS) : (this.screenWaitMs ?? SCREEN_WAIT_MS);
@@ -478,8 +481,9 @@ export class ComputerService {
         await sleep(GATE_POLL_MS);
       }
     } finally {
-      // a stopped call that is still on its way out leaves the wait of the chat's next one alone
-      if (this.gateStops.get(threadId) === stop) {
+      // the chat's other calls, and one of its next turn, keep their wait
+      stops.delete(stop);
+      if (!stops.size) {
         this.gateStops.delete(threadId);
         if (this.waits.delete(threadId)) this.emitStatus();
       }
@@ -840,15 +844,19 @@ export class ComputerService {
     return `${msg} - Screen Recording permission is not granted to AppuBot (System Settings → Privacy & Security → Screen Recording).`;
   }
 
-  /** `look`: what comes back after a step that changes the window (default: its picture). `confirm`: `purchaseGate`. */
-  async act(action: ComputerAction, threadId?: string, look?: Look, opts: { confirm?: ConfirmPurchase } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string }> {
+  /**
+   * `look`: what comes back after a step that changes the window (default: its picture). `confirm`: `purchaseGate`.
+   * `stop`: whether nobody waits for it any more; a step that hasn't begun then never does.
+   */
+  async act(action: ComputerAction, threadId?: string, look?: Look, opts: { stop?: () => boolean; confirm?: ConfirmPurchase } = {}): Promise<{ ok: boolean; frame?: ComputerFrame; text?: string }> {
     await this.whenReady();
     this.ensureUsable();
     const refused = await this.purchaseGate([action], threadId, opts.confirm);
     if (refused) return { ok: false, text: refused };
     const since = performance.now();
-    const waited = await this.gate(threadId);
+    const waited = await this.gate(threadId, opts.stop);
     return this.mutex.run(async () => {
+      if (opts.stop?.()) throw new RpcError('stopped', TURN_ENDED);
       this.call++;
       this.setBusy(true, threadId);
       this.startTiming(action.type, since);
@@ -961,7 +969,7 @@ export class ComputerService {
     const refused = await this.purchaseGate(steps, threadId, opts.confirm);
     if (refused) return { ok: false, done: 0, text: refused };
     const since = performance.now();
-    const waited = await this.gate(threadId);
+    const waited = await this.gate(threadId, opts.stop);
     return this.mutex.run(async () => {
       this.call++;
       this.setBusy(true, threadId);
@@ -1667,7 +1675,7 @@ export class ComputerService {
   /** A bot's own screen going to sleep (its display stops): its backend ends, and `init` starts it again on the next use. */
   async sleep(): Promise<void> {
     await this.whenReady(5000);
-    for (const stop of this.gateStops.values()) stop();
+    for (const all of this.gateStops.values()) for (const stop of all) stop();
     this.cursor.hide();
     await this.backend?.shutdown().catch(() => undefined);
     this.backend = null;
@@ -1684,7 +1692,7 @@ export class ComputerService {
     // a backend still starting is stopped once it is up, not left running
     await this.whenReady(5000);
     this.control.shutdown();
-    for (const stop of this.gateStops.values()) stop();
+    for (const all of this.gateStops.values()) for (const stop of all) stop();
     this.cursor.hide();
     await this.backend?.shutdown().catch(() => undefined);
     this.backend = null;

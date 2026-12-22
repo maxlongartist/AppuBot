@@ -94,6 +94,35 @@ describe('Take control on a Mac', () => {
     c.releaseControl('conn:7');
   });
 
+  it('never makes a step whose turn ended while it waited, however soon control comes back', async () => {
+    const c = core.services.computer;
+    grab();
+    const before = log.length;
+    // several at once, as an agent may call them
+    const steps = [c.act({ type: 'key', key: 'enter' }, 'thr_e'), c.act({ type: 'key', key: 'a' }, 'thr_e'), c.batch([{ type: 'key', key: 'b' }], 'none', 'thr_e')].map((p) => p.then(() => 'made', (e: Error) => e.message));
+    await until(() => !!c.status().waits?.length);
+    c.turnEnded('thr_e');
+    const next = c.act({ type: 'key', key: 'n' }, 'thr_e');
+    c.releaseControl('conn:7');
+    expect(await Promise.all(steps)).toEqual(Array(3).fill('Stopped: the turn ended.'));
+    // the chat's next turn has its own wait
+    expect((await next).ok).toBe(true);
+    expect(log.slice(before).map((x) => x.a.key)).toEqual(['n']);
+    expect(c.status().waits).toBeUndefined();
+  });
+
+  it('never makes a step nobody waits for any more, behind another chat’s', async () => {
+    const c = core.services.computer;
+    const before = log.length;
+    let over = false;
+    const first = c.act({ type: 'key', key: 'f' }, 'thr_f');
+    const behind = c.act({ type: 'key', key: 'g' }, 'thr_g', 'none', { stop: () => over }).then(() => 'made', (e: Error) => e.message);
+    over = true;
+    expect(await behind).toBe('Stopped: the turn ended.');
+    expect((await first).ok).toBe(true);
+    expect(log.slice(before).map((x) => x.a.key)).toEqual(['f']);
+  });
+
   it('gives up after its wait, telling the bot who has the screen', async () => {
     const c = core.services.computer;
     grab();

@@ -42,6 +42,7 @@ import { ui, useStore } from '../../lib/store';
 import { ProviderLogo, RegistryIcon } from './providerLogos';
 import { refreshCatalog } from './useChoices';
 import { t, useT } from '../../lib/i18n';
+import { LockedMark } from '../billing/Locked';
 import { ModelLimitBadge, ModelLimitsCard, PlanLineRow, TONE_TEXT } from './LimitMeter';
 import { refreshLimits, useNow } from './useLimits';
 import { rememberPick, rememberedPick, type KeptPick } from './modelPicks';
@@ -127,11 +128,16 @@ function AgentMark({ agent, all, size = 15, inRow, className }: { agent: Agent; 
   );
 }
 
-/** The agents to pick from: installed and switched on, plus the current one. */
+/** Whether the account's plan doesn't have a row's model (`locked`, its agent's or its own): it shows, and a pick opens the plans. */
+export function lockedModel(agent: Pick<Provider, 'locked'> | undefined, catalog: AgentCatalog | undefined, modelId: string): boolean {
+  return !!agent?.locked || (!!modelId && !!catalog?.models.find((m) => m.id === modelId)?.locked);
+}
+
+/** The agents to pick from: installed and switched on, the ones the plan doesn't have, plus the current one. */
 function useAgents(current: string, all: boolean): Agent[] {
   const providers = useStore((s) => s.providers);
   return useMemo(() => {
-    const list: Agent[] = all ? providers.filter((p) => (p.installed && p.enabled) || p.id === current) : providers.filter((p) => p.id === current);
+    const list: Agent[] = all ? providers.filter((p) => (p.installed && p.enabled) || p.locked || p.id === current) : providers.filter((p) => p.id === current);
     if (current && !list.some((p) => p.id === current)) list.unshift({ id: current, name: current });
     return list;
   }, [providers, current, all]);
@@ -569,7 +575,8 @@ function RailTip({ label, el }: { label: string; el: HTMLElement }) {
 }
 
 function Rail({ items, selected, onSelect, onRight }: {
-  items: { id: string; label: string; mark: ReactNode; disabled: boolean }[];
+  /** `locked`: greyed like one that can't run, and a click still counts (it opens the plans) */
+  items: { id: string; label: string; mark: ReactNode; disabled: boolean; locked?: boolean }[];
   selected: string;
   /** a click, or Enter or Space on the focused one: the agent's models, the search focused */
   onSelect: (id: string) => void;
@@ -617,7 +624,7 @@ function Rail({ items, selected, onSelect, onRight }: {
                 data-rail={it.id}
                 aria-pressed={it.id === selected}
                 aria-label={it.label}
-                aria-disabled={it.disabled || undefined}
+                aria-disabled={it.disabled || it.locked || undefined}
                 tabIndex={it.id === selected ? 0 : -1}
                 onClick={() => { if (!it.disabled) onSelect(it.id); }}
                 onMouseEnter={(e) => show(it.label, e.currentTarget)}
@@ -626,7 +633,7 @@ function Rail({ items, selected, onSelect, onRight }: {
                 onBlur={hide}
                 className={cn(
                   'squircle relative flex aspect-square w-full items-center justify-center rounded-control-sm outline-none transition-colors',
-                  it.disabled ? 'cursor-not-allowed opacity-40' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]',
+                  it.locked ? 'opacity-40' : it.disabled ? 'cursor-not-allowed opacity-40' : 'hover:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]',
                   it.id === selected && 'bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)]',
                 )}
               >
@@ -1102,11 +1109,13 @@ export function ModelPicker({
    * the ones it had.
    */
   /** A signed-out agent's sign-in, on its row in Settings › Agents (as a failed turn's Sign in starts it). */
-  const signIn = (id: string) => { setOpen(false); ui.signInToAgent(id); };
+  const signIn = (id: string) => { setOpen(false); if (agents.find((a) => a.id === id)?.locked) ui.openPlans(); else ui.signInToAgent(id); };
+  const isLocked = (r: Row): boolean => (r.kind === 'model' || r.kind === 'default') && lockedModel(agents.find((a) => a.id === (r.kind === 'model' ? r.model.instanceId : r.providerId)), r.kind === 'model' ? catalogs[r.model.instanceId] : undefined, r.kind === 'model' ? r.model.slug : '');
   const choose = (r: Row) => {
     if (r.kind === 'unset') { setOpen(false); if (!unset?.on) unset?.onReset(); return; }
     if (r.kind === 'legacy') { setView((v) => ({ ...v, expandedLegacyInstances: toggleModelPickerSection(v.expandedLegacyInstances, r.instanceId) })); return; }
     if (r.kind === 'subProvider') { setView((v) => ({ ...v, expandedSubProviderKeys: toggleModelPickerSection(v.expandedSubProviderKeys, r.key) })); return; }
+    if (isLocked(r)) { setOpen(false); ui.openPlans(); return; }
     if (r.kind === 'model' && r.disabledReason) return;
     if (r.kind === 'model' && r.signedOut) return signIn(r.model.instanceId);
     if (r.kind === 'default' && signedOut(agents.find((a) => a.id === r.providerId))) return signIn(r.providerId);
@@ -1278,7 +1287,7 @@ export function ModelPicker({
   const railItems = [
     { id: 'favorites', label: tr('agents.model.favourites'), disabled: false, mark: <Icon icon={Star} size={17} className={cn(tab === 'favorites' ? 'text-accent' : 'text-fg-2', '[&_path]:fill-current')} /> },
     // an agent past its limit on every model says so in its name (tooltip and screen reader)
-    ...agents.map((a) => ({ id: a.id, label: [agentTitle(a, providers), agentOutText(limitsOf(a.id), now)].filter(Boolean).join(' · '), disabled: railDisabled(a.id), mark: <AgentMark agent={a} all={providers} size={18} /> })),
+    ...agents.map((a) => ({ id: a.id, label: [agentTitle(a, providers), agentOutText(limitsOf(a.id), now)].filter(Boolean).join(' · '), disabled: !a.locked && railDisabled(a.id), locked: !!a.locked, mark: <AgentMark agent={a} all={providers} size={18} /> })),
   ];
   const showRail = !searching && agents.length > 0;
   const why = tabAgent ? unavailableWhy(tabAgent) : '';
@@ -1325,7 +1334,7 @@ export function ModelPicker({
         {/* one fixed height, whatever the agent, the search or the options: the panel never jumps under the pointer */}
         <div ref={body} data-model-picker onKeyDown={onPanelKey} className="flex h-[346px] max-h-[calc(100vh-16px)] w-[520px] max-w-[calc(100vw-16px)] min-w-0 flex-col">
          <div className="flex min-h-0 min-w-0 flex-1">
-          {showRail ? <Rail items={railItems} selected={tab} onSelect={(id) => selectTab(id as ModelPickerTab)} onRight={focusSearch} /> : null}
+          {showRail ? <Rail items={railItems} selected={tab} onSelect={(id) => { if (agents.find((a) => a.id === id)?.locked) { setOpen(false); ui.openPlans(); } else selectTab(id as ModelPickerTab); }} onRight={focusSearch} /> : null}
 
           <div className={cn('flex min-w-0 flex-1 flex-col', showRail && 'border-s border-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]')}>
             <div className="shrink-0 px-3 pt-2">
@@ -1400,12 +1409,13 @@ export function ModelPicker({
                 // the plan line says what every model shares: a row's meter only where its own window says more
                 const badge = model && !mixed ? modelRowLimits(limitsOf(model.instanceId), lim, now) : lim;
                 const fav = r.kind === 'model' && r.isFavorite;
+                const locked = isLocked(r);
                 return (
                   <div
                     key={r.key}
                     {...rowProps}
                     aria-selected={cur}
-                    aria-disabled={(r.kind === 'model' && !!r.disabledReason) || undefined}
+                    aria-disabled={locked || (r.kind === 'model' && !!r.disabledReason) || undefined}
                     title={r.kind === 'model' ? r.disabledReason ?? undefined : undefined}
                     onMouseEnter={(e) => armHover(r, e.currentTarget)}
                     onMouseMove={(e) => { if (pointerMoved(e)) hoverRow(i); }}
@@ -1414,7 +1424,7 @@ export function ModelPicker({
                   >
                     {mixed && rowAgent ? <AgentMark agent={rowAgent} all={providers} size={15} inRow /> : null}
                     <span
-                      className={cn('min-w-0 truncate', model ? 'text-fg' : 'flex-1 text-fg-2', cur && 'font-medium', (lim?.tone === 'out' || (r.kind === 'model' && (r.unavailable || r.signedOut || r.disabledReason))) && 'opacity-60')}
+                      className={cn('min-w-0 truncate', model ? 'text-fg' : 'flex-1 text-fg-2', cur && 'font-medium', (locked || lim?.tone === 'out' || (r.kind === 'model' && (r.unavailable || r.signedOut || r.disabledReason))) && 'opacity-60')}
                       onPointerEnter={(e) => { const el = e.currentTarget; el.title = el.scrollWidth > el.clientWidth ? name : ''; }}
                     >
                       {name}
@@ -1428,10 +1438,11 @@ export function ModelPicker({
                         {r.kind === 'model' && r.showNewBadge ? <span className="shrink-0 rounded-[4px] bg-[color-mix(in_srgb,var(--ab-accent)_16%,transparent)] px-1 text-[10px] leading-[14px] font-semibold tracking-wide text-accent uppercase">{tr('chat.transcript.new')}</span> : null}
                         {r.kind === 'model' && r.unavailable ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{tr('prefs.computer.unavailable')}</span> : null}
                         {r.kind === 'model' && !r.disabledReason && rowNote?.(r.model.instanceId, r.model.slug)?.tag ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{rowNote(r.model.instanceId, r.model.slug)!.tag}</span> : null}
-                        {r.kind === 'model' && r.signedOut ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{tr('agents.model.signedOut')}</span> : null}
+                        {r.kind === 'model' && r.signedOut && !locked ? <span className="shrink-0 rounded-[4px] px-1 text-[10px] leading-[14px] text-muted shadow-[0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_14%,transparent)]">{tr('agents.model.signedOut')}</span> : null}
                       </span>
                     ) : null}
                     {cur ? <Icon icon={Check} size={14} className="shrink-0 text-accent" /> : null}
+                    {locked ? <LockedMark /> : null}
                     {badge ? <ModelLimitBadge limits={badge} now={now} /> : null}
                     {r.kind === 'model' ? (
                       <button

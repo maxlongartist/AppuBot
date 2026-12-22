@@ -6,6 +6,7 @@ import { Badge, Button, Menu, cn, type MenuItem } from '../../components/ui';
 import { call, confirm } from '../../lib/actions';
 import { terminalLabel } from '../../lib/platform';
 import { machineParams, t, useT } from '../../lib/i18n';
+import { LockedButton } from '../billing/Locked';
 import { useThisComputer } from '../cloud/thisComputer';
 import { pushToast, setState, ui } from '../../lib/store';
 
@@ -44,7 +45,8 @@ export function ProviderStatusBadge({ provider, className }: { provider: Provide
  * the login can't be told), a menu of its logins when it has several; a login that is a key opens `KeysDialog`; when
  * logged in, a ⋯ menu with Log in again, Log out if the agent can be signed out from here, and Remove saved key. Then
  * a per-agent refresh, which also starts an agent that can't be asked whether it is signed in, to see. `compact`
- * (onboarding's agent cards) keeps only Install / Log in.
+ * (onboarding's agent cards) keeps only Install / Log in. An agent the account's plan doesn't have (`locked`) keeps
+ * its sign-out, and its Log in opens the plans.
  */
 export function ProviderActions({ provider: p, className, compact }: { provider: Provider; className?: string; compact?: boolean }) {
   const tr = useT();
@@ -71,6 +73,7 @@ export function ProviderActions({ provider: p, className, compact }: { provider:
     setBusy(null);
   };
   const login = async (m: AuthMethod | undefined = methods[0]) => {
+    if (p.locked) return ui.openPlans();
     if (m?.vars?.length) return setKeysFor(m);
     if (signsInHere(p, m)) return setHereFor({ method: m });
     setBusy('auth');
@@ -125,10 +128,10 @@ export function ProviderActions({ provider: p, className, compact }: { provider:
   return (
     <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
       {signIn ? <CloudSignInDialog provider={p} onClose={() => setSignIn(false)} /> : null}
-      {v.kind === 'not_installed' ? (
+      {p.locked ? (v.kind === 'logged_in' ? null : <LockedButton size="sm">{tr('agents.login.action')}</LockedButton>) : v.kind === 'not_installed' ? (
         <Button size="sm" variant="secondary" icon={Download} loading={busy === 'install' || !!p.installing} onClick={() => void install()}>{p.installing ? tr('agents.install.installing') : onCloud && deviceSignIn(p) ? tr('agents.install.andLogin') : tr('agents.install.action')}</Button>
       ) : v.login === 'primary' ? loginButton('secondary') : null}
-      {v.login === 'secondary' ? loginButton('ghost') : null}
+      {v.login === 'secondary' && !p.locked ? loginButton('ghost') : null}
       {v.kind === 'logged_in' && !compact ? (
         <Menu
           className="min-w-[200px]"

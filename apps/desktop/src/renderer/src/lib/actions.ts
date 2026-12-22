@@ -17,6 +17,7 @@ import { drafts } from '../features/chat/attachments';
 import { moveDraft } from '../features/chat/drafts';
 import type { EventProps } from '@appubot/chat-core/analytics';
 import { track as trackEvent } from './analytics';
+import { openedPlans } from '../features/billing/Locked';
 
 /** Messages in the newest page of a thread (older ones page in as you scroll up). */
 export const FIRST_PAGE = 100;
@@ -49,6 +50,8 @@ export function toastCallError(e: unknown, title?: string, on: ComputerId = acti
   if (e instanceof GatewayError && e.code === 'not_connected' && activeComputer() === 'cloud') return;
   // a call to the computer you've since switched away from (or onto, mid-switch): nothing to tell about it any more
   if (e instanceof GatewayError && e.code === 'not_connected' && (on === 'cloud' || on !== activeComputer())) return;
+  // something the account's plan doesn't have: the plans say it
+  if (openedPlans(e)) return;
   pushToast({ title: title ?? tr('app.error.generic'), body: errorMessage(e), level: 'error' });
 }
 

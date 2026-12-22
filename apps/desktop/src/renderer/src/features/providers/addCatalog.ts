@@ -5,7 +5,7 @@
  * built-ins from the agents list, the providers from @appubot/connections' presets.
  */
 import { PROVIDER_PRESETS, type ProviderPreset } from '@appubot/connections';
-import type { PlanId, Provider, RegistryAgent, RegistryUnavailableAgent } from '@appubot/protocol';
+import type { PlanId, PlanOption, Provider, RegistryAgent, RegistryUnavailableAgent } from '@appubot/protocol';
 
 /** An agent: one built into AppuBot (`provider`), one from the registry to add, or one that can't run here. */
 export interface AgentWay {
@@ -159,9 +159,19 @@ export function isUnavailable(i: AddItem): boolean {
   return i.ways.length === 1 && i.ways[0]!.kind === 'agent' && !!i.ways[0]!.unavailable;
 }
 
-/** Whether something of it is already here: an agent that's on, or (`endpointPresets`) a provider with a key saved. */
+/** Whether every way in is one the account's plan doesn't have: the row opens the plans. One in use still opens, to disconnect it. */
+export function isLocked(i: AddItem, plans: readonly PlanOption[] = []): boolean {
+  return i.ways.every((w) => {
+    if (w.kind === 'agent') return !!w.provider?.locked && w.provider.auth?.state !== 'logged_in';
+    if (w.kind !== 'plan') return false;
+    const o = plans.find((p) => p.plan === w.plan);
+    return !!o?.locked && !o.connection;
+  });
+}
+
+/** Whether something of it is already here: an agent that's on (not one the plan doesn't have), or (`endpointPresets`) a provider with a key saved. */
 export function isAdded(i: AddItem, endpointPresets: ReadonlySet<string>): boolean {
-  return i.ways.some((w) => (w.kind === 'agent' ? !!w.provider && (!w.provider.builtin || w.provider.enabled) : w.kind === 'key' ? endpointPresets.has(w.preset.id) : w.kind === 'local' ? endpointPresets.has(w.type) : false));
+  return i.ways.some((w) => (w.kind === 'agent' ? !!w.provider && !w.provider.locked && (!w.provider.builtin || w.provider.enabled) : w.kind === 'key' ? endpointPresets.has(w.preset.id) : w.kind === 'local' ? endpointPresets.has(w.type) : false));
 }
 
 /** The items whose words have every word of `query` (any order). */

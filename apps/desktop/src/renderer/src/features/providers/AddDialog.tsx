@@ -7,12 +7,13 @@ import { Badge, Button, Dialog, FIELD_LABEL, Field, Icon, Input, SETTINGS_CARD, 
 import { call } from '../../lib/actions';
 import { native } from '../../lib/native';
 import { useThisComputer } from '../cloud/thisComputer';
-import { byId, pushToast, setState, upsertBy, useStore } from '../../lib/store';
+import { byId, pushToast, setState, ui, upsertBy, useStore } from '../../lib/store';
 import { ProviderActions, ProviderStatusBadge, refreshProviders } from './ProviderRow';
 import { reloadEndpoints, useEndpoints } from './endpoints';
 import { AddMark } from './providerLogos';
-import { buildAddCatalog, isAdded, isUnavailable, planItem, searchAdd, type AddItem, type AgentWay, type Way } from './addCatalog';
+import { buildAddCatalog, isAdded, isLocked, isUnavailable, planItem, searchAdd, type AddItem, type AgentWay, type Way } from './addCatalog';
 import { useBrainOn } from '../brain/brainStore';
+import { LockedMark } from '../billing/Locked';
 import { PlanPane } from '../brain/PlanPane';
 import { loadPlans, usePlans } from '../brain/planStore';
 import type { Registry } from './RegistryCatalog';
@@ -57,20 +58,20 @@ const FIELD_KEY: Record<string, Parameters<typeof t>[0]> = {
 };
 
 /** One line per row: its mark, its name, and what it is (Agent · Key) or that it's here already. */
-function ListRow({ item, added, onOpen }: { item: AddItem; added: boolean; onOpen: () => void }) {
+function ListRow({ item, added, locked, onOpen }: { item: AddItem; added: boolean; locked: boolean; onOpen: () => void }) {
   const tr = useT();
   const off = isUnavailable(item);
   const kinds = [...new Set(item.ways.map(wayLabel).filter(Boolean))].join(' · ');
   return (
     <button
-      type="button" onClick={onOpen}
-      className={cn('flex w-full items-center gap-3 px-3 py-2 text-start hover:bg-[color-mix(in_srgb,var(--ab-fg)_4%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] focus-visible:outline-none', off && 'opacity-55')}
+      type="button" onClick={onOpen} aria-disabled={locked || undefined}
+      className={cn('flex w-full items-center gap-3 px-3 py-2 text-start hover:bg-[color-mix(in_srgb,var(--ab-fg)_4%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] focus-visible:outline-none', (off || locked) && 'opacity-55')}
     >
       <AddMark mark={item.mark} name={itemName(item)} size={28} />
       <span className="min-w-0 flex-1 truncate text-copy font-medium text-fg">{itemName(item)}</span>
       {added ? <Badge tone="success" className="shrink-0">{tr('agents.registry.added')}</Badge>
         : kinds ? <span className="shrink-0 text-note text-muted">{kinds}</span> : null}
-      <Icon icon={ChevronRight} size={14} className="shrink-0 text-muted" />
+      {locked ? <LockedMark size={14} /> : <Icon icon={ChevronRight} size={14} className="shrink-0 text-muted" />}
     </button>
   );
 }
@@ -78,6 +79,7 @@ function ListRow({ item, added, onOpen }: { item: AddItem; added: boolean; onOpe
 function List({ items, onOpen }: { items: AddItem[]; onOpen: (i: AddItem) => void }) {
   const tr = useT();
   const [query, setQuery] = useState('');
+  const plans = usePlans((s) => s.view?.plans);
   const endpoints = useEndpoints();
   const here = useMemo(() => new Set(endpoints.map((e) => e.preset ?? (e.kind === 'openai' ? CUSTOM_PRESET_ID : e.kind))), [endpoints]);
   const shown = searchAdd(items, query, itemName);
@@ -89,7 +91,7 @@ function List({ items, onOpen }: { items: AddItem[]; onOpen: (i: AddItem) => voi
       </div>
       {shown.length ? (
         <div className={cn(SETTINGS_CARD, 'min-h-0 overflow-y-auto py-1')}>
-          {shown.map((i) => <ListRow key={i.key} item={i} added={isAdded(i, here)} onOpen={() => onOpen(i)} />)}
+          {shown.map((i) => { const locked = isLocked(i, plans); return <ListRow key={i.key} item={i} added={!locked && isAdded(i, here)} locked={locked} onOpen={() => (locked ? ui.openPlans() : onOpen(i))} />; })}
         </div>
       ) : <p className="px-1 py-6 text-center text-ui text-muted">{tr('agents.add.noMatch', { query: query.trim() })}</p>}
     </div>
@@ -120,7 +122,7 @@ function AgentPane({ way, registry, actions }: { way: AgentWay; registry: Regist
         <div className={cn(SETTINGS_CARD, 'flex items-center gap-3 px-4 py-3')}>
           <div className="min-w-0 flex-1"><ProviderStatusBadge provider={provider} /></div>
           {provider.enabled ? <ProviderActions provider={provider} /> : null}
-          <Switch label={tr('prefs.providers.enable', { name: provider.name })} checked={provider.enabled} onChange={(v) => void setOn(v)} />
+          <Switch label={tr('prefs.providers.enable', { name: provider.name })} checked={provider.enabled && !provider.locked} onChange={(v) => (provider.locked ? ui.openPlans() : void setOn(v))} />
         </div>
       ) : null}
       {site ? (

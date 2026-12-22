@@ -223,6 +223,18 @@ export function seesNotice(ctx: CoreCtx, n: NoticeAbout, caller: Caller): boolea
     && (!w || seesWorkflow(ctx, w, caller));
 }
 
+/** Whose private bots a notice is about, as `Bot.memberId` names them (`''`: the computer's own account's, or a bot that is gone); none, and it is everyone's. */
+export function noticeOwners(ctx: CoreCtx, n: NoticeAbout): string[] {
+  const s = ctx.s;
+  const thread = n.threadId ? s.threads.get(n.threadId) : undefined;
+  const ids = [
+    ...(n.botIds ?? []), ...(thread ? [thread.botId] : []),
+    ...(n.groupId ? s.groups.list().find((g) => g.id === n.groupId)?.botIds ?? [] : []),
+    ...(n.workflowId ? workflowBots(s.workflows.list().find((w) => w.id === n.workflowId)?.nodes) : []),
+  ];
+  return [...new Set(ids.map((id) => s.bots.get(id)).filter((b) => !b?.shared).map((b) => (b ? ownerOf(b) : '')))];
+}
+
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Rec) : undefined);
 

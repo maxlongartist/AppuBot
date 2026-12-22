@@ -644,9 +644,13 @@ export const CloudDesktopLinkSchema = z.object({
 });
 export type CloudDesktopLink = z.infer<typeof CloudDesktopLinkSchema>;
 
-/** what the backend keeps of a notice: the bot's name and the kind, never text (§5.8 item 8) */
+/**
+ * what the backend keeps of a notice: the bot's name and the kind, never text (§5.8 item 8). `owners`: whose private
+ * bots it is about, as `Bot.memberId` names them (`''`: the computer's own account's; none: everyone's), which the
+ * backend gives each reader their notices by. Absent from a computer on an older version, and in what a reader gets.
+ */
 export const CloudNoticeKind = z.enum(['done', 'failed', 'needs-you']);
-export const CloudNoticeSchema = z.object({ seq: z.number().int().positive(), at: Ms, bot: z.string().max(80), kind: CloudNoticeKind, threadId: z.string().optional() });
+export const CloudNoticeSchema = z.object({ seq: z.number().int().positive(), at: Ms, bot: z.string().max(80), kind: CloudNoticeKind, threadId: z.string().optional(), owners: z.array(z.string()).optional().catch(undefined) });
 export type CloudNotice = z.infer<typeof CloudNoticeSchema>;
 /** `GET /v1/computer/notices?after=<seq>` */
 export const CloudNoticesSchema = z.object({ seq: z.number().int().nonnegative(), items: z.array(CloudNoticeSchema) });

@@ -283,6 +283,20 @@ describe('a notice reaches the people who may use the bot it is about', () => {
     expect(await heard('Phone paired', () => core.services.notifications.notify({ title: 'Phone paired' }))).toEqual(live(di, el, account));
   });
 
+  it('one counted for the Mac says whose private bots it is about, and nobody once they are shared', async () => {
+    const counted = (raise: () => unknown) => { const seq = core.services.notifications.noticeSeq(); raise(); return core.services.notifications.noticesSince(seq).map((n) => [...n.owners].sort()); };
+    const says = (botId: string, more: { groupId?: string } = {}) => () => core.services.notifications.notify({ title: 'Done', ...more, push: { kind: 'done', botId, botName: 'Bot', text: 'Done' } });
+    const own = (await account.call('bots.create', { name: 'Own bot', providerId: 'claude-code' })).result as Bot;
+    const group = core.services.groups.create({ name: 'Both', botIds: [diBot.id, elBot.id] });
+    expect(counted(says(diBot.id))).toEqual([['acc_di']]);
+    expect(counted(says(own.id))).toEqual([['']]);
+    expect(counted(says(diBot.id, { groupId: group.id }))).toEqual([['acc_di', 'acc_el']]);
+    await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+    expect(counted(says(diBot.id))).toEqual([[]]);
+    expect(counted(says(diBot.id, { groupId: group.id }))).toEqual([['acc_el']]);
+    await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+  });
+
   describe('and so do a workflow’s live events', () => {
     let workflowId: string;
     const at = { x: 0, y: 0 };

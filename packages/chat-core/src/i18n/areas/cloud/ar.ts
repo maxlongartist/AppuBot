@@ -638,6 +638,7 @@ export default {
   'cloud.view.refusedMessage': 'رفض كمبيوتر AppuBot الخاص بك هذه الرسالة.',
   'cloud.view.openFailedTeam': 'تعذّر فتح كمبيوتر AppuBot الخاص بفريقك',
   'cloud.view.openFailed': 'تعذّر فتح كمبيوتر AppuBot الخاص بك',
+  'cloud.view.lostAccess': 'لم يعد لديك وصول إلى {name}',
   'cloud.view.wakeTimeout': 'لم يستيقظ كمبيوتر AppuBot الخاص بك في الوقت المناسب. أعد المحاولة بعد دقيقة.',
   'cloud.view.refusedThis': 'رفض كمبيوتر AppuBot الخاص بك هذا الـ{machine}. سجّل الخروج ثم الدخول مجددًا.',
   'cloud.files.downloadFailed': 'فشل التنزيل ({status}).',

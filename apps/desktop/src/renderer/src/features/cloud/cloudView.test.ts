@@ -234,6 +234,11 @@ describe('teams', async () => {
     expect(hasPersonalPlan(onlyTeam)).toBe(false);
     expect(cloudTargets(onlyTeam)).toEqual([{ team: 'team_acme', teamName: 'Acme', name: 'Acme Cloud Computer', warn: false }]);
     expect(targetName(view({ state: 'running', account: { name: 'Ada Lovelace' } }), undefined)).toBe('Ada’s Cloud Computer');
+    // one whose bots run in the cloud itself stays, its old computer stopped or gone
+    for (const state of ['stopped', 'deleted', 'none'] as const) {
+      const moved = { ...onlyTeam, teams: [{ ...onlyTeam.teams![0]!, computer: { state, noticeSeq: 0 }, brain: true }] };
+      expect(cloudTargets(moved)).toEqual([{ team: 'team_acme', teamName: 'Acme', name: 'Acme Cloud Computer', warn: false }]);
+    }
     // a team still being set up isn't in the switcher yet
     const settingUp = { ...onlyTeam, teams: [{ ...onlyTeam.teams![0]!, computer: { state: 'provisioning' as const, noticeSeq: 0 } }] };
     expect(teamsWithComputer(settingUp)).toEqual([]);

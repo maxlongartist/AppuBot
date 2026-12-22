@@ -528,6 +528,7 @@ export default {
   'cloud.view.refusedMessage': '你的 AppuBot 电脑拒绝了这条消息。',
   'cloud.view.openFailedTeam': '无法打开团队的 AppuBot 电脑',
   'cloud.view.openFailed': '无法打开你的 AppuBot 电脑',
+  'cloud.view.lostAccess': '你已无法访问 {name}',
   'cloud.view.wakeTimeout': '你的 AppuBot 电脑没有及时唤醒。请一分钟后再试。',
   'cloud.view.refusedThis': '你的 AppuBot 电脑拒绝了这台{machine}。请退出后重新登录。',
   'cloud.files.downloadFailed': '下载失败（{status}）。',

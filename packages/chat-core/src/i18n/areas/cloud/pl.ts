@@ -594,6 +594,7 @@ export default {
   'cloud.view.refusedMessage': 'Twój komputer AppuBot odrzucił tę wiadomość.',
   'cloud.view.openFailedTeam': 'Nie udało się otworzyć komputera AppuBot zespołu',
   'cloud.view.openFailed': 'Nie udało się otworzyć Twojego komputera AppuBot',
+  'cloud.view.lostAccess': 'Nie masz już dostępu: {name}',
   'cloud.view.wakeTimeout': 'Twój komputer AppuBot nie obudził się na czas. Spróbuj ponownie za minutę.',
   'cloud.view.refusedThis': 'Twój komputer AppuBot odrzucił to urządzenie ({machine}). Wyloguj się i zaloguj ponownie.',
   'cloud.files.downloadFailed': 'Pobieranie nie powiodło się ({status}).',

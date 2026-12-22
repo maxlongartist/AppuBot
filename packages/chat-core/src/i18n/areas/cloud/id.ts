@@ -528,6 +528,7 @@ export default {
   'cloud.view.refusedMessage': 'Komputer AppuBot Anda menolak pesan ini.',
   'cloud.view.openFailedTeam': 'Tidak bisa membuka komputer AppuBot tim Anda',
   'cloud.view.openFailed': 'Tidak bisa membuka komputer AppuBot Anda',
+  'cloud.view.lostAccess': 'Anda tidak lagi punya akses ke {name}',
   'cloud.view.wakeTimeout': 'Komputer AppuBot Anda tidak bangun tepat waktu. Coba lagi dalam satu menit.',
   'cloud.view.refusedThis': 'Komputer AppuBot Anda menolak {machine} ini. Keluar lalu masuk lagi.',
   'cloud.files.downloadFailed': 'Unduhan gagal ({status}).',

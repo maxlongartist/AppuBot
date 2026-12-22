@@ -12,7 +12,7 @@ import { ScreenSurface, openCloudDesktop, useScreenTitle } from './DesktopView';
 import { RepairDialog } from './FixComputer';
 import { releaseScreen, retryScreen, useCloudDesktop, useScreen, wantScreen } from './screenSession';
 import { mayStream, screenCard, type ScreenCard, type ScreenPhase } from './screenView';
-import { computerOfBot, sandboxScreenState, useBrainOwn, useSandbox } from '../brain/brainSandbox';
+import { computerOfBot, sandboxScreenState, useBrainComputer, useSandbox } from '../brain/brainSandbox';
 import { SandboxList } from '../brain/SandboxList';
 
 /*
@@ -45,8 +45,8 @@ export function ComputerPanel() {
   const teamView = link.team ? account?.teams?.find((t) => t.team.id === link.team) : undefined;
   // a team's computer, or one more of the person's own, reads as its own view (its plan and state)
   const view = viewOfSlot(account, link.team);
-  // the account's own cloud is its brain: the computer is the one on demand, read in a computer's words
-  const own = useBrainOwn() && !link.team;
+  // a cloud that is its account's brain: the computer is the one on demand, read in a computer's words
+  const own = useBrainComputer(link.team);
   const one = useSandbox((s) => s.status);
   const all = useSandbox((s) => s.computers);
   // several: the card is one that is on, else the person's own; the list under it has them all
@@ -87,13 +87,13 @@ export function ComputerPanel() {
 
   const wake = () => {
     // the computer on demand streams once it is ready (its status says so), and not at all when it can't start
-    if (own) { void startCloud(); return; }
+    if (own) { void startCloud(link.team); return; }
     setWoke(true);
     void startCloud(link.team);
     retryScreen();
   };
   const tryAgain = () => {
-    if (state.stopped) { void startCloud(); return; }
+    if (state.stopped) { void startCloud(link.team); return; }
     if (link.conn === 'closed' || link.conn === 'unauthorized' || link.error) void switchComputer('cloud', link.team);
     else retryScreen();
   };

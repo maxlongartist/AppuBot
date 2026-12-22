@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudAccountView, CloudComputer, CloudSubscription, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import {
-  EXTRA_COMPUTERS_MAX, cloudPhase, computerAsView, extraComputers, firstComputerName, heldComputers, launchComputer, mayAddComputer,
+  EXTRA_COMPUTERS_MAX, cloudPhase, computerAsView, extraComputers, firstComputerName, heldComputers, launchCloud, launchComputer, mayAddComputer,
   savedCloudComputer, viewOfSlot, workingClouds,
 } from './cloudPhase';
 
@@ -60,6 +60,33 @@ describe('workingClouds', () => {
     expect(workingClouds(view({ signedIn: false }))).toEqual([]);
     expect(workingClouds(null)).toEqual([]);
     expect(workingClouds(teamOnly(team('acme', 'none')))).toEqual([]);
+  });
+});
+
+describe('launchCloud, with the person’s own cloud and a shared plan’s both the brain', () => {
+  const view = (plan: boolean, more: object = {}) => ({ signedIn: true, paired: false, brain: true, account: { id: 'acc', ...(plan ? { subscription: { status: 'active', plan: 'pro' } } : {}) }, teams: [{ team: { id: 'sam', name: 'Sam' }, paired: false, brain: true }], ...more }) as never;
+  const app = { web: false, wire: true };
+  const web = { web: true, wire: true };
+
+  it('opens the one used last; else that of their own plan; else the shared one', () => {
+    for (const o of [app, web]) {
+      expect(launchCloud(view(true), 'cloud:sam', o)).toEqual({ team: 'sam' });
+      expect(launchCloud(view(false), 'cloud', o)).toEqual({});
+      expect(launchCloud(view(true), null, o)).toEqual({});
+      expect(launchCloud(view(false), null, o)).toEqual({ team: 'sam' });
+      expect(launchCloud(view(false, { brain: undefined }), 'cloud', { ...o, wire: false })).toEqual({ team: 'sam' });
+    }
+  });
+
+  it('never opens the shared one in place of their own while that is still being asked', () => {
+    expect(launchCloud(view(true), null, { web: false, wire: false })).toBeNull();
+  });
+
+  it('their own alone: the web app always opens on it, the desktop app when it was used last', () => {
+    const alone = view(false, { teams: [] });
+    expect(launchCloud(alone, null, web)).toEqual({});
+    expect(launchCloud(alone, 'cloud', app)).toEqual({});
+    expect(launchCloud(alone, null, app)).toBeNull();
   });
 });
 

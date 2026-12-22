@@ -894,7 +894,8 @@ export const CloudComputerRenameRequestSchema = z.object({ name: z.string().trim
 export const CloudOverviewSchema = z.object({
   account: CloudAccountSchema,
   computer: CloudComputerSchema,
-  teams: z.array(z.object({ team: CloudTeamSchema, computer: CloudComputerSchema.optional() })),
+  /** `brain`: the plan's bots run in the cloud itself, and this person may open them there (`POST /v1/brain/ticket` with its id). Absent: not */
+  teams: z.array(z.object({ team: CloudTeamSchema, computer: CloudComputerSchema.optional(), brain: z.boolean().optional().catch(undefined) })),
   failedTeams: z.array(z.string()).optional(),
   /**
    * The person's computers beyond their first (`computer` above stays the first). Absent from a backend from before
@@ -1134,9 +1135,10 @@ export const CloudAccountViewSchema = z.object({
   signingIn: z.boolean().optional(),
   /**
    * The teams this person is in, each with its shared computer as last read and whether this Mac is paired to it
-   * (the switcher shows This Mac / My cloud / each team by name). Absent from a core from before teams.
+   * (the switcher shows This Mac / My cloud / each team by name). `brain`: its bots run in the cloud itself, opened
+   * there with no pairing (`CloudOverview.teams`). Absent from a core from before teams.
    */
-  teams: z.array(z.object({ team: CloudTeamSchema, computer: CloudComputerSchema.optional(), paired: z.boolean() })).optional(),
+  teams: z.array(z.object({ team: CloudTeamSchema, computer: CloudComputerSchema.optional(), paired: z.boolean(), brain: z.boolean().optional().catch(undefined) })).optional(),
   /**
    * The person's computers beyond their first (`computer` above), each as last read and whether this Mac is paired
    * to it. Absent from a core from before more computers, and where the backend lists none.

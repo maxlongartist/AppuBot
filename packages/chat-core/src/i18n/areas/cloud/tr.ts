@@ -550,6 +550,7 @@ export default {
   'cloud.view.refusedMessage': 'AppuBot bilgisayarınız bu mesajı reddetti.',
   'cloud.view.openFailedTeam': 'Ekibinizin AppuBot bilgisayarı açılamadı',
   'cloud.view.openFailed': 'AppuBot bilgisayarınız açılamadı',
+  'cloud.view.lostAccess': '{name} için artık erişiminiz yok',
   'cloud.view.wakeTimeout': 'AppuBot bilgisayarınız zamanında uyanmadı. Bir dakika sonra tekrar deneyin.',
   'cloud.view.refusedThis': 'AppuBot bilgisayarınız bu {machine} cihazını reddetti. Oturumu kapatıp yeniden açın.',
   'cloud.files.downloadFailed': 'İndirme başarısız oldu ({status}).',

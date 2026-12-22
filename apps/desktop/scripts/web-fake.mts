@@ -8,6 +8,9 @@
  * `FAKE_BRAIN=1` makes the account's cloud its brain, answering the computer's protocol at `/v1/brain/gw` (the plain
  * socket with a ticket, its files and uploads), relayed to the same core, so the web app's cloud slot runs on the brain.
  * `FAKE_SANDBOXES=1` with it: the account has several computers on demand, one for each bot.
+ * `FAKE_SHARED=1`: the person is on Sam's plan, whose bots run in the cloud, and has none of their own (with
+ * `FAKE_BRAIN=1`, theirs too, played by the same core). Only asks that name Sam's account reach Sam's;
+ * `POST /v1/fake/unshare` takes the person off it, their connections to it ended.
  * The person's AI plans (`/v1/plans`) connect there too, each sign-in done a few seconds after its link shows (Claude's
  * once its code is sent); `FAKE_PLANS=locked`: as on Free.
  * Nothing here reaches a real service, and every file it writes is under a temporary folder.
@@ -25,7 +28,9 @@ import { FakeRuntime } from '../src/main/core/testing/fakeRuntime';
 import { silentLogger } from '../src/main/core/util';
 
 const PORT = Number(process.env.FAKE_PORT ?? 8799);
-const BRAIN = process.env.FAKE_BRAIN === '1';
+const SHARED = process.env.FAKE_SHARED === '1';
+const OWN_BRAIN = process.env.FAKE_BRAIN === '1';
+const BRAIN = OWN_BRAIN || SHARED;
 const COOKIE = 'appubot_web_fake';
 const root = mkdtempSync(join(tmpdir(), 'appubot-web-fake-'));
 const cloud: CloudDeps = { publicUrl: '', controlToken: 'fake', backendUrl: 'http://127.0.0.1:1', backendToken: 'fake', maxLiveSessions: 3 };
@@ -48,6 +53,12 @@ if (BRAIN) s.groups.create({ name: 'Launch', botIds: s.bots.list().map((b) => b.
 
 const now = Date.now();
 const account = { id: 'acct_fake', email: 'you@example.com', name: 'You', createdAt: now - 86_400_000, status: 'active' as const, plan: 'pro' as const, interval: 'monthly' as const, region: 'us' as const, subscription: { status: 'active' as const, plan: 'pro' as const, interval: 'monthly' as const, periodStart: now - 86_400_000, periodEnd: now + 29 * 86_400_000, cancelAtPeriodEnd: false }, signupsOpen: true, emailVerified: true, teams: [] };
+const sam = { id: 'acct_sam', name: 'Sam', role: 'member' as const, members: 2, workspace: true };
+if (SHARED && !OWN_BRAIN) for (const k of ['status', 'plan', 'interval', 'subscription'] as const) delete (account as Partial<typeof account>)[k];
+if (SHARED) (account.teams as unknown[]).push(sam);
+/** the account an ask names, refused where that cloud isn't this person's to open */
+let shared = SHARED;
+const refused = (named: string | null | undefined): string | null => (named ? (shared && named === sam.id ? null : 'forbidden') : OWN_BRAIN ? null : 'brain_off');
 const computer = (): CloudComputer => CloudComputerSchema.parse({
   state: 'running', noticeSeq: 0,
   plan: { id: 'pro', name: 'Pro', interval: 'monthly', region: 'us', shape: { cpu: 2, memory: 4, disk: 40 } },
@@ -77,10 +88,23 @@ const server = createServer((req, res) => {
     if (!path.startsWith('/v1/')) return json(res, 404, { error: { code: 'not_found', message: 'No such route.' } });
     if (path === '/v1/billing/catalog') return json(res, 404, { error: { code: 'not_found', message: 'No catalog here.' } });
     if (req.headers['x-appubot-web'] !== '1' || !signedIn(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'Sign in again.' } });
-    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: BRAIN ? { state: 'none', noticeSeq: 0 } : computer(), teams: [], ...(BRAIN ? { brain: true } : {}) }));
+    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: BRAIN ? { state: 'none', noticeSeq: 0 } : computer(), teams: shared ? [{ team: { ...sam, used: 2, minMembers: 1, maxMembers: 3, people: [], canManage: false }, computer: { state: 'stopped', noticeSeq: 0 }, brain: true }] : [], ...(OWN_BRAIN ? { brain: true } : {}) }));
+    if (SHARED && path === '/v1/fake/unshare') {
+      shared = false;
+      (account.teams as unknown[]).length = 0;
+      for (const ws of sharedSockets) { ws.send(JSON.stringify({ type: 'hello', ok: false, code: 'revoked', error: 'You’re no longer on this account.' })); ws.close(4003, 'removed from the account'); }
+      return json(res, 200, { ok: true });
+    }
+    if (BRAIN && (path.startsWith('/v1/brain/gw/') || path.startsWith('/v1/brain/sandbox'))) {
+      const no = refused(url.searchParams.get('account'));
+      if (no) return json(res, 403, { error: { code: no, message: 'You can’t reach that account’s cloud.' } });
+    }
     if (BRAIN && path === '/v1/brain/ticket' && req.method === 'POST') {
+      const asked = JSON.parse(await new Promise<string>((ok) => { let b = ''; req.on('data', (c: Buffer) => { b += c; }); req.on('end', () => ok(b)); }) || '{}') as { account?: string };
+      const no = refused(asked.account);
+      if (no) return json(res, 403, { error: { code: no, message: 'You can’t reach that account’s cloud.' } });
       const ticket = randomBytes(18).toString('base64url');
-      tickets.set(ticket, Date.now() + 60_000);
+      tickets.set(ticket, { until: Date.now() + 60_000, shared: !!asked.account });
       return json(res, 200, { ticket, expiresAt: Date.now() + 60_000 });
     }
     // the brain's plan and usage (Settings › Usage's cloud card): a free week four days from its end
@@ -177,7 +201,10 @@ const planDone = (s: PlanSignIn, ms: number): void => {
 };
 
 /** the brain's gateway, played by the core: its routes with the owner's token, as the brain answers with the session */
-const tickets = new Map<string, number>();
+const tickets = new Map<string, { until: number; shared: boolean }>();
+const sharedSockets = new Set<WebSocket>();
+/** the shared plan's Usage Credits, asked over its connection; their history is its owner's */
+const sharedCredits = { left: 412.5, level: 'ok', month: { left: 412.5, total: 500, endsAt: now + 23 * 86_400_000, next: 500 }, bought: 0, restricted: [] };
 const SANDBOXES = BRAIN && process.env.FAKE_SANDBOXES === '1';
 let computers: SandboxComputer[] = SANDBOXES ? [
   { id: 'sbx_1', size: '2x4', phase: 'ready', startedAt: now - 72 * 60_000, botId: s.bots.list().find((b) => b.name === 'Scout')!.id, botName: 'Scout', busy: true, credits: 1.42, creditsPerHour: 1.18 },
@@ -212,13 +239,15 @@ async function toCore(req: IncomingMessage, res: ServerResponse, rest: string): 
   res.writeHead(r.status, out);
   res.end(Buffer.from(await r.arrayBuffer()));
 }
+interface BrainFrame { type?: string; token?: string; id?: string; method?: string }
 const wire = new WebSocketServer({ noServer: true });
 function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer): void {
   const ticket = new URL(req.url ?? '/', 'http://x').searchParams.get('ticket') ?? '';
-  const until = tickets.get(ticket);
+  const given = tickets.get(ticket);
   tickets.delete(ticket);
-  if (!until || until < Date.now()) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+  if (!given || given.until < Date.now()) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
   wire.handleUpgrade(req, socket, head, (ws) => {
+    if (given.shared) { sharedSockets.add(ws); ws.on('close', () => sharedSockets.delete(ws)); }
     const upstream = new WebSocket(`ws://127.0.0.1:${core.gateway.port}/ws`);
     const early: string[] = [];
     upstream.on('open', () => { for (const m of early.splice(0)) upstream.send(m); });
@@ -227,7 +256,17 @@ function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex,
     ws.on('message', (m) => {
       let text = String(m);
       // the ticket stood in for the session: the core's hello takes its own token
-      try { const f = JSON.parse(text) as { type?: string; token?: string }; if (f.type === 'connect') text = JSON.stringify({ ...f, token: core.ownerToken }); } catch { /* not JSON: passed on */ }
+      try {
+        const f = JSON.parse(text) as BrainFrame & { items?: BrainFrame[] };
+        if (f.type === 'connect') text = JSON.stringify({ ...f, token: core.ownerToken });
+        else if (given.shared) {
+          const calls = f.type === 'batch' ? f.items ?? [] : [f];
+          const rest = calls.filter((c) => !c.method?.startsWith('credits.'));
+          for (const c of calls) if (!rest.includes(c)) ws.send(JSON.stringify({ type: 'res', id: c.id, ...(c.method === 'credits.get' ? { ok: true, result: sharedCredits } : { ok: false, error: { code: 'forbidden', message: 'This connection can’t do that.' } }) }));
+          if (!rest.length) return;
+          text = JSON.stringify(f.type === 'batch' ? { ...f, items: rest } : f);
+        }
+      } catch { /* not JSON: passed on */ }
       if (upstream.readyState === WebSocket.OPEN) upstream.send(text); else early.push(text);
     });
     ws.on('close', () => upstream.close());

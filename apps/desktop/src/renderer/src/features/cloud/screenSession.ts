@@ -9,7 +9,7 @@ import { RECONNECT_GIVE_UP, autoStart, rateOver, reconnectDelayMs, stepQuality, 
 import { CLIPBOARD_MAX, PREVIEW_LEVELS, PREVIEW_PACE_MS, XK_CONTROL_L, controlUntil, localControl, screenRefused, screenUrl, shortcutKeysym, type ScreenPhase } from './screenView';
 import { ViewerChannel } from './viewerChannel';
 import { ScreenWants } from './screenWants';
-import { brainOwnView, loadSandbox, sandboxGone, sandboxStopped } from '../brain/brainSandbox';
+import { brainComputerView, loadSandbox, sandboxGone, sandboxStopped } from '../brain/brainSandbox';
 
 /*
  * The screen of your AppuBot computer (or a team's), one connection for every view of it in this window: the side
@@ -272,7 +272,7 @@ async function fetchLink(): Promise<void> {
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   const my = ++gen;
   // a computer on demand that went isn't made again to reconnect: Try again (or Wake) starts one
-  if (failures && !runningTeam && brainOwnView(useCloud.getState().view)) {
+  if (failures && brainComputerView(useCloud.getState().view, runningTeam)) {
     await loadSandbox();
     if (my !== gen || !running) return;
     if (sandboxGone(runningSandbox)) { refuse(sandboxStopped(runningSandbox) ?? t('cloud.screen.dropped')); return; }
@@ -281,7 +281,7 @@ async function fetchLink(): Promise<void> {
   const l = (await desktopLink(runningTeam, runningSandbox)) ?? null;
   if (my !== gen || !running) return;
   if (!l) {
-    const stopped = runningTeam ? undefined : sandboxStopped(runningSandbox);
+    const stopped = brainComputerView(useCloud.getState().view, runningTeam) ? sandboxStopped(runningSandbox) : undefined;
     if (stopped) { refuse(stopped); return; }
     if (runningSandbox && sandboxGone(runningSandbox)) { refuse(t('cloud.screen.dropped')); return; }
     if (failures) { lost(t('cloud.screen.noLink')); return; }

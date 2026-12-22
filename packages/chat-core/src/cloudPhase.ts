@@ -186,6 +186,22 @@ export function viewOfSlot<V extends CloudAccountView | null | undefined>(v: V, 
   return t ? teamAsView(v, t) : v;
 }
 
+/**
+ * Whether a cloud's bots run in the cloud itself, with no computer of its own to pair with or wake: the person's own
+ * (no `slot`), or a shared plan's or team's by its id.
+ */
+export function onBrain(v: CloudAccountView | null | undefined, slot?: string | null): boolean {
+  if (!v?.signedIn) return false;
+  if (!slot) return v.brain === true && v.brainWire === true;
+  return v.teams?.find((t) => t.team.id === slot)?.brain === true;
+}
+
+/** Whether the person has a plan of their own that runs their cloud (not ended, nor on hold). */
+export function ownPlanWorks(v: CloudAccountView | null | undefined): boolean {
+  const a = v?.account;
+  return !!a?.subscription && a.subscription.status !== 'on_hold' && a.status !== 'ended' && a.status !== 'deleted';
+}
+
 /* ------------------------------------------------------------------ the computers that can work */
 
 /**
@@ -205,7 +221,7 @@ export function workingClouds(v: CloudAccountView | null | undefined): CloudSpot
   }
   for (const t of v.teams ?? []) {
     const tv = teamAsView(v, t);
-    if (hasComputer(tv) && canWork(cloudPhase(tv))) out.push({ team: t.team.id });
+    if (t.brain || (hasComputer(tv) && canWork(cloudPhase(tv)))) out.push({ team: t.team.id });
   }
   return out;
 }
@@ -230,4 +246,19 @@ export function launchComputer(saved: string | null | undefined, usable: readonl
   const last = savedCloudComputer(saved);
   if (last && usable.some((u) => sameSpot(u, last))) return last;
   return usable[0] ?? null;
+}
+
+/**
+ * `launchComputer` for an account whose cloud may be its brain. `wire`: its own answers as a gateway now; `web`: the web
+ * app, which always opens on a cloud. The person's own comes before one shared with them, as their computer did, unless
+ * the shared one was used last or they have no plan of their own.
+ */
+export function launchCloud(v: CloudAccountView | null | undefined, saved: string | null | undefined, o: { web: boolean; wire: boolean }): CloudSpot | null {
+  const target = launchComputer(saved, workingClouds(v));
+  if (target?.team && onBrain(v, target.team)) {
+    const own = v?.brain === true && savedCloudComputer(saved)?.team !== target.team && (saved === 'cloud' || ownPlanWorks(v));
+    // their own still being asked: this computer meanwhile, never someone else's
+    return !own ? target : o.wire ? {} : null;
+  }
+  return o.wire && (o.web || saved === 'cloud') ? {} : target;
 }

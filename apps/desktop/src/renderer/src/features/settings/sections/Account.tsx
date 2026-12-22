@@ -179,6 +179,7 @@ function ComputersGroup({ view }: { view: CloudAccountView }) {
 function TeamComputerRow({ view, entry }: { view: CloudAccountView; entry: CloudTeamView }) {
   const t = useT();
   const tv = teamAsView(view, entry);
+  // (its bots in the cloud itself: its old computer has no state to show)
   const phase = cloudPhase(tv);
   const plan = entry.team.plan ? planName(view, entry.team.plan) : '';
   const line = [plan, tn('cloud.account.sharedWith', entry.team.members), entry.team.canManage ? t('cloud.account.youAdmin') : ''].filter(Boolean).join(' · ');
@@ -186,10 +187,10 @@ function TeamComputerRow({ view, entry }: { view: CloudAccountView; entry: Cloud
     <ComputerRow
       tile={<CloudTile team={entry.team.name} size={36} />}
       name={computerDisplayName({ team: entry.team.name })}
-      phase={entry.computer ? phase : undefined}
+      phase={entry.computer && !entry.brain ? phase : undefined}
       view={tv}
       line={line}
-      computer={entry.computer}
+      computer={entry.brain ? undefined : entry.computer}
       team={entry.team.id}
       admin={entry.team.canManage}
       action={(

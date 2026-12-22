@@ -12,14 +12,14 @@ import { useNow } from '../../lib/hooks';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { openCloudDesktop } from '../cloud/DesktopView';
-import { computerOfBot, startSandbox, stopSandbox, useBrainOwn, useSandbox } from './brainSandbox';
+import { computerOfBot, startSandbox, stopSandbox, useBrainComputer, useSandbox } from './brainSandbox';
 
 /** All of them, their count over how many the plan allows; nothing while there are none (or the backend keeps only one). */
 export function SandboxList({ className, titleClass }: { className?: string; titleClass?: string }) {
   const t = useT();
   const now = useNow(30_000);
   const list = useSandbox((s) => s.computers);
-  if (!useBrainOwn() || !list?.computers.length) return null;
+  if (!useBrainComputer(useSandbox((s) => s.team)) || !list?.computers.length) return null;
   const on = list.computers.filter((c) => c.phase !== 'none').length;
   return (
     <section className={className ?? 'mt-5'} aria-label={t('nav.computers')}>
@@ -39,7 +39,7 @@ export async function openBotComputer(botId: string, from?: DOMRect): Promise<vo
     try { await startSandbox({ botId }); } catch (e) { toastCallError(e); return; }
   }
   const c = own();
-  if (c) openCloudDesktop(undefined, { sandbox: c.id, ...(from ? { from } : {}) });
+  if (c) openCloudDesktop(useSandbox.getState().team, { sandbox: c.id, ...(from ? { from } : {}) });
 }
 
 function ComputerRow({ computer: c, now }: { computer: SandboxComputer; now: number }) {
@@ -56,7 +56,7 @@ function ComputerRow({ computer: c, now }: { computer: SandboxComputer; now: num
     <div className={cn('flex items-center gap-2 rounded-row px-2 py-1.5', ready && ROW_HOVER)}>
       <button
         type="button" disabled={!ready} aria-label={t('files.open', { name: title })}
-        onClick={(e) => openCloudDesktop(undefined, { sandbox: c.id, from: e.currentTarget.getBoundingClientRect() })}
+        onClick={(e) => openCloudDesktop(useSandbox.getState().team, { sandbox: c.id, from: e.currentTarget.getBoundingClientRect() })}
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[8px] text-start outline-none"
       >
         {bot ? <BotAvatar bot={bot} size={32} still /> : <span className="ab-pill flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2 text-fg-2"><Icon icon={Cloud} size={16} /></span>}

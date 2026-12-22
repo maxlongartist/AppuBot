@@ -15,11 +15,12 @@ import { creditsHistory, loadCredits, mergeNewest, useCredits } from './credits'
 
 const METER_LABEL = { month: 'credits.month', computer: 'brain.meter.computer', other: 'credits.other' } as const;
 
-export function CreditsCard({ compact }: { compact: boolean }) {
+/** `team`: a shared plan's or team's cloud, whose credits these are */
+export function CreditsCard({ compact, team }: { compact: boolean; team?: string }) {
   const t = useT();
-  const credits = useCredits();
+  const credits = useCredits(team);
   const now = useNow(60_000);
-  useEffect(() => { void loadCredits(); }, []);
+  useEffect(() => { void loadCredits(team); }, [team]);
   if (!credits) return null;
   const renewal = creditsRenewal(credits, now);
   const meters = creditMeters(credits);
@@ -35,39 +36,41 @@ export function CreditsCard({ compact }: { compact: boolean }) {
           {credits.bought > 0 ? <MeterRow compact={compact} label={t('credits.bought')} tone="ok" value={t('brain.meter.left', { amount: creditsNumber(credits.bought) })} /> : null}
         </div>
       ) : null}
-      <History left={credits.left} />
+      <History key={team ?? ''} left={credits.left} team={team} />
     </section>
   );
 }
 
-/** What moved the balance, newest first; `left`: the balance, whose change reads the newest page again. */
-function History({ left }: { left: number }) {
+/** What moved the balance, newest first; `left`: the balance, whose change reads the newest page again. Nothing where the cloud keeps it to the plan's owner. */
+function History({ left, team }: { left: number; team?: string }) {
   const t = useT();
   const [entries, setEntries] = useState<CreditEntry[] | null>(null);
   const [next, setNext] = useState<string>();
   const [failed, setFailed] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [more, setMore] = useState(false);
   const paged = useRef(false);
   const read = useCallback(async () => {
     try {
-      const page = await creditsHistory();
+      const page = await creditsHistory(undefined, team);
       setEntries((shown) => mergeNewest(page.entries, shown ?? []));
       if (!paged.current) setNext(page.next);
       setFailed(false);
-    } catch { setFailed(true); }
-  }, []);
+    } catch (e) { if ((e as { code?: unknown }).code === 'forbidden') setRefused(true); else setFailed(true); }
+  }, [team]);
   useEffect(() => { void read(); }, [read, left]);
   const older = async () => {
     if (!next || more) return;
     setMore(true);
     try {
-      const page = await creditsHistory(next);
+      const page = await creditsHistory(next, team);
       paged.current = true;
       setEntries((shown) => mergeNewest(shown ?? [], page.entries));
       setNext(page.next);
     } catch { /* the button stays */ }
     setMore(false);
   };
+  if (refused) return null;
   if (!entries) {
     return failed
       ? <button type="button" className="usage-cta mt-4" onClick={() => void read()}>{t('prefs.voice.retry')}</button>

@@ -7,12 +7,13 @@
  * The socket is plain TLS to the backend, opened with a short-lived ticket (client `brainSocket.ts`). On the desktop
  * the Mac's core holds the session, so the ticket and the gateway's files come through main (`native().brainWire`);
  * in the web app (appu.bot/app) the gateway is on the page's own origin and the session cookie stands in. Files come
- * back as blobs either way, as a cloud computer's do.
+ * back as blobs either way, as a cloud computer's do. A shared plan's or a team's brain is reached the same way, named
+ * by its account id: the backend lets the person in as themselves.
  *
  * Until it is on, nothing here runs: the brain's own frames (`brainGateway.ts`, `brainStore.ts`) carry the cloud's
  * chats as before.
  */
-import { GatewayClient, TicketRefused, brainGatewayBase, brainGatewaySocketUrl, ticketSocket } from '@appubot/client';
+import { GatewayClient, TicketRefused, brainGatewayBase, brainGatewaySocketUrl, brainPathFor, ticketSocket } from '@appubot/client';
 import type { FileAttachment } from '@appubot/protocol';
 import { CLIENT_FEATURES, type GatewayLike } from '../../lib/gateway';
 import { native } from '../../lib/native';
@@ -47,7 +48,8 @@ const pathOf = (input: RequestInfo | URL): string => {
 };
 
 /** The desktop's: the Mac's core asks for the ticket and fetches with its session (main's electron/brainWire.ts). */
-export function desktopTransport(): BrainWireTransport {
+export function desktopTransport(account?: string): BrainWireTransport {
+  const whose = account ? { account } : {};
   let device = '';
   const ask = native().brainWire;
   if (!ask) throw new Error('This AppuBot needs a restart to reach the cloud.');
@@ -55,7 +57,7 @@ export function desktopTransport(): BrainWireTransport {
     base: 'brain',
     deviceId: () => device,
     socketUrl: async () => {
-      const r = await ask({ op: 'ticket' });
+      const r = await ask({ op: 'ticket', ...whose });
       if ('error' in r) {
         if (REFUSALS.has(r.error.code)) throw new TicketRefused(r.error.code, r.error.message);
         throw new Error(r.error.message);
@@ -74,7 +76,7 @@ export function desktopTransport(): BrainWireTransport {
       else if (typeof init?.body === 'string') body = new TextEncoder().encode(init.body);
       const type = headers.get('content-type') ?? undefined;
       const range = headers.get('range') ?? undefined;
-      const r = await ask({ op: 'fetch', path: pathOf(input), method, ...(body ? { body } : {}), ...(type ? { type } : {}), ...(range ? { range } : {}) });
+      const r = await ask({ op: 'fetch', ...whose, path: pathOf(input), method, ...(body ? { body } : {}), ...(type ? { type } : {}), ...(range ? { range } : {}) });
       if ('error' in r) return new Response(JSON.stringify({ error: r.error }), { status: r.error.code === 'too_large' ? 413 : r.error.code === 'bad_path' ? 400 : 502, headers: { 'content-type': 'application/json' } });
       if (!('bytes' in r)) return new Response(null, { status: 502 });
       return new Response(r.bytes.byteLength ? (r.bytes as BlobPart as BodyInit) : null, { status: r.status, headers: { 'content-type': r.type } });
@@ -83,7 +85,7 @@ export function desktopTransport(): BrainWireTransport {
 }
 
 /** The web app's: the gateway is on this origin under the app's base, signed in by the page's own cookie. */
-export function webTransport(o: { origin: string; base: string; header: string; deviceId: () => string; deviceName?: string }): BrainWireTransport {
+export function webTransport(o: { origin: string; base: string; header: string; deviceId: () => string; deviceName?: string; account?: string }): BrainWireTransport {
   const backend = `${o.origin}${o.base}`;
   const send = (url: string, init?: RequestInit): Promise<Response> => {
     const headers = new Headers(init?.headers);
@@ -96,7 +98,7 @@ export function webTransport(o: { origin: string; base: string; header: string; 
     deviceId: o.deviceId,
     ...(o.deviceName ? { deviceName: o.deviceName } : {}),
     socketUrl: async () => {
-      const r = await send(`${backend}/v1/brain/ticket`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const r = await send(`${backend}/v1/brain/ticket`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o.account ? { account: o.account } : {}) });
       const body = (await r.json().catch(() => null)) as { ticket?: unknown; error?: { code?: unknown; message?: unknown } } | null;
       if (r.ok && typeof body?.ticket === 'string') return brainGatewaySocketUrl(backend, body.ticket);
       const code = typeof body?.error?.code === 'string' ? body.error.code : r.status === 401 ? 'unauthorized' : 'unreachable';
@@ -104,7 +106,7 @@ export function webTransport(o: { origin: string; base: string; header: string; 
       if (r.status === 401 || r.status === 403) throw new TicketRefused(code, message);
       throw new Error(message);
     },
-    fetch: (input, init) => send(`${brainGatewayBase(backend)}${pathOf(input)}`, init),
+    fetch: (input, init) => send(`${brainGatewayBase(backend)}${brainPathFor(pathOf(input), o.account)}`, init),
   };
 }
 
@@ -117,17 +119,18 @@ export async function webWireAnswers(o: { origin: string; base: string; header: 
   } catch { return undefined; }
 }
 
-let made: BrainWireTransport | null = null;
-let webMade: (() => BrainWireTransport) | null = null;
+/** one for the person's own brain (`''`) and one for each shared plan's or team's opened */
+const made = new Map<string, BrainWireTransport>();
+let webMade: ((account?: string) => BrainWireTransport) | null = null;
 /** the web build's transport (web/webCore.ts sets it: it knows the page's base and device) */
-export function setWebBrainTransport(fn: () => BrainWireTransport): void { webMade = fn; made = null; }
-export function brainTransport(): BrainWireTransport {
-  if (made) return made;
-  if (IS_WEB) {
-    if (!webMade) throw new Error('The web app isn’t ready.');
-    made = webMade();
-  } else made = desktopTransport();
-  return made;
+export function setWebBrainTransport(fn: (account?: string) => BrainWireTransport): void { webMade = fn; made.clear(); }
+export function brainTransport(account?: string): BrainWireTransport {
+  const have = made.get(account ?? '');
+  if (have) return have;
+  if (IS_WEB && !webMade) throw new Error('The web app isn’t ready.');
+  const t = IS_WEB ? webMade!(account) : desktopTransport(account);
+  made.set(account ?? '', t);
+  return t;
 }
 
 /** how long the brain may take to say hello: it is always up, but a cold object and a ticket come first */

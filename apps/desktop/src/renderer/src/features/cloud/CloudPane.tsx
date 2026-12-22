@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CloudRepairKind } from '@appubot/protocol';
-import { fixOffer, fixText, repairOptions, serverOfSlot, unreachableFixes } from '@appubot/chat-core';
+import { fixOffer, fixText, onBrain, repairOptions, serverOfSlot, unreachableFixes } from '@appubot/chat-core';
 import { Cloud, Laptop, RefreshCw, RotateCw, Server, Settings, Wrench } from '../../components/ui/icons';
 import { Button, Icon } from '../../components/ui';
 import { machineParams, useT } from '../../lib/i18n';
@@ -30,12 +30,14 @@ export function CloudPane() {
   const refused = link.conn === 'unauthorized' || link.conn === 'incompatible';
   const late = useHeldFor(!link.ready);
   const failed = refused || (late && (link.conn === 'closed' || !!link.error || link.conn !== 'connected'));
+  // a cloud whose bots run in the cloud itself: its old computer's state says nothing of it
+  const brain = onBrain(account, link.team);
   const words = phaseWords(phase, view);
   // can't reach it: Update, then Recover, for whoever may fix it (the owner; a team's admins); a fix already running shows instead
   const computer = view?.computer;
   const admin = teamView ? teamView.team.canManage : true;
-  const fixes = failed ? unreachableFixes(computer, admin) : [];
-  const running = fixOffer(computer, admin).running ? computer?.repair : undefined;
+  const fixes = failed && !brain ? unreachableFixes(computer, admin) : [];
+  const running = !brain && fixOffer(computer, admin).running ? computer?.repair : undefined;
   const [fixing, setFixing] = useState<CloudRepairKind | null>(null);
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
@@ -50,7 +52,7 @@ export function CloudPane() {
           </h2>
           <p className="text-copy leading-relaxed text-muted">
             {failed
-              ? link.error ?? (server ? t('cloud.pane.noAnswer') : words.line ?? t('cloud.pane.noAnswer'))
+              ? link.error ?? (server || brain ? t('cloud.pane.noAnswer') : words.line ?? t('cloud.pane.noAnswer'))
               : t('cloud.pane.pickUp')}
           </p>
         </div>

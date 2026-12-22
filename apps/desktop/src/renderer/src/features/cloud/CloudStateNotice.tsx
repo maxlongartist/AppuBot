@@ -1,4 +1,4 @@
-import { serverOf, serverOfSlot, serverState } from '@appubot/chat-core';
+import { onBrain, serverOf, serverOfSlot, serverState } from '@appubot/chat-core';
 import { CreditCard, Server } from '../../components/ui/icons';
 import { Button } from '../../components/ui';
 import { NoticeCard } from '../chat/NoticeCard';
@@ -28,6 +28,8 @@ export function useCloudNoticeKind(): 'on-hold' | 'past-due' | 'export-only' | '
     return server && serverState(server) === 'offline' ? 'offline' : null;
   }
   if (state && state !== 'ok') return state;
+  // a shared plan's or team's cloud: its billing is its owner's, and the person's own plan says nothing of it
+  if (team && onBrain(view, team)) return null;
   const p = cloudPhase(view);
   if (p === 'on-hold' || p === 'past-due' || p === 'export-only') return p;
   return null;

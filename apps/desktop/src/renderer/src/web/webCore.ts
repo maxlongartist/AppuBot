@@ -15,7 +15,7 @@ import {
   type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
   type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Settings, type Snapshot,
 } from '@appubot/protocol';
-import { computerOfSlot, computerSlot, hasComputer, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
+import { computerOfSlot, computerSlot, hasComputer, onBrain, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
 import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
@@ -107,7 +107,7 @@ export class WebCore implements GatewayLike {
     this.settings = this.loadSettings();
     this.api = new CloudApi({ baseUrl: `${origin}${WEB_BASE}`, token: null, fetch: webFetch(), onUnauthorized: () => this.toSignIn() });
     // the brain's gateway on this origin: its ticket and files with the page's own cookie (features/brain/brainWire.ts)
-    setWebBrainTransport(() => webTransport({ origin, base: WEB_BASE, header: WEB_HEADER, deviceId: () => this.pairId(), deviceName: this.device().name }));
+    setWebBrainTransport((account) => webTransport({ origin, base: WEB_BASE, header: WEB_HEADER, deviceId: () => this.pairId(), deviceName: this.device().name, ...(account ? { account } : {}) }));
     // the brain's plan and usage for Settings › Usage, with the page's own session (no Mac follows the brain here)
     // (the cookie is the session: webFetch drops the bearer this placeholder makes)
     const brain = new BrainClient({ baseUrl: `${origin}${WEB_BASE}`, token: () => 'cookie', fetch: webFetch() });
@@ -238,7 +238,7 @@ export class WebCore implements GatewayLike {
     const before = new Map((this.view.teams ?? []).map((t) => [t.team.id, t]));
     return ids.map((id) => {
       const t = got.get(id);
-      return t ? { team: t.team, ...(t.computer ? { computer: t.computer } : {}), paired: !!this.pairings[id] } : before.get(id) ?? null;
+      return t ? { team: t.team, ...(t.computer ? { computer: t.computer } : {}), paired: !!this.pairings[id], ...(t.brain ? { brain: true } : {}) } : before.get(id) ?? null;
     }).filter((t): t is CloudTeamView => !!t);
   }
 
@@ -289,7 +289,9 @@ export class WebCore implements GatewayLike {
 
   /** The account's own cloud is its brain, reached as a gateway, with no computer of its own: its computer is the one on demand. */
   private brainOwn(): boolean { return this.view.brain === true && this.view.brainWire === true && !hasComputer(this.view); }
-  private needBrainOwn(): void { if (!this.brainOwn()) throw new GatewayError('unavailable', 'This account has no computer on demand.'); }
+  /** Whether a cloud's computer is the one on demand: the person's own, or a shared plan's or team's. */
+  private onDemand(team?: string): boolean { return team ? onBrain(this.view, team) : this.brainOwn(); }
+  private needOnDemand(team?: string): void { if (!this.onDemand(team)) throw new GatewayError('unavailable', 'This account has no computer on demand.'); }
 
   private async act<T>(fn: () => Promise<T>, after = false): Promise<T> {
     this.signedIn();
@@ -401,19 +403,19 @@ export class WebCore implements GatewayLike {
     'cloudAccount.cacheGet': async (p) => (await kvGet<{ data: string; savedAt: number }>(this.cacheKey('cache', p.computer ? computerSlot(p.computer) : p.team)).catch(() => undefined)) ?? null,
     'cloudAccount.cacheSet': async (p) => { await kvSet(this.cacheKey('cache', p.computer ? computerSlot(p.computer) : p.team), p.data ? { data: p.data, savedAt: Date.now() } : undefined).catch(() => undefined); return { ok: true as const }; },
     'cloudAccount.pageGet': async () => null,
-    'cloudAccount.desktopLink': (p) => (!p.computer && !p.team && this.brainOwn()
+    'cloudAccount.desktopLink': (p) => (!p.computer && this.onDemand(p.team)
       ? this.act(() => sandboxDesktopLink({
-        screen: () => this.api.sandboxScreen(), start: () => this.api.sandboxStart(), status: () => this.api.sandbox(),
+        screen: () => this.api.sandboxScreen({}, p.team), start: () => this.api.sandboxStart({}, p.team), status: () => this.api.sandbox(p.team),
         notReady: (e) => e instanceof CloudApiError && e.code === 'not_ready',
         refused: (code, message) => new GatewayError(code === 'limit' ? 'limit' : 'unavailable', message),
       }))
       : this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team)))),
     // the computer on demand of an account whose cloud is its brain (protocol sandbox.ts)
-    'cloudAccount.sandbox': () => this.act(() => { this.needBrainOwn(); return this.api.sandbox(); }),
-    'cloudAccount.sandboxComputers': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxComputers(); }),
-    'cloudAccount.sandboxStart': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(p); }),
-    'cloudAccount.sandboxStop': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(p); }),
-    'cloudAccount.sandboxScreen': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(p); }),
+    'cloudAccount.sandbox': (p) => this.act(() => { this.needOnDemand(p.team); return this.api.sandbox(p.team); }),
+    'cloudAccount.sandboxComputers': (p) => this.act(() => { this.needOnDemand(p.team); return this.api.sandboxComputers(p.team); }),
+    'cloudAccount.sandboxStart': ({ team, ...p }) => this.act(() => { this.needOnDemand(team); return this.api.sandboxStart(p, team); }),
+    'cloudAccount.sandboxStop': ({ team, ...p }) => this.act(() => { this.needOnDemand(team); return this.api.sandboxStop(p, team); }),
+    'cloudAccount.sandboxScreen': ({ team, ...p }) => this.act(() => { this.needOnDemand(team); return this.api.sandboxScreen(p, team); }),
     'brain.plans': () => this.act(() => this.plans.list()),
     'brain.planSignIn': (p) => this.act(() => this.plans.signIn(p.plan)),
     'brain.planSignInGet': (p) => this.act(() => this.plans.signInGet(p.id)),

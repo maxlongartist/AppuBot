@@ -21,7 +21,7 @@ import { PlanLimits } from './PlanLimits';
 import { CloudLimits } from '../brain/CloudLimits';
 import { SandboxList } from '../brain/SandboxList';
 import { CreditsCard } from '../brain/CreditsCard';
-import { useBrainCloud, useBrainOnScreen } from '../brain/BrainChatNotice';
+import { useBrainCloud, useBrainOnScreen, useSharedBrain } from '../brain/BrainChatNotice';
 import { UsagePicker } from './UsagePicker';
 import { UsageReport } from './UsageReport';
 import { USAGE_PERIODS, folderName, tooOld, type UsageMetric, type UsagePeriod } from './usageView';
@@ -66,6 +66,8 @@ export function UsagePage() {
   const [chosen, setMetric] = useState<UsageMetric>('cost');
   // the account's cloud counts its use in Usage Credits: tokens only, no estimate in dollars
   const costs = !useBrainCloud();
+  // a shared plan's or team's cloud: its credits, and the person's own plan stays out of it
+  const shared = useSharedBrain();
   const metric = costs ? chosen : 'tokens';
   const [period, setPeriod] = useState<UsagePeriod>('30d');
   const [error, setError] = useState<string | null>(null);
@@ -193,8 +195,8 @@ export function UsagePage() {
               ))}
             </div>
           ) : null}
-          <CloudLimits compact={narrow} />
-          <CreditsCard compact={narrow} />
+          {shared ? null : <CloudLimits compact={narrow} />}
+          <CreditsCard compact={narrow} team={shared} />
           <SandboxList className="usage-card" titleClass="usage-title" />
           <PlanLimits compact={narrow} />
           {brainScreen ? null : !data ? (

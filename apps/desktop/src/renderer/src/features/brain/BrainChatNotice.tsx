@@ -2,7 +2,7 @@
  * Above a cloud chat's composer while the account's cloud brain is on screen: the chat's task (its state, steps and
  * time, Stop) and the prompt to choose a plan when the free week ends or a plan limit is reached.
  */
-import { brainOffer, brainTaskActive, cloudNoticeTitle, creditsOutText, formatClockDuration, type BrainOffer } from '@appubot/chat-core';
+import { brainOffer, brainTaskActive, cloudNoticeTitle, creditsOutText, formatClockDuration, onBrain, type BrainOffer } from '@appubot/chat-core';
 import type { BrainTask } from '@appubot/protocol';
 import { Cloud, CreditCard } from '../../components/ui/icons';
 import { Button } from '../../components/ui';
@@ -11,6 +11,7 @@ import { useNow } from '../../lib/hooks';
 import { t, tn, useT } from '../../lib/i18n';
 import { chatInFront, getState, pushToast, ui } from '../../lib/store';
 import { activeComputer } from '../../lib/gateway';
+import { useCloud } from '../cloud/cloudAccount';
 import { switchComputer, useCloudLink } from '../cloud/cloudClient';
 import { brainCall, onBrainNotice, useBrain, useBrainOn } from './brainStore';
 import { useBrainWireOn } from './brainWire';
@@ -27,11 +28,19 @@ export function useBrainOnScreen(): boolean {
   return useBrainOn() && onCloud && !wire;
 }
 
-/** The account's cloud brain is the computer on screen, through its own frames or over its gateway. */
+/** A cloud brain is the computer on screen: the account's, through its own frames or over its gateway, or a shared plan's or team's. */
 export function useBrainCloud(): boolean {
   const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
+  const shared = useSharedBrain();
   const wire = useBrainWireOn();
-  return (useBrainOn() || wire) && onCloud;
+  return ((useBrainOn() || wire) && onCloud) || !!shared;
+}
+
+/** The shared plan's or team's cloud on screen, by its account id, where its bots run in the cloud itself. */
+export function useSharedBrain(): string | undefined {
+  const team = useCloudLink((s) => (s.computer === 'cloud' ? s.team : undefined));
+  const on = useCloud((s) => !!team && onBrain(s.view, team));
+  return on ? team : undefined;
 }
 
 /** The chat's task still going (the newest), or null. */
@@ -109,14 +118,15 @@ const BRAIN_AI_ID = 'appubot-ai';
 
 /** The chat's agent runs on Usage Credits, and none are left. */
 export function useCreditsOut(providerId: string | undefined): boolean {
-  const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
-  const credits = useCredits();
+  const shared = useSharedBrain();
+  const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team) || !!shared;
+  const credits = useCredits(shared);
   return onCloud && providerId === BRAIN_AI_ID && credits?.level === 'empty';
 }
 
 export function CreditsOutNotice() {
   useT();
-  const credits = useCredits();
+  const credits = useCredits(useSharedBrain());
   const now = useNow(60_000);
   if (!credits) return null;
   const { title, detail } = creditsOutText(credits, now);

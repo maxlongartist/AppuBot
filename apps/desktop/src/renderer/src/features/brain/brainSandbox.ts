@@ -3,13 +3,13 @@
  * it: where it is (read once the brain's gateway answers, then kept by its `sandbox.status` events), a start, and what
  * the screen's card reads of it. Its screen opens as a computer's does (`cloudAccount.desktopLink` answers its VNC
  * link), so the Computer tab and Open desktop are the computer's own. Only where the account has no computer of its
- * own and the brain answers as a gateway.
+ * own and the brain answers as a gateway, or on a shared plan's or team's brain while that is the cloud connected (`team`).
  *
  * Where the backend keeps several (`computers`, null while it keeps only the one), each bot has its own, and they are
  * listed on the Usage page and beside a room (SandboxList.tsx).
  */
 import { create } from 'zustand';
-import { computerStep, hasComputer } from '@appubot/chat-core';
+import { computerStep, hasComputer, onBrain } from '@appubot/chat-core';
 import type { CloudAccountView, SandboxComputer, SandboxComputers, SandboxStart, SandboxStatus } from '@appubot/protocol';
 import { sandboxDesktopLink } from '@appubot/client';
 import { GatewayError, type GatewayLike } from '../../lib/gateway';
@@ -20,11 +20,16 @@ import { cloudCall, useCloud } from '../cloud/cloudAccount';
 /** how long `teach.start` may take where a computer on demand has to be made for it (the brain gives it as long) */
 export const SANDBOX_TEACH_WAIT_MS = 10 * 60_000;
 
-export const useSandbox = create<{ status: SandboxStatus | null; computers: SandboxComputers | null }>()(() => ({ status: null, computers: null }));
+export const useSandbox = create<{ status: SandboxStatus | null; computers: SandboxComputers | null; team?: string }>()(() => ({ status: null, computers: null }));
 
 /** The account's own cloud is its brain, reached as a gateway, with no computer of its own. */
 export const brainOwnView = (v: CloudAccountView | null | undefined): boolean => v?.brain === true && v.brainWire === true && !hasComputer(v);
-export function useBrainOwn(): boolean { return useCloud((s) => brainOwnView(s.view)); }
+/** A cloud's computer is the one on demand: the person's own (no `team`), or a shared plan's or team's. */
+export const brainComputerView = (v: CloudAccountView | null | undefined, team?: string): boolean => (team ? onBrain(v, team) : brainOwnView(v));
+export function useBrainComputer(team?: string): boolean { return useCloud((s) => brainComputerView(s.view, team)); }
+/** the same of the cloud followed now */
+const followed = (): boolean => brainComputerView(useCloud.getState().view, useSandbox.getState().team);
+const ofTeam = (team: string | undefined): { team?: string } => (team ? { team } : {});
 
 /**
  * What the screen's card and its preview read of the computer on demand, in a computer's words: none (or being
@@ -65,39 +70,43 @@ function statusIn({ status, computers }: { status: SandboxStatus | null; compute
 
 /** What it is doing while it is on its way, for its screen ("Restoring files"); undefined once it is ready, or for another computer. */
 export function useSandboxStep(id?: string): string | undefined {
-  const own = useBrainOwn();
+  const own = useBrainComputer(useSandbox((s) => s.team));
   const phase = useSandbox((s) => statusIn(s, id)?.phase);
   return own ? computerStep(phase) : undefined;
 }
 
 /** The account's computer is the one on demand, and it is ready. */
-export const sandboxReady = (id?: string): boolean => brainOwnView(useCloud.getState().view) && statusOf(id)?.phase === 'ready';
+export const sandboxReady = (id?: string): boolean => followed() && statusOf(id)?.phase === 'ready';
 /** It is the one on demand and it went (saved and deleted, or its time used up): a dropped screen doesn't bring it back by itself. */
 export function sandboxGone(id?: string): boolean {
   const phase = statusOf(id)?.phase;
-  return brainOwnView(useCloud.getState().view) && (phase === 'none' || phase === 'saving');
+  return followed() && (phase === 'none' || phase === 'saving');
 }
 
 /** Why it isn't there, in the cloud's own words (it didn't start, its files didn't load, its time is used up). */
 export function sandboxStopped(id?: string): string | undefined {
   const s = statusOf(id);
-  return brainOwnView(useCloud.getState().view) && s?.phase === 'none' ? s.error?.message : undefined;
+  return followed() && s?.phase === 'none' ? s.error?.message : undefined;
 }
 
 const set = (status: SandboxStatus | null): void => { if (status) useSandbox.setState({ status }); };
 
 /** Reads where it is now. */
 export async function loadSandbox(): Promise<void> {
-  if (!brainOwnView(useCloud.getState().view)) return;
+  if (!followed()) return;
+  const { team } = useSandbox.getState();
+  // another cloud on screen by the time it answers: not that one's
+  const here = <T>(fn: (v: T) => void) => (v: T): void => { if (useSandbox.getState().team === team) fn(v); };
   await Promise.all([
-    cloudCall('cloudAccount.sandbox', {}).then(set, () => undefined),
-    cloudCall('cloudAccount.sandboxComputers', {}).then(setAll, () => undefined),
+    cloudCall('cloudAccount.sandbox', ofTeam(team)).then(here(set), () => undefined),
+    cloudCall('cloudAccount.sandboxComputers', ofTeam(team)).then(here(setAll), () => undefined),
   ]);
 }
 
 /** Starts it (one made unless one is there or on its way); why it can't be is in its status (`sandboxStopped`). */
-export async function startSandbox(o: SandboxStart = {}): Promise<SandboxStatus> {
-  const s = await cloudCall('cloudAccount.sandboxStart', o);
+export async function startSandbox(o: SandboxStart = {}, { team }: { team?: string } = useSandbox.getState()): Promise<SandboxStatus> {
+  const s = await cloudCall('cloudAccount.sandboxStart', { ...o, ...ofTeam(team) });
+  if (useSandbox.getState().team !== team) return s;
   if (useSandbox.getState().computers) await loadSandbox(); else set(s);
   return s;
 }
@@ -108,10 +117,11 @@ export async function startSandbox(o: SandboxStart = {}): Promise<SandboxStatus>
  */
 export async function sandboxLink(id: string): Promise<{ websocketUrl: string; expiresAt: number } | undefined> {
   const status = async (): Promise<SandboxStatus> => { await loadSandbox(); return statusOf(id)!; };
+  const { team } = useSandbox.getState();
   let failed = false;
   try {
     return await sandboxDesktopLink({
-      screen: () => cloudCall('cloudAccount.sandboxScreen', { id: computerIn(useSandbox.getState().computers, id)?.id ?? id }),
+      screen: () => cloudCall('cloudAccount.sandboxScreen', { id: computerIn(useSandbox.getState().computers, id)?.id ?? id, ...ofTeam(team) }),
       start: async () => {
         const s = await status();
         if (s.phase !== 'none' && s.phase !== 'saving') return s;
@@ -133,12 +143,13 @@ export async function sandboxLink(id: string): Promise<{ websocketUrl: string; e
 
 /** Saves one of several and stops it (refused while a bot is working on it). */
 export async function stopSandbox(id: string): Promise<void> {
-  await cloudCall('cloudAccount.sandboxStop', { id });
+  await cloudCall('cloudAccount.sandboxStop', { id, ...ofTeam(useSandbox.getState().team) });
   await loadSandbox();
 }
 
-/** Follows it on the brain's connection: read on each connect, then its events. */
-export function followSandbox(client: Pick<GatewayLike, 'onAny' | 'onState'>): () => void {
+/** Follows it on the brain's connection (`team`: whose, where it isn't the person's own): read on each connect, then its events. */
+export function followSandbox(client: Pick<GatewayLike, 'onAny' | 'onState'>, team?: string): () => void {
+  useSandbox.setState({ team });
   const offs = [
     client.onAny((event, payload) => {
       if (event === 'sandbox.status') set(payload as SandboxStatus);
@@ -146,5 +157,5 @@ export function followSandbox(client: Pick<GatewayLike, 'onAny' | 'onState'>): (
     }),
     client.onState((s) => { if (s === 'connected') void loadSandbox(); }),
   ];
-  return () => { for (const off of offs) off(); placeOf.clear(); useSandbox.setState({ status: null, computers: null }); };
+  return () => { for (const off of offs) off(); placeOf.clear(); useSandbox.setState({ status: null, computers: null, team: undefined }); };
 }

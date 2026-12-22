@@ -550,6 +550,7 @@ export default {
   'cloud.view.refusedMessage': 'আপনার AppuBot কম্পিউটার এই মেসেজটি প্রত্যাখ্যান করেছে।',
   'cloud.view.openFailedTeam': 'আপনার টিমের AppuBot কম্পিউটার খোলা যায়নি',
   'cloud.view.openFailed': 'আপনার AppuBot কম্পিউটার খোলা যায়নি',
+  'cloud.view.lostAccess': '{name}-এ আপনার আর অ্যাক্সেস নেই',
   'cloud.view.wakeTimeout': 'আপনার AppuBot কম্পিউটার সময়মতো জাগেনি। এক মিনিট পরে আবার চেষ্টা করুন।',
   'cloud.view.refusedThis': 'আপনার AppuBot কম্পিউটার এই {machine} প্রত্যাখ্যান করেছে। সাইন আউট করে আবার সাইন ইন করুন।',
   'cloud.files.downloadFailed': 'ডাউনলোড ব্যর্থ হয়েছে ({status})।',

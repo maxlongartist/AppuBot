@@ -528,6 +528,7 @@ export default {
   'cloud.view.refusedMessage': 'Máy tính AppuBot của bạn từ chối tin nhắn này.',
   'cloud.view.openFailedTeam': 'Không mở được máy tính AppuBot của nhóm',
   'cloud.view.openFailed': 'Không mở được máy tính AppuBot của bạn',
+  'cloud.view.lostAccess': 'Bạn không còn quyền truy cập {name}',
   'cloud.view.wakeTimeout': 'Máy tính AppuBot của bạn không thức dậy kịp. Hãy thử lại sau một phút.',
   'cloud.view.refusedThis': 'Máy tính AppuBot của bạn từ chối {machine} này. Hãy đăng xuất rồi đăng nhập lại.',
   'cloud.files.downloadFailed': 'Tải xuống thất bại ({status}).',

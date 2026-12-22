@@ -249,10 +249,10 @@ export function seatCheck(team: CloudTeam, seats: number, plans: readonly CloudW
   return { ok: true, reason: '' };
 }
 
-/** The teams whose shared computer exists: each one's view, for the switcher and Settings. */
+/** The teams whose shared computer exists, or whose bots run in the cloud itself: each one's view, for the switcher and Settings. */
 export function teamsWithComputer(v: CloudAccountView | null | undefined): CloudTeamView[] {
   if (!v?.signedIn) return [];
-  return (v.teams ?? []).filter((t) => hasComputer(teamAsView(v, t)));
+  return (v.teams ?? []).filter((t) => t.brain || hasComputer(teamAsView(v, t)));
 }
 
 /**
@@ -284,7 +284,7 @@ export function cloudTargets(v: CloudAccountView | null | undefined): CloudTarge
   }
   for (const t of teams) {
     const tv = teamAsView(v, t);
-    const st = computerMenuStatus(tv);
+    const st = t.brain ? { warn: false } : computerMenuStatus(tv);
     if (st) out.push({ team: t.team.id, teamName: t.team.name, name: computerDisplayName({ team: t.team.name }), ...st });
   }
   return out;

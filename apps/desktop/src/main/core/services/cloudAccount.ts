@@ -34,11 +34,11 @@ import { WebSocket } from 'ws';
 import {
   ACCOUNT_URL, ROOM_ID_RE, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerConnection,
   CLOUD_NOTICES_POLL_MS, CLOUD_SIGNED_IN_LINK, ConnectTicketResponseSchema, fromBase64Url, newId, toBase64Url, type ConnectTicketResponse,
-  type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
+  type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudOverview, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
 import type { Credits, CreditsHistory, SandboxComputers, SandboxPick, SandboxScreen, SandboxStart, SandboxStatus } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, sandboxDesktopLink, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
-import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
+import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, onBrain, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { writeFileAtomic } from '../store';
 import { installIdFor } from './installId';
@@ -143,6 +143,8 @@ export class CloudAccountService {
   readonly wire: BrainWire;
   /** this core's own connection to the brain's gateway (`brainLink.ts`): the menu bar's and Hey Appu's cloud bots */
   readonly link: BrainLink;
+  /** the same to each shared plan's or team's brain, by its id: their notices while the window is hidden */
+  private shared = new Map<string, BrainLink>();
 
   constructor(private ctx: CoreCtx) {
     this.account = this.read();
@@ -189,20 +191,37 @@ export class CloudAccountService {
       baseUrl: this.backendUrl, token: () => this.token(), log: ctx.log,
       ...(this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch ? { fetch: (this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch)! } : {}),
     });
-    this.link = new BrainLink({
-      wire: this.wire, deviceId: () => this.pairId(), hostName: deps.hostName, version: deps.version, log: ctx.log,
-      // the brain's notices while the window is hidden (the window shows its own while it's open); a click opens the cloud
-      onNotice: (n) => {
-        if (!(ctx.deps.windowHidden?.() ?? !ctx.deps.isAppFocused?.())) return;
-        ctx.s.notifications.notify({ title: n.title, body: n.body, level: n.level, computer: 'cloud', ...(n.threadId ? { threadId: n.threadId } : {}), ...(n.kind ? { kind: n.kind, about: n.kind } : {}) });
-      },
-    });
+    this.link = this.makeLink();
     this.pages = new CloudPages({
       dataDir: ctx.paths.dataDir, owner, secretBox: deps.secretBox,
       viewKey: (id) => ctx.s.files.pageViewKey(id),
       capMb: () => ctx.s.settings.get().storage.cloudCopyMb,
       warn: (m, d) => ctx.log.warn(m, d),
     });
+  }
+
+  /** A connection to the person's own brain, or with `team` to a shared plan's or team's. */
+  private makeLink(team?: string): BrainLink {
+    const { deps } = this.ctx;
+    return new BrainLink({
+      wire: this.wire, ...(team ? { account: team } : {}), deviceId: () => this.pairId(), hostName: deps.hostName, version: deps.version, log: this.ctx.log,
+      // the brain's notices while the window is hidden (the window shows its own while it's open); a click opens that cloud
+      onNotice: (n) => {
+        if (!(deps.windowHidden?.() ?? !deps.isAppFocused?.())) return;
+        this.ctx.s.notifications.notify({ title: n.title, body: n.body, level: n.level, computer: team ? `cloud:${team}` : 'cloud', ...(n.threadId ? { threadId: n.threadId } : {}), ...(n.kind ? { kind: n.kind, about: n.kind } : {}) });
+      },
+    });
+  }
+
+  /** One connection to each shared plan's or team's brain the person is on, for its notices. */
+  private followShared(): void {
+    const ids = new Set(this.view.signedIn ? (this.view.teams ?? []).filter((t) => t.brain).map((t) => t.team.id) : []);
+    for (const [id, link] of this.shared) if (!ids.has(id)) { link.shutdown(); this.shared.delete(id); }
+    for (const id of ids) {
+      let link = this.shared.get(id);
+      if (!link) { link = this.makeLink(id); this.shared.set(id, link); }
+      link.follow(true);
+    }
   }
 
   private get idFile(): string { return join(this.ctx.paths.dataDir, 'cloud-device.json'); }
@@ -483,10 +502,11 @@ export class CloudAccountService {
     // the brain is followed only on this Mac's own account, never on a cloud computer
     if (!this.ctx.deps.cloud) {
       const on = this.view.signedIn && this.view.brain === true;
-      this.brain.follow(on, on && this.view.brainWire === true);
+      this.brain.follow(on, on && this.view.brainWire === true, this.view.signedIn && !!this.view.teams?.some((t) => t.brain));
       this.link.follow(on && this.view.brainWire === true);
       // a plan chosen, a sign-in again: a refused ticket may be given now
-      if ('readAt' in next) this.link.retry();
+      this.followShared();
+      if ('readAt' in next) for (const link of [this.link, ...this.shared.values()]) link.retry();
       this.checkWire(on);
     }
     return this.view;
@@ -497,39 +517,44 @@ export class CloudAccountService {
     return !this.ctx.deps.cloud && this.view.signedIn && this.view.brain === true && this.view.brainWire === true && !hasComputer(this.view);
   }
 
-  private needBrainOwn(): void {
+  /** Whether a cloud's computer is the one on demand: the person's own, or a shared plan's or team's. */
+  private onDemand(team?: string): boolean {
+    return team ? !this.ctx.deps.cloud && onBrain(this.view, team) : this.brainOwn();
+  }
+
+  private needOnDemand(team?: string): void {
     this.signedIn();
-    if (!this.brainOwn()) throw new RpcError('unavailable', 'This account has no computer on demand.');
+    if (!this.onDemand(team)) throw new RpcError('unavailable', 'This account has no computer on demand.');
   }
 
   /** Where the computer on demand is. */
-  async sandbox(): Promise<SandboxStatus> {
-    this.needBrainOwn();
-    return this.call(() => this.api.sandbox());
+  async sandbox(team?: string): Promise<SandboxStatus> {
+    this.needOnDemand(team);
+    return this.call(() => this.api.sandbox(team));
   }
 
   /** All the account's computers; null while the backend keeps only the one. */
-  async sandboxComputers(): Promise<SandboxComputers | null> {
-    this.needBrainOwn();
-    return this.call(() => this.api.sandboxComputers());
+  async sandboxComputers(team?: string): Promise<SandboxComputers | null> {
+    this.needOnDemand(team);
+    return this.call(() => this.api.sandboxComputers(team));
   }
 
   /** The computer on demand made now (unless one is there or on its way). */
-  async sandboxStart(o: SandboxStart = {}): Promise<SandboxStatus> {
-    this.needBrainOwn();
-    return this.call(() => this.api.sandboxStart(o));
+  async sandboxStart(o: SandboxStart = {}, team?: string): Promise<SandboxStatus> {
+    this.needOnDemand(team);
+    return this.call(() => this.api.sandboxStart(o, team));
   }
 
   /** The computer on demand saved and deleted now, unless a bot is working on it. */
-  async sandboxStop(o: SandboxPick = {}): Promise<SandboxStatus> {
-    this.needBrainOwn();
-    return this.call(() => this.api.sandboxStop(o));
+  async sandboxStop(o: SandboxPick = {}, team?: string): Promise<SandboxStatus> {
+    this.needOnDemand(team);
+    return this.call(() => this.api.sandboxStop(o, team));
   }
 
   /** Its screen's links, signed for a minute (`not_ready` until it is ready). */
-  async sandboxScreen(o: SandboxPick = {}): Promise<SandboxScreen> {
-    this.needBrainOwn();
-    return this.call(() => this.api.sandboxScreen(o));
+  async sandboxScreen(o: SandboxPick = {}, team?: string): Promise<SandboxScreen> {
+    this.needOnDemand(team);
+    return this.call(() => this.api.sandboxScreen(o, team));
   }
 
   /** The account's Usage Credits; null where it has none to show. */
@@ -538,9 +563,9 @@ export class CloudAccountService {
   async creditsHistory(cursor?: string): Promise<CreditsHistory> { this.signedIn(); return this.call(() => this.api.creditsHistory(cursor)); }
 
   /** Open desktop on the computer on demand (client `sandboxDesktop.ts`): one that isn't ready is started and waited for. */
-  private sandboxDesktop(): Promise<{ websocketUrl: string; expiresAt: number }> {
+  private sandboxDesktop(team?: string): Promise<{ websocketUrl: string; expiresAt: number }> {
     return sandboxDesktopLink({
-      screen: () => this.sandboxScreen(), start: () => this.sandboxStart(), status: () => this.sandbox(),
+      screen: () => this.sandboxScreen({}, team), start: () => this.sandboxStart({}, team), status: () => this.sandbox(team),
       notReady: (e) => e instanceof RpcError && e.code === 'not_ready',
       refused: (code, message) => new RpcError(code === 'limit' ? 'limit' : 'unavailable', message),
     });
@@ -562,11 +587,11 @@ export class CloudAccountService {
     });
   }
 
-  /** A ticket for the brain's gateway socket (the window opens it); refused when the account's brain is off or over. */
-  brainWireTicket(): Promise<BrainWireTicket> {
+  /** A ticket for the brain's gateway socket (the window opens it), the person's own or a shared plan's or team's by its id; refused when that brain is off or over. */
+  brainWireTicket(account?: string): Promise<BrainWireTicket> {
     this.notCloud();
     if (!this.account) throw new RpcError('signed_out', 'Sign in first.');
-    return this.wire.ticket();
+    return this.wire.ticket(account);
   }
 
   /** One of the brain's gateway files or pages, or an upload to it, with this Mac's session. */
@@ -670,7 +695,7 @@ export class CloudAccountService {
       this.failures = 0;
       const out = this.publish(next);
       await this.noticesFrom(computer);
-      for (const t of teams) if (t.computer) await this.noticesFrom(t.computer, t.team);
+      for (const t of teams) if (t.computer && !t.brain) await this.noticesFrom(t.computer, t.team);
       for (const c of extraComputers(out)) if (c.computer) await this.noticesFrom(c.computer, undefined, c);
       for (const c of ownServers(out)) if (c.computer) await this.noticesFrom(c.computer, undefined, c, true);
       return out;
@@ -689,13 +714,13 @@ export class CloudAccountService {
    * The teams as the overview read them (a team that failed to read keeps what was read before, so one hiccup doesn't
    * empty the switcher); pairings of teams this person left are forgotten.
    */
-  private takeTeams(ids: string[], read: { team: CloudTeam; computer?: CloudComputer }[], failed: string[]): CloudTeamView[] {
+  private takeTeams(ids: string[], read: CloudOverview['teams'], failed: string[]): CloudTeamView[] {
     const before = new Map((this.view.teams ?? []).map((t) => [t.team.id, t]));
     const got = new Map(read.map((t) => [t.team.id, t]));
     if (failed.length) this.ctx.log.debug(`cloud: reading team(s) ${failed.join(', ')} failed`);
     const out = ids.map((id): CloudTeamView | null => {
       const t = got.get(id);
-      if (t) return { team: t.team, ...(t.computer ? { computer: t.computer } : {}), paired: !!this.cloudOf(id) };
+      if (t) return { team: t.team, ...(t.computer ? { computer: t.computer } : {}), paired: !!this.cloudOf(id), ...(t.brain ? { brain: true } : {}) };
       return before.get(id) ?? null;
     });
     const stale = Object.keys(this.account?.teams ?? {}).filter((id) => !ids.includes(id));
@@ -910,7 +935,7 @@ export class CloudAccountService {
 
   /** A short-lived signed link to the computer's VNC socket for the window's own viewer (no page; nothing is opened in a browser). */
   desktopLink(team?: string): Promise<{ websocketUrl: string; expiresAt: number }> {
-    if (!team && this.brainOwn()) return this.sandboxDesktop();
+    if (this.onDemand(team)) return this.sandboxDesktop(team);
     return this.call(() => this.api.desktopLink(this.on(team)));
   }
 
@@ -1286,6 +1311,8 @@ export class CloudAccountService {
     this.stopPolling();
     this.brain.shutdown();
     this.link.shutdown();
+    for (const link of this.shared.values()) link.shutdown();
+    this.shared.clear();
     this.fake?.close();
   }
 

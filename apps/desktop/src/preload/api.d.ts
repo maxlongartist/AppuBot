@@ -71,11 +71,11 @@ export interface AppuBotDesktopApi {
   /**
    * The account's brain as a gateway (main's electron/brainWire.ts, core services/brainWire.ts): a ticket for its
    * socket (the whole address, and the id this install goes by), or one of its files, pages or an upload, fetched with
-   * this computer's session. A refusal comes back as `{ error }` with the backend's code. Absent from an older main.
+   * this computer's session; `account`: a shared plan's or team's, by its id. A refusal comes back as `{ error }` with the backend's code. Absent from an older main.
    */
   brainWire?(req:
-    | { op: 'ticket' }
-    | { op: 'fetch'; path: string; method?: 'GET' | 'POST'; body?: Uint8Array; type?: string; range?: string }): Promise<
+    | { op: 'ticket'; account?: string }
+    | { op: 'fetch'; account?: string; path: string; method?: 'GET' | 'POST'; body?: Uint8Array; type?: string; range?: string }): Promise<
     | { url: string; expiresAt: number; deviceId: string }
     | { status: number; type: string; bytes: Uint8Array }
     | { error: { code: string; message: string } }>;

@@ -18,12 +18,12 @@ vi.mock('../../lib/gateway', async (orig) => ({
 }));
 
 const { useCloud } = await import('../cloud/cloudAccount');
-const { followCredits, loadCredits, mergeNewest, useCreditsStore } = await import('./credits');
+const { creditsHistory, followCredits, loadCredits, mergeNewest, useCreditsStore } = await import('./credits');
 
 const pro = (left: number): Credits => ({ left, level: 'ok', month: { left, total: 500, endsAt: 1_800_000_000_000, next: 500 }, bought: 0, restricted: [] });
 const signedIn = (id: string, brain = true): void => useCloud.setState({ view: { signedIn: true, paired: false, ...(brain ? { brain: true } : {}), account: { id } } as CloudAccountView });
 
-beforeEach(() => { asked.length = 0; useCreditsStore.setState({ account: null, credits: null }); });
+beforeEach(() => { asked.length = 0; useCreditsStore.setState({ account: null, credits: null, shared: undefined }); });
 
 describe('the window’s Usage Credits', () => {
   it('nothing is asked for an account without the cloud brain', async () => {
@@ -58,12 +58,37 @@ describe('the window’s Usage Credits', () => {
     answer = async () => pro(312);
     let say: (event: string, payload: unknown) => void = () => undefined;
     let state: (s: string) => void = () => undefined;
-    const off = followCredits({ onAny: (fn) => { say = fn as unknown as typeof say; return () => undefined; }, onState: (fn) => { state = fn as unknown as typeof state; return () => undefined; } });
+    const off = followCredits({ call: async () => { throw new Error('not over the connection'); }, onAny: (fn) => { say = fn as unknown as typeof say; return () => undefined; }, onState: (fn) => { state = fn as unknown as typeof state; return () => undefined; } });
     state('connected');
     await vi.waitFor(() => expect(useCreditsStore.getState().credits?.left).toBe(312));
     say('credits.updated', pro(300));
     expect(useCreditsStore.getState().credits?.left).toBe(300);
     off();
+  });
+});
+
+describe('a shared plan’s Usage Credits', () => {
+  it('are asked over its own connection, kept apart from the person’s, and gone with it', async () => {
+    signedIn('a');
+    answer = async () => pro(312);
+    await loadCredits();
+    asked.length = 0;
+    const over: unknown[] = [];
+    let say: (event: string, payload: unknown) => void = () => undefined;
+    let state: (s: string) => void = () => undefined;
+    const call = (async (method: string, params: unknown) => { over.push([method, params]); return method === 'credits.get' ? pro(40) : { entries: [] }; }) as never;
+    const off = followCredits({ call, onAny: (fn) => { say = fn as unknown as typeof say; return () => undefined; }, onState: (fn) => { state = fn as unknown as typeof state; return () => undefined; } }, 'acc_sam');
+    state('connected');
+    await vi.waitFor(() => expect(useCreditsStore.getState().shared).toEqual({ team: 'acc_sam', credits: pro(40) }));
+    say('credits.updated', pro(39));
+    expect(useCreditsStore.getState()).toMatchObject({ account: 'a', credits: pro(312), shared: { credits: pro(39) } });
+    await creditsHistory(undefined, 'acc_sam');
+    expect(over).toEqual([['credits.get', {}], ['credits.history', {}]]);
+    expect(asked).toEqual([]);
+    off();
+    expect(useCreditsStore.getState()).toMatchObject({ credits: pro(312) });
+    expect(useCreditsStore.getState().shared).toBeUndefined();
+    await expect(creditsHistory(undefined, 'acc_sam')).rejects.toMatchObject({ code: 'disconnected' });
   });
 });
 

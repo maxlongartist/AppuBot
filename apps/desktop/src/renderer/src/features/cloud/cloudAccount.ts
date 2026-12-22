@@ -17,7 +17,7 @@ import { PAIRED_DEVICES_MAX, type CloudPairedDevice } from '@appubot/protocol';
 import { computerOfSlot, heldComputers, serverOfSlot, slotTarget, teamOfSlot } from '@appubot/chat-core';
 import { track } from '../../lib/analytics';
 import { SANDBOX_READY_WAIT_MS } from '@appubot/client';
-import { brainOwnView, loadSandbox, sandboxLink, sandboxStopped, startSandbox } from '../brain/brainSandbox';
+import { brainComputerView, loadSandbox, sandboxLink, sandboxStopped, startSandbox } from '../brain/brainSandbox';
 
 export type CloudMethod = keyof typeof CloudGatewayMethods | keyof typeof SandboxAccountMethods;
 
@@ -235,8 +235,8 @@ function takeComputer(computer: CloudAccountView['computer'], team?: string): vo
 
 /** Wakes the computer now (refused on hold or after the plan ended: the toast says why). */
 export async function startCloud(team?: string): Promise<void> {
-  // the account's own cloud is its brain: its computer is the one on demand
-  if (!team && brainOwnView(useCloud.getState().view)) { await act(busyKey('start', team), t('cloud.account.err.start'), () => startSandbox()); return; }
+  // a cloud that is its account's brain: its computer is the one on demand
+  if (brainComputerView(useCloud.getState().view, team)) { await act(busyKey('start', team), t('cloud.account.err.start'), () => startSandbox({}, { ...(team ? { team } : {}) })); return; }
   takeComputer(await act(busyKey('start', team), t('cloud.account.err.start'), () => cloudCall('cloudAccount.start', target(team))), team);
 }
 
@@ -244,9 +244,9 @@ export async function startCloud(team?: string): Promise<void> {
 export function desktopLink(team?: string, sandbox?: string): Promise<CloudDesktopLink | undefined> {
   return act(busyKey('desktop', team), t('cloud.account.err.desktop'), async () => {
     if (sandbox) return sandboxLink(sandbox);
-    if (team || !brainOwnView(useCloud.getState().view)) return cloudCall('cloudAccount.desktopLink', target(team));
+    if (!brainComputerView(useCloud.getState().view, team)) return cloudCall('cloudAccount.desktopLink', target(team));
     // the computer on demand is started and waited for (client sandboxDesktop.ts); one that can't be says why on the screen itself
-    try { return await cloudCall('cloudAccount.desktopLink', {}, { timeoutMs: SANDBOX_READY_WAIT_MS + 30_000 }); } catch (e) {
+    try { return await cloudCall('cloudAccount.desktopLink', target(team), { timeoutMs: SANDBOX_READY_WAIT_MS + 30_000 }); } catch (e) {
       await loadSandbox();
       if (sandboxStopped()) return undefined;
       throw e;
@@ -373,9 +373,8 @@ export async function renameTeam(team: string, name: string): Promise<boolean> {
 
 /** Leave a team (the last admin can't: the toast says so). */
 export async function leaveTeam(team: string): Promise<boolean> {
-  const r = await act(busyKey('leave', team), t('cloud.account.err.leave'), () => cloudCall('cloudAccount.leaveTeam', { team }));
-  if (r) await loadCloud();
-  return !!r;
+  // busy until the account is read without it: leaving isn't told as access lost (cloudClient.ts)
+  return !!(await act(busyKey('leave', team), t('cloud.account.err.leave'), async () => { const r = await cloudCall('cloudAccount.leaveTeam', { team }); await loadCloud(); return r; }));
 }
 
 /** Accept an invite addressed to this person's email: the team's computer joins the switcher. */

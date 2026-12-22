@@ -10,6 +10,7 @@ import { errorMessage } from '../../lib/gateway';
 import { pushToast, ui } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { openedPlans } from '../billing/Locked';
+import { useCloud } from '../cloud/cloudAccount';
 import { brainCall, onBrainNotice, useBrain, useBrainOn } from './brainStore';
 import { useWebBrainShown } from './webBrainStatus';
 
@@ -34,11 +35,12 @@ export interface PlanStore {
 
 export const usePlans = create<PlanStore>()(() => ({ view: null, signIn: null, busy: {}, failed: {}, openAt: null }));
 
-/** The AI plans can be connected here: the account's brain is on, in the desktop app or a tab. */
+/** The AI plans can be connected here: the account's brain is on, in the desktop app or a tab, or that of a plan someone shares with the person, where their own plans run their bots too. */
 export function usePlansHere(): boolean {
   const mac = useBrainOn();
   const web = useWebBrainShown();
-  return mac || web;
+  const shared = useCloud((s) => !!s.view?.signedIn && !!s.view.teams?.some((team) => team.brain));
+  return mac || web || shared;
 }
 
 /** Opens Settings › Agents › Add at a cloud plan. */

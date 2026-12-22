@@ -550,6 +550,7 @@ export default {
   'cloud.view.refusedMessage': 'Je AppuBot-computer weigerde dit bericht.',
   'cloud.view.openFailedTeam': 'Kon de AppuBot-computer van je team niet openen',
   'cloud.view.openFailed': 'Kon je AppuBot-computer niet openen',
+  'cloud.view.lostAccess': 'Je hebt geen toegang meer tot {name}',
   'cloud.view.wakeTimeout': 'Je AppuBot-computer werd niet op tijd wakker. Probeer het over een minuut opnieuw.',
   'cloud.view.refusedThis': 'Je AppuBot-computer weigerde deze {machine}. Log uit en weer in.',
   'cloud.files.downloadFailed': 'Het downloaden is mislukt ({status}).',

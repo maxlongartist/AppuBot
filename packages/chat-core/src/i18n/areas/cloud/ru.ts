@@ -594,6 +594,7 @@ export default {
   'cloud.view.refusedMessage': 'Ваш компьютер AppuBot отклонил это сообщение.',
   'cloud.view.openFailedTeam': 'Не удалось открыть компьютер AppuBot вашей команды',
   'cloud.view.openFailed': 'Не удалось открыть ваш компьютер AppuBot',
+  'cloud.view.lostAccess': 'У вас больше нет доступа: {name}',
   'cloud.view.wakeTimeout': 'Ваш компьютер AppuBot не проснулся вовремя. Попробуйте через минуту.',
   'cloud.view.refusedThis': 'Ваш компьютер AppuBot отклонил это устройство ({machine}). Выйдите и войдите снова.',
   'cloud.files.downloadFailed': 'Не удалось скачать ({status}).',

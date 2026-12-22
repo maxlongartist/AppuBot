@@ -18,8 +18,9 @@ import { CloudFakeBackend } from './cloudFake';
 let mac: Core;
 let root: string;
 let fake: CloudFakeBackend;
-const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403, sandbox: 'none' as 'none' | 'starting' | 'ready', sandboxError: '', credits: false };
+const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403, sandbox: 'none' as 'none' | 'starting' | 'ready', sandboxError: '', credits: false, shared: false };
 const asked: string[] = [];
+const ticketsFor: unknown[] = [];
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 const backend: typeof fetch = async (input, init) => {
@@ -28,8 +29,11 @@ const backend: typeof fetch = async (input, init) => {
   const path = url.pathname.replace(/^\/v1/, '');
   if (path === '/overview' && method === 'GET') {
     const o = await (await fake.fetch(input, init)).json() as Record<string, unknown>;
-    return json(200, { ...o, ...(st.brain ? { brain: true } : {}) });
+    if (!st.shared) return json(200, { ...o, ...(st.brain ? { brain: true } : {}) });
+    const team = { id: 'acc_sam', name: 'Sam', role: 'member', members: 2, used: 2, minMembers: 1, maxMembers: 3, people: [], canManage: false, workspace: true };
+    return json(200, { ...o, account: { ...(o.account as object), teams: [team] }, teams: [{ team, computer: { state: 'stopped', noticeSeq: 0 }, brain: true }] });
   }
+  if (path === '/plans') { asked.push(`${method} ${path}${url.search}`); return json(200, { plans: [], signIn: null }); }
   if (path.startsWith('/credits')) {
     asked.push(`${method} ${path}${url.search}`);
     if (!st.credits) return json(404, { error: { code: 'not_found', message: 'No such route.' } });
@@ -37,8 +41,9 @@ const backend: typeof fetch = async (input, init) => {
     return json(200, { entries: [{ id: 'e1', type: 'use', kind: 'computer', credits: -1.42, at: 1_799_000_000_000 }] });
   }
   if (path.startsWith('/brain')) {
-    asked.push(`${method} ${path}`);
+    asked.push(`${method} ${path}${url.searchParams.has('account') ? url.search : ''}`);
     if (path === '/brain/gw/api/health') return st.wire === 200 ? json(200, { ok: true, version: 'cloud', hostName: 'AppuBot Cloud' }) : json(st.wire, { error: { code: st.wire === 404 ? 'not_found' : 'brain_off', message: 'no' } });
+    if (path === '/brain/ticket' && method === 'POST') ticketsFor.push(JSON.parse(String(init?.body ?? '{}')));
     if (path === '/brain/ticket' && method === 'POST') return st.ticket === 200 ? json(200, { ticket: 'bt1.x.y', url: 'wss://cloud.test/v1/brain/socket?ticket=bt1.x.y', expiresAt: Date.now() + 60_000 }) : json(403, { error: { code: 'free_ended', message: 'Choose a plan to keep your bots running in the cloud.' } });
     if (path === '/brain' && method === 'GET') return json(200, { enabled: true, plan: 'free', caps: null, usage: null, home: null });
     // made by the second look at it after a start
@@ -189,5 +194,33 @@ describe('the brain’s gateway on the Mac’s account', () => {
     expect(mac.services.cloudAccount.link.on).toBe(false);
     // no computer on demand without the brain's gateway
     await expect(mac.services.cloudAccount.sandbox()).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
+  it('a shared plan’s brain, the person’s own off: its ticket, files and computer name its account, and this core listens to it', async () => {
+    const acc = mac.services.cloudAccount;
+    st.shared = true;
+    ticketsFor.length = 0;
+    asked.length = 0;
+    const v = await acc.refresh();
+    expect(v.brain).toBeUndefined();
+    expect(v.teams).toMatchObject([{ team: { id: 'acc_sam' }, paired: false, brain: true }]);
+    // the link for its notices; the menu bar's own bots stay the person's
+    await until(() => ticketsFor.length > 0);
+    expect(ticketsFor[0]).toEqual({ account: 'acc_sam' });
+    expect(acc.link.on).toBe(false);
+    expect((await acc.brainWireTicket('acc_sam')).url).toBe('wss://cloud.test/v1/brain/gw/ws?ticket=bt1.x.y');
+    await acc.brainWireFetch('/files/f_1?download=1', { account: 'acc_sam' });
+    expect(asked).toContain('GET /brain/gw/files/f_1?download=1&account=acc_sam');
+    await acc.sandbox('acc_sam');
+    expect(asked).toContain('GET /brain/sandbox?account=acc_sam');
+    await expect(acc.sandbox('acc_other')).rejects.toMatchObject({ code: 'unavailable' });
+    // their own AI plans run their bots there too: connected as themselves, with no account named
+    asked.length = 0;
+    expect((await acc.brain.plans()).plans).toEqual([]);
+    expect(asked).toEqual(['GET /plans']);
+    st.shared = false;
+    expect((await acc.refresh()).teams ?? []).toEqual([]);
+    expect(() => acc.brain.plans()).toThrow();
+    await expect(acc.sandbox('acc_sam')).rejects.toMatchObject({ code: 'unavailable' });
   });
 });

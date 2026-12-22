@@ -14,7 +14,7 @@ import { BrainFilesPanel } from '../../features/brain/BrainFiles';
 import { useBrainOnScreen } from '../../features/brain/BrainChatNotice';
 import { ComputerPanel } from '../../features/cloud/ComputerPanel';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
-import { computerOfBot, useBrainOwn, useSandbox } from '../../features/brain/brainSandbox';
+import { computerOfBot, useBrainComputer, useSandbox } from '../../features/brain/brainSandbox';
 import { openBotComputer } from '../../features/brain/SandboxList';
 import { useCloudLink } from '../../features/cloud/cloudClient';
 import { openCloudDesktop } from '../../features/cloud/DesktopView';
@@ -172,20 +172,20 @@ export function RightPanel() {
   const noServerScreen = useServerLacks().desktop;
   const noSandbox = useNoSandbox() && !MOCK_SCREEN;
   const noScreen = noServerScreen || noSandbox;
-  // the account's computer on demand, on its own cloud
+  // the computer on demand of the cloud on screen, where that is its account's brain
   const demand = useSandbox((st) => st.status);
-  const ownCloud = useCloudLink((st) => st.computer === 'cloud' && !st.team);
-  const onDemand = useBrainOwn() && ownCloud ? demand : null;
+  const cloudTeam = useCloudLink((s) => s.team);
+  const brainComputer = useBrainComputer(cloudTeam) && remote;
+  const onDemand = brainComputer ? demand : null;
   const tab: RightTab = (chosen === 'browser' && !browsing) || (chosen === 'computer' && (noScreen || !remote)) ? 'overview' : chosen;
   // the box open under the bot: the tab the panel was opened on (the chat's header opens none), until a click closes it
   const [box, setBox] = useState<RightTab | null>(tab === 'computer' && remote ? null : tab);
   useEffect(() => { setBox(chosen === 'computer' && remote ? null : chosen); }, [chosen, remote]);
   const connected = useCloudLink((s) => s.conn === 'connected');
-  const cloudTeam = useCloudLink((s) => s.team);
   const ownScreen = useStore((s) => (s.computer?.screens ? s.selectedBotId ?? undefined : undefined));
   // an account with several computers on demand: the bot has its own
   const computers = useSandbox((s) => s.computers);
-  const several = useBrainOwn() && !cloudTeam ? computers : null;
+  const several = brainComputer ? computers : null;
   const botComputer = several && bot ? computerOfBot(several, bot.id) : undefined;
   const now = useNow(30_000);
   const toggle = (id: RightTab) => { if (box === id) setBox(null); else { setBox(id); ui.openRight(id); } };

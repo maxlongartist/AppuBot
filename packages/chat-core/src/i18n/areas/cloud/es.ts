@@ -550,6 +550,7 @@ export default {
   'cloud.view.refusedMessage': 'Tu ordenador AppuBot rechazó este mensaje.',
   'cloud.view.openFailedTeam': 'No se pudo abrir el ordenador AppuBot de tu equipo',
   'cloud.view.openFailed': 'No se pudo abrir tu ordenador AppuBot',
+  'cloud.view.lostAccess': 'Ya no tienes acceso a {name}',
   'cloud.view.wakeTimeout': 'Tu ordenador AppuBot no se activó a tiempo. Vuelve a intentarlo en un minuto.',
   'cloud.view.refusedThis': 'Tu ordenador AppuBot rechazó este {machine}. Cierra sesión y vuelve a entrar.',
   'cloud.files.downloadFailed': 'La descarga falló ({status}).',

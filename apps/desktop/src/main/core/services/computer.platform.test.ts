@@ -120,6 +120,71 @@ describe('opening apps on each OS', () => {
     const r = await backend.act({ type: 'open_app', app: 'msedge', detail: JSON.stringify({ url: 'https://a.b' }) }, { desktop: false });
     expect(r.opened).toEqual({ pid: 200, windowId: 9 });
   });
+
+  /** Chrome at pid 536 on this screen, another bot's at pid 900 on its own; `launch` plays what opening it again does */
+  const chromeWin = (id: number, z: number, title: string) => ({ ...win(536, id, z, `${title} - Google Chrome`), app_name: 'Google-chrome' });
+  const chrome = async (launch: (windows: ReturnType<typeof chromeWin>[]) => Promise<Res>, minimised = false) => {
+    const windows = [{ ...chromeWin(3, 1, 'Old'), is_on_screen: !minimised }, chromeWin(4, 2, 'Page 1'), { ...win(118, 1, 3, 'xfce4-panel'), app_name: 'Xfce4-panel' }];
+    const { backend, calls } = fakeCua('linux', {
+      launch_app: () => launch(windows) as unknown as Res,
+      list_windows: (a) => ok({ windows: windows.filter((w) => a.pid === undefined || w.pid === a.pid) }),
+      list_apps: () => ok({ apps: [{ name: 'Google Chrome', bundle_id: 'google-chrome', pid: 900, running: true }] }),
+    });
+    await backend.init();
+    const open = async (app: string, url?: string) => {
+      const from = Date.now();
+      const r = await backend.act({ type: 'open_app', app, detail: JSON.stringify({ url }) }, { desktop: false });
+      return { ...r, ms: Date.now() - from };
+    };
+    return { open, calls };
+  };
+  /** what Cua says 8 s after an app already running took the request into a window it has */
+  const noNewWindow = () => new Promise<Res>((r) => setTimeout(() => r({ text: 'handed off for D-Bus activation but no new window appeared within 8s', images: [], isError: true, errorCode: 'launch_handoff_timeout' }), 8000).unref());
+
+  it('opens an address in a browser already running: its pid and the window the page went to, without the wait (Linux)', async () => {
+    for (const name of ['google-chrome', 'Google Chrome', 'chrome', '/usr/local/bin/google-chrome']) {
+      const { open, calls } = await chrome((windows) => { setTimeout(() => { windows[0]!.title = 'Page 2 - Google Chrome'; }, 50); return noNewWindow(); });
+      const r = await open(name, 'https://a.b');
+      expect(r.opened).toEqual({ pid: 536, windowId: 3 });
+      expect(r.text).toContain('already running, so this opened in the window it has');
+      expect(r.text).toContain('window_id 3 "Page 2 - Google Chrome"');
+      expect(r.ms).toBeLessThan(2000);
+      expect(calls.find((c) => c.name === 'launch_app')!.args).toEqual({ name, additional_arguments: ['https://a.b'] });
+    }
+  });
+
+  it('answers with the front window of an app already running when nothing on it changes (Linux)', async () => {
+    const { open } = await chrome(noNewWindow);
+    const r = await open('google-chrome', 'https://a.b');
+    expect(r.opened).toEqual({ pid: 536, windowId: 4 });
+    expect(r.text).toContain('google-chrome was already running: this is its window');
+    expect(r.ms).toBeLessThan(4000);
+  });
+
+  it('counts an app whose only window is minimised as running (Linux)', async () => {
+    const { open } = await chrome((windows) => {
+      windows.splice(1, 1);
+      windows[0]!.title = 'Page 2 - Google Chrome';
+      return noNewWindow();
+    }, true);
+    const r = await open('google-chrome', 'https://a.b');
+    expect(r.opened).toEqual({ pid: 536, windowId: undefined });
+    expect(r.text).toContain('window_id 3 "Page 2 - Google Chrome" (not on screen)');
+  });
+
+  it('works in the new window an app already running opens, not in an older one (Linux)', async () => {
+    const { open } = await chrome(async (windows) => {
+      windows.push(chromeWin(8, 4, 'New Tab'));
+      return ok({ pid: 536, handoff: 'dbus_activation', windows: [{ window_id: 8 }] }, 'Launched.');
+    });
+    expect((await open('google-chrome')).opened).toEqual({ pid: 536, windowId: 8 });
+  });
+
+  it('still says why an app did not open (Linux)', async () => {
+    const refused = async (): Promise<Res> => ({ text: 'Failed to launch', images: [], isError: true });
+    await expect((await chrome(refused)).open('google-chrome')).rejects.toThrow('Failed to launch');
+    await expect((await chrome(refused)).open('no-such-app')).rejects.toThrow('Failed to launch');
+  });
 });
 
 describe('text a window shows on Windows and Linux', () => {

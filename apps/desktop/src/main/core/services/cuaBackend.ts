@@ -983,6 +983,65 @@ export class CuaBackend implements ComputerBackend {
     return findRunningApp(s?.apps ?? [], name, this.os)?.pid || undefined;
   }
 
+  /**
+   * Linux: Cua's launch, without its wait for a window that never comes. An app already running takes what it is asked
+   * to open into the window it has (a browser given an address opens a tab) and the launched process quits; Cua then
+   * looks for a new window for 8 s and calls the launch failed. So when the app already has a window here, the launch is
+   * over as soon as one of its windows shows something else, or after two seconds with no new window: the answer is
+   * the running app and that window. A launch that puts up a window, or fails, inside that time answers as ever.
+   */
+  private async launchOnLinux(args: Record<string, unknown>, name: string | undefined): Promise<CuaToolResult> {
+    const before = name ? await this.windowsOfApp(name).catch(() => []) : [];
+    const launch = this.call('launch_app', args);
+    if (!before.length) return launch;
+    let over = false;
+    const launched = launch.finally(() => { over = true; });
+    launched.catch(() => undefined);
+    const until = Date.now() + 2000;
+    let shown: CuaWindowInfo | undefined;
+    let theirs: CuaWindowInfo[] = [];
+    for (;;) {
+      await Promise.race([launched, sleep(100)]);
+      if (over) return launched;
+      const now = this.structured<{ windows?: CuaWindowInfo[] }>(await this.call('list_windows').catch(() => ({ text: '', images: [], isError: true })))?.windows ?? [];
+      theirs = before.map((b) => now.find((w) => w.pid === b.pid && w.window_id === b.window_id)).filter((w) => w !== undefined);
+      shown = theirs.find((w) => w.title !== before.find((b) => b.window_id === w.window_id)?.title);
+      if (shown) {
+        // a title can change by itself just as a new window comes up: that window is the answer then
+        await Promise.race([launched, sleep(300)]);
+        if (over) return launched;
+        break;
+      }
+      if (Date.now() < until) continue;
+      // no window of its left: the launch's own answer is the one
+      if (!theirs[0]) return launched;
+      break;
+    }
+    const went = !!shown;
+    shown ??= theirs[0]!;
+    return {
+      text: went ? `${name} was already running, so this opened in the window it has.` : `${name} was already running: this is its window. If it opens another one, computer_list_windows shows it.`,
+      images: [],
+      isError: false,
+      structuredJson: JSON.stringify({ pid: shown.pid, handoff: 'running', windows: [shown] }),
+    };
+  }
+
+  /** Linux: the windows on this screen of the app a name or path means, front first and minimised ones last (an app may run on another screen too). */
+  private async windowsOfApp(name: string): Promise<CuaWindowInfo[]> {
+    const bare = (s: string) => s.toLowerCase().replace(/^.*\//, '').replace(/[\s_]+/g, '-');
+    const n = bare(name);
+    if (!n) return [];
+    const [wins, apps] = await Promise.all([this.call('list_windows'), this.call('list_apps')]);
+    const running = (this.structured<{ apps?: { name?: string; pid?: number; running?: boolean; bundle_id?: string }[] }>(apps)?.apps ?? [])
+      .filter((x) => x.running && (bare(x.name ?? '').includes(n) || bare(x.bundle_id ?? '') === n));
+    const on = (this.structured<{ windows?: CuaWindowInfo[] }>(wins)?.windows ?? [])
+      .filter((w) => (w.bounds?.width ?? 2) > 1 && !(w.pid === process.pid && w.title === AGENT_CURSOR_TITLE));
+    const hidden = (w: CuaWindowInfo) => Number(w.is_on_screen === false);
+    return on.filter((w) => bare(w.app_name ?? '').includes(n) || running.some((x) => x.pid === w.pid))
+      .sort((x, y) => hidden(x) - hidden(y) || (y.z_index ?? 0) - (x.z_index ?? 0));
+  }
+
   async act(a: ComputerAction, o: ActOptions = { desktop: false }): Promise<{ text?: string; opened?: Opened; lines?: number }> {
     const d = parseDetail(a.detail);
     const out = (r: CuaToolResult) => ({ text: clampText(r.text || r.structuredJson || '') });
@@ -1116,9 +1175,10 @@ export class CuaBackend implements ComputerBackend {
           try { quick = (await this.opts.launch({ name: bundleId ? undefined : a.app, bundleId, ...(d.url ? { urls: [String(d.url)] } : {}), activate: !!o.front })).pid; }
           catch (e) { this.opts.log.debug('quick launch failed, using Cua', errMsg(e)); }
         }
+        const launch = launchArgs(this.os, { app: a.app, bundleId, url: d.url ? String(d.url) : undefined });
         r ??= quick ? { text: `Opened ${a.app ?? bundleId ?? 'the app'}.`, images: [], isError: false, structuredJson: JSON.stringify({ pid: quick }) }
-          : await this.call('launch_app', launchArgs(this.os, { app: a.app, bundleId, url: d.url ? String(d.url) : undefined }));
-        const s = this.structured<{ pid?: number }>(r);
+          : await (this.os === 'linux' ? this.launchOnLinux(launch, bundleId ?? a.app) : this.call('launch_app', launch));
+        const s = this.structured<{ pid?: number; handoff?: string; windows?: { window_id?: number }[] }>(r);
         let pid = s?.pid ?? (a.app ? await this.pidForApp(a.app).catch(() => undefined) : undefined);
         if (!pid) return out(r);
         type Win = { window_id: number; title?: string; is_on_screen?: boolean; layer?: number; bounds?: { width: number; height: number } };
@@ -1138,7 +1198,10 @@ export class CuaBackend implements ComputerBackend {
             if (theirs.length) { pid = running; wins = theirs; }
           }
         }
-        const main = wins.find((w) => w.is_on_screen !== false && (w.layer ?? 0) === 0 && (w.bounds?.width ?? 2) > 1);
+        const shows = (w: Win) => w.is_on_screen !== false && (w.layer ?? 0) === 0 && (w.bounds?.width ?? 2) > 1;
+        // an app that was running already may have older windows: the one this opened (or went to) comes first
+        const its = s?.handoff ? s.windows?.[0]?.window_id : undefined;
+        const main = wins.find((w) => w.window_id === its && shows(w)) ?? wins.find(shows);
         // Cua's launch_app (the fallback) opens the app in the background: bring it forward when the user watches
         if (!quick && o.front && main) await this.raise(pid, main.window_id).catch((e) => this.opts.log.debug('raise after launch failed', errMsg(e)));
         // it opens in the background, but some apps bring themselves forward as they start

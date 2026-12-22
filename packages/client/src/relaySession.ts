@@ -756,7 +756,9 @@ export class RelaySession {
     const ws = this.ws;
     this.ws = null;
     if (ws) {
-      ws.onmessage = ws.onclose = ws.onerror = ws.onopen = null;
+      // `onerror` stays: closing a socket that is still connecting raises an 'error' on it, and with `ws` (the desktop
+      // and server apps) one nobody handles is thrown, which ends the process
+      ws.onmessage = ws.onclose = ws.onopen = null;
       try { ws.close(1000); } catch { /* ignore */ }
     }
     this.rejectReady(err);

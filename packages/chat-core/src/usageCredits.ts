@@ -1,0 +1,73 @@
+/**
+ * Usage Credits in words and numbers (protocol `credits.ts`): the balance as a meter, when it renews, and what each
+ * line of the history says. Credits only: the apps never show what one costs.
+ */
+import { modelDisplayName, type CreditEntry, type Credits } from '@appubot/protocol';
+import { shapeShort, shortDate } from './cloud';
+import { formatClockDuration } from './format';
+import { intlLocale, t } from './i18n';
+import type { LimitTone } from './limits';
+
+/** An amount of credits: whole from 10 up, to two decimals under it, never rounded up ("312", "0.62"). */
+export function creditsNumber(n: number, locale = intlLocale()): string {
+  const digits = Math.abs(n) < 10 ? 2 : 0;
+  const f = 10 ** digits;
+  // 1e-6: 0.29 * 100 is 28.999999999999996
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(Math.trunc(n * f + Math.sign(n) * 1e-6) / f || 0);
+}
+
+/** A line's amount with its sign: "−1.42", "+500", to two decimals. */
+export function creditsChange(n: number, locale = intlLocale()): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(n);
+}
+
+export interface CreditMeter {
+  /** `month`: the plan's; `computer`: good for cloud computers only (Free's); `other`: good for something newer */
+  id: 'month' | 'computer' | 'other';
+  left: number;
+  total: number;
+  /** what's left, 0..100 */
+  percent: number;
+  tone: LimitTone;
+}
+
+/**
+ * The buckets that have a size, as meters: the month's, then the restricted ones. The balance's own `level` colours
+ * them while they are the ones running out (a bought balance keeps an empty month from reading as out).
+ */
+export function creditMeters(c: Credits): CreditMeter[] {
+  const meter = (id: CreditMeter['id'], left: number, total: number): CreditMeter => {
+    const percent = total > 0 ? Math.max(0, Math.min(100, (left / total) * 100)) : 0;
+    return { id, left, total, percent, tone: c.level === 'empty' ? 'out' : c.level === 'low' ? 'low' : 'ok' };
+  };
+  return [
+    ...(c.month ? [meter('month', c.month.left, c.month.total)] : []),
+    ...c.restricted.map((r) => meter(r.kinds.length === 1 && r.kinds[0] === 'computer' ? 'computer' : 'other', r.left, r.total)),
+  ];
+}
+
+/** "312 of 500 left" */
+export const creditsLeftOf = (m: Pick<CreditMeter, 'left' | 'total'>): string => t('credits.leftOf', { left: creditsNumber(m.left), total: creditsNumber(m.total) });
+
+/** "Renews 14 Jan", "Ends 14 Jan" when the plan ends then, nothing without a month. */
+export function creditsRenewal(c: Credits, now = Date.now()): string | undefined {
+  if (!c.month) return undefined;
+  return t(c.month.next === null ? 'credits.ends' : 'credits.renews', { date: shortDate(c.month.endsAt, now) });
+}
+
+/** The prompt once nothing is left: a paid plan says when more come, Free (and an ending plan) don't. */
+export function creditsOutText(c: Credits, now = Date.now()): { title: string; detail?: string } {
+  const more = c.month && c.month.next !== null ? t('credits.moreOn', { date: shortDate(c.month.endsAt, now) }) : undefined;
+  return { title: t('credits.out'), ...(more ? { detail: more } : {}) };
+}
+
+/** What a line says: what used them (or what they were), the bot it was for, and a computer's size and time. */
+export function creditEntryText(e: CreditEntry): { title: string; bot?: string; detail?: string } {
+  if (e.type !== 'use') return { title: t(`credits.entry.${e.type}`) };
+  const title = e.kind === 'computer' ? t('brain.meter.computer') : e.model ? `${e.kind === 'claude' ? 'Claude ' : ''}${modelDisplayName(e.model)}` : e.kind === 'claude' ? 'Claude' : t('credits.entry.use');
+  const detail = [
+    ...(e.computer ? [shapeShort(e.computer)] : []),
+    ...(e.kind === 'computer' && e.until !== undefined && e.until > e.at ? [formatClockDuration(Math.max(1, Math.floor((e.until - e.at) / 60_000)) * 60_000)] : []),
+  ].join(' · ');
+  return { title, ...(e.botName ? { bot: e.botName } : {}), ...(detail ? { detail } : {}) };
+}

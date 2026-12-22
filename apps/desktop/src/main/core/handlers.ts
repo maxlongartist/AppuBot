@@ -811,6 +811,8 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'cloudAccount.sandboxStart': () => s.cloudAccount.sandboxStart(),
     'cloudAccount.sandboxStop': () => s.cloudAccount.sandboxStop(),
     'cloudAccount.sandboxScreen': () => s.cloudAccount.sandboxScreen(),
+    'cloudAccount.credits': () => s.cloudAccount.credits(),
+    'cloudAccount.creditsHistory': (p) => s.cloudAccount.creditsHistory(p.cursor),
     'cloudAccount.start': (p) => s.cloudAccount.start(on(p)),
     'cloudAccount.notices': (p) => s.cloudAccount.notices(p.after, on(p)),
     'cloudAccount.accessLog': (p) => s.cloudAccount.accessLog(on(p)),

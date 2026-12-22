@@ -13,6 +13,7 @@
  */
 import { z } from 'zod';
 import { AppConnectionSchema, AppToolkitSchema, CloudTeamLogins } from './entities';
+import { CreditsHistorySchema, CreditsSchema } from './credits';
 import { withoutRetired } from './freeModels';
 import { ROOM_ID_RE } from './connect';
 import { PAIR_GRANT_MAX } from './pairGrant';
@@ -1258,6 +1259,9 @@ export const CloudGatewayMethods = {
   'cloudAccount.start': { params: z.object(Target), result: CloudComputerSchema },
   'cloudAccount.notices': { params: z.object({ after: z.number().int().nonnegative(), ...Target }), result: CloudNoticesSchema },
   'cloudAccount.accessLog': { params: z.object(Target), result: CloudAccessLogSchema },
+  /** the account's Usage Credits (`credits.ts`), and their history newest first; null: it has none to show */
+  'cloudAccount.credits': { params: z.object({}), result: CreditsSchema.nullable() },
+  'cloudAccount.creditsHistory': { params: z.object({ cursor: z.string().max(200).optional() }), result: CreditsHistorySchema },
   /** wakes a live computer for "Download my bots"; refused on hold or after the plan ended (`on_hold` / `export_only`) */
   'cloudAccount.exportStart': { params: z.object(Target), result: CloudComputerSchema },
   /** the computer's saved copies, newest first (owners; a team's admins) */

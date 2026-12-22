@@ -408,6 +408,8 @@ export class WebCore implements GatewayLike {
     'cloudAccount.sandboxStart': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(); }),
     'cloudAccount.sandboxStop': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(); }),
     'cloudAccount.sandboxScreen': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(); }),
+    'cloudAccount.credits': () => this.act(() => this.api.credits()),
+    'cloudAccount.creditsHistory': (p) => this.act(() => this.api.creditsHistory(p.cursor)),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },
     'cloudAccount.notices': (p) => this.act(() => this.api.notices(p.after, this.on(p.computer ? computerSlot(p.computer) : p.team))),
     // the account's own cloud is its brain (no computer of its own): the brain's log

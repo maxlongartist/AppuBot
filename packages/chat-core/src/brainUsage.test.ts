@@ -16,13 +16,12 @@ function free(o: { endsIn?: number; messages?: number; storage?: number; compute
 }
 
 describe('brainMeters', () => {
-  it('a free plan: the week, the computer and storage; messages are never counted', () => {
+  it('a free plan: the week and storage; messages and computer time are never counted', () => {
     const m = brainMeters(free(), NOW);
-    expect(m.map((x) => x.id)).toEqual(['freeWeek', 'computer', 'storage']);
-    expect(m.find((x) => x.id === 'computer')).toMatchObject({ used: 25 * 60_000, cap: 60 * 60_000 });
+    expect(m.map((x) => x.id)).toEqual(['freeWeek', 'storage']);
     expect(m.find((x) => x.id === 'storage')).toMatchObject({ left: 80, tone: 'ok' });
   });
-  it('a paid plan has no week or counted computer time', () => {
+  it('a paid plan has no week', () => {
     const s = free();
     s.plan = 'pro';
     s.caps = { ...s.caps!, cloudEndsAt: null, computerMsLeft: null, aiMessagesPerDay: null };
@@ -45,7 +44,10 @@ describe('brainOffer', () => {
   });
   it('a cap used up comes before the week ending', () => {
     expect(brainOffer({ status: free({ storage: 200 * MB, endsIn: DAY }) }, NOW)).toEqual({ kind: 'limit', limit: 'storage' });
-    expect(brainOffer({ status: free({ computerLeft: 0 }) }, NOW)).toEqual({ kind: 'limit', limit: 'computer' });
+    expect(brainOffer({ status: free(), credits: { level: 'empty' } }, NOW)).toEqual({ kind: 'limit', limit: 'credits' });
+    expect(brainOffer({ status: free(), credits: { level: 'low' } }, NOW)).toBeNull();
+    // a paid plan's credits come back by themselves
+    expect(brainOffer({ status: { ...free(), plan: 'pro', caps: { ...free().caps!, cloudEndsAt: null } }, credits: { level: 'empty' } }, NOW)).toBeNull();
     expect(brainOffer({ status: free({ messages: 50 }) }, NOW)).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import {
   CloudNoticesSchema, CloudOverviewSchema, CloudPairResponseSchema, CloudPairedDevicesSchema, CloudPlanChangePreviewSchema, CloudPlanChangeResponseSchema, CloudPortalResponseSchema, CloudSessionSchema, CloudTeamSchema, CloudWorkspaceSchema,
   type CloudCreditSettings, type CloudPromo, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudAccessLog, type CloudAccount, type CloudAuthTokenResponse, type CloudCatalog, type CloudCheckoutRequest, type CloudCheckoutResponse, type CloudComputer, type CloudDesktopLink, type CloudDevice, type CloudErrorCode, type CloudPairedDevices, type CloudNotices, type CloudOverview, type CloudPairResponse, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudPortalResponse, type CloudSession, type CloudWorkspace,
 } from '@appubot/protocol';
+import { CREDITS_PATHS, CreditsHistorySchema, CreditsSchema, type Credits, type CreditsHistory } from '@appubot/protocol';
 import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protocol';
 import { CloudSupportIdentitySchema, type CloudSupportIdentity } from '@appubot/protocol';
 import { SANDBOX_PATHS, SandboxScreenSchema, SandboxStatusSchema, type SandboxScreen, type SandboxStatus } from '@appubot/protocol';
@@ -176,6 +177,12 @@ export class CloudApi {
   accessLog(team?: CloudScope): Promise<CloudAccessLog> { return this.call('GET', `${computerPath(team)}/access-log`, CloudAccessLogSchema); }
   /** `GET /v1/brain/access-log`: the account's cloud brain's log, in the computer's shape (its vault's releases and refusals too) */
   brainAccessLog(): Promise<CloudAccessLog> { return this.call('GET', '/brain/access-log', CloudAccessLogSchema); }
+  /** `GET /v1/credits`: the account's Usage Credits; null while the backend has them off */
+  credits(): Promise<Credits | null> {
+    return this.call('GET', creditsPath('get'), CreditsSchema).catch((e: unknown) => { if (e instanceof CloudApiError && e.status === 404) return null; throw e; });
+  }
+  /** a page of what moved them, newest first */
+  creditsHistory(cursor?: string): Promise<CreditsHistory> { return this.call('GET', `${creditsPath('history')}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, CreditsHistorySchema); }
   /** the computer on demand of an account whose cloud is its brain (`sandbox.ts`): where it is */
   sandbox(): Promise<SandboxStatus> { return this.call('GET', sandboxPath('status'), SandboxStatusSchema); }
   /** one made now unless one is there or on its way */
@@ -271,6 +278,7 @@ const scope = (on?: CloudScope): string => {
 /** where a computer's own calls live: `/computer/start`, a team's `/teams/:id/computer/start`, one by id `/computers/:id/start` */
 const computerPath = (on?: CloudScope): string => (typeof on === 'object' && on.computer ? scope(on) : `${scope(on)}/computer`);
 /** `SANDBOX_PATHS` under this client's prefix (`/v1` is its own) */
+const creditsPath = (k: keyof typeof CREDITS_PATHS): string => CREDITS_PATHS[k].replace(/^\/v1/, '');
 const sandboxPath = (k: keyof typeof SANDBOX_PATHS): string => SANDBOX_PATHS[k].replace(/^\/v1/, '');
 
 const okSchema = z.object({ ok: z.literal(true) });

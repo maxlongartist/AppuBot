@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CloudAccountView, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
-import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, ownServers, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
+import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, creditMeters, creditsLeftOf, creditsRenewal, ownServers, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
 import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users } from '../../components/ui/icons';
 import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
@@ -8,6 +8,7 @@ import { machineParams, t, useT } from '../../lib/i18n';
 import { getState, ui, type PlansTarget } from '../../lib/store';
 import { busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
 import { CloudSignIn } from '../cloud/CloudSignIn';
+import { loadCredits, useCredits } from '../brain/credits';
 import { addComputer } from '../cloud/computers';
 import { InviteCard, SeatsDialog } from '../cloud/CloudTeams';
 import { Band, CloudTile, LinkRow, MacTile, PlanCardBox, QuietLink, RowIcon, ServerTile, TeamTile, type Fact } from '../cloud/PlanParts';
@@ -94,6 +95,8 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const t = useT();
   const now = useNow();
   const busy = useCloud((s) => s.busy);
+  const credits = useCredits();
+  useEffect(() => { void loadCredits(); }, []);
   const card = planCard(view, phase, now);
   const sub = view.account?.subscription;
   if (!card || !sub) return null;
@@ -104,6 +107,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const trialPrice = trialPriceOf(view.catalog);
   const status = planStatus(phase, !!sub.trialEndsAt, trialPrice);
   const credit = view.computer?.credit;
+  const month = credits ? creditMeters(credits).find((m) => m.id === 'month') : undefined;
   const { band, fact } = phaseParts(phase, {
     plan: name, periodEnd: sub.periodEnd, ...(sub.trialEndsAt ? { trialEndsAt: sub.trialEndsAt } : {}), ...(trialPrice ? { trialPrice } : {}), ...(sub.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}), ...(view.account?.exportUntil ? { exportUntil: view.account.exportUntil } : {}),
     scheduled: card.scheduled ? [card.scheduled] : [], onKeep: () => void cancelPlanChange(), keepLoading: !!busy.cancelPlanChange, portalLoading: !!busy.portal,
@@ -111,6 +115,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const facts: Fact[] = ended ? [] : [
     { label: t('billing.fact.price'), value: price ? perText(price) : card.price || name, sub: sub.interval === 'yearly' ? t('billing.fact.billedYearly') : <>{t('billing.fact.billedMonthly')}{save ? <> · <QuietLink onClick={onYearly}>{t('billing.fact.saveYearly', { amount: save })}</QuietLink></> : null}</> },
     ...(fact ? [fact] : []),
+    ...(month && credits ? [{ label: t('credits.title'), value: creditsLeftOf(month), meter: month.percent / 100, accent: true, sub: creditsRenewal(credits, now) } satisfies Fact] : []),
     ...(credit ? [(() => { const c = creditFact(credit, now); return { label: t('billing.fact.launchBonus'), value: c.value, meter: c.fraction, accent: true, sub: c.sub } satisfies Fact; })()] : []),
   ];
   const menu: (MenuItem | 'separator')[] = ended ? [] : [
@@ -286,6 +291,7 @@ export function BillingView() {
   const view = useCloud((s) => s.view);
   const supported = useCloud((s) => s.supported);
   const busy = useCloud((s) => s.busy);
+  const addRefusedAt = useCloud((s) => s.addRefusedAt);
   const now = useNow();
   const [pending, setPending] = useState<Pending | null>(null);
   const [seatsFor, setSeatsFor] = useState<string | null>(null);
@@ -311,7 +317,6 @@ export function BillingView() {
   const invites = view.signedIn ? (view.account?.invites ?? []) : [];
   const seatsTeam = teams.find((x) => x.team.id === seatsFor);
   const extras = extraComputers(view);
-  const addRefusedAt = useCloud((s) => s.addRefusedAt);
   const cheapest = (view.catalog?.plans ?? []).map((p) => p.monthly).filter((p) => !!p).sort((a, b) => a!.amount - b!.amount)[0];
 
   const open = (c: PlansTarget) => ui.openPlans(c);

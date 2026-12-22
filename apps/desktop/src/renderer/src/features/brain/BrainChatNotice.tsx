@@ -2,7 +2,7 @@
  * Above a cloud chat's composer while the account's cloud brain is on screen: the chat's task (its state, steps and
  * time, Stop) and the prompt to choose a plan when the free week ends or a plan limit is reached.
  */
-import { brainOffer, brainTaskActive, cloudNoticeTitle, formatClockDuration, type BrainOffer } from '@appubot/chat-core';
+import { brainOffer, brainTaskActive, cloudNoticeTitle, creditsOutText, formatClockDuration, type BrainOffer } from '@appubot/chat-core';
 import type { BrainTask } from '@appubot/protocol';
 import { Cloud, CreditCard } from '../../components/ui/icons';
 import { Button } from '../../components/ui';
@@ -14,6 +14,8 @@ import { activeComputer } from '../../lib/gateway';
 import { switchComputer, useCloudLink } from '../cloud/cloudClient';
 import { brainCall, onBrainNotice, useBrain, useBrainOn } from './brainStore';
 import { useBrainWireOn } from './brainWire';
+import { useCredits } from './credits';
+import { useWebBrainStatus } from './webBrainStatus';
 
 /**
  * The account's cloud brain is the computer on screen through its own frames (`brainGateway.ts`). Over its gateway
@@ -23,6 +25,13 @@ export function useBrainOnScreen(): boolean {
   const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
   const wire = useBrainWireOn();
   return useBrainOn() && onCloud && !wire;
+}
+
+/** The account's cloud brain is the computer on screen, through its own frames or over its gateway. */
+export function useBrainCloud(): boolean {
+  const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
+  const wire = useBrainWireOn();
+  return (useBrainOn() || wire) && onCloud;
 }
 
 /** The chat's task still going (the newest), or null. */
@@ -61,11 +70,13 @@ export function BrainTaskBar({ task }: { task: BrainTask }) {
 
 /** The prompt to choose a plan the cloud's chat shows now, or null. */
 export function useBrainOffer(): BrainOffer | null {
-  const status = useBrain((s) => s.view?.status ?? null);
+  const web = useWebBrainStatus((s) => s.status);
+  const status = useBrain((s) => s.view?.status ?? null) ?? web;
   const error = useBrain((s) => s.view?.error);
   const notice = useBrain((s) => s.notice);
+  const credits = useCredits();
   const now = useNow(60_000);
-  return brainOffer({ status, error, notice }, now);
+  return brainOffer({ status, error, notice, credits }, now);
 }
 
 /** The prompt to choose a plan while the brain is on screen over its gateway, or null. */
@@ -89,6 +100,29 @@ export function BrainOfferNotice({ offer }: { offer: BrainOffer }) {
   return (
     <NoticeCard tone={offer.kind === 'ending' ? undefined : 'attention'} icon={CreditCard} title={offerTitle(offer)}>
       <Button size="sm" variant="primary" onClick={() => ui.openPlans()}>{t('billing.choosePlan')}</Button>
+    </NoticeCard>
+  );
+}
+
+/** the cloud brain's own AI (AppuBot AI, Claude), which Usage Credits pay for */
+const BRAIN_AI_ID = 'appubot-ai';
+
+/** The chat's agent runs on Usage Credits, and none are left. */
+export function useCreditsOut(providerId: string | undefined): boolean {
+  const onCloud = useCloudLink((s) => s.computer === 'cloud' && !s.team);
+  const credits = useCredits();
+  return onCloud && providerId === BRAIN_AI_ID && credits?.level === 'empty';
+}
+
+export function CreditsOutNotice() {
+  useT();
+  const credits = useCredits();
+  const now = useNow(60_000);
+  if (!credits) return null;
+  const { title, detail } = creditsOutText(credits, now);
+  return (
+    <NoticeCard tone="attention" icon={CreditCard} title={title} detail={detail}>
+      <Button size="sm" variant="primary" onClick={() => ui.openSettings('providers')}>{t('cloud.ownAccount')}</Button>
     </NoticeCard>
   );
 }

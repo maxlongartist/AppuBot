@@ -18,7 +18,7 @@ import { CloudFakeBackend } from './cloudFake';
 let mac: Core;
 let root: string;
 let fake: CloudFakeBackend;
-const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403, sandbox: 'none' as 'none' | 'starting' | 'ready', sandboxError: '' };
+const st = { brain: false, wire: 404 as 200 | 404 | 403, ticket: 200 as 200 | 403, sandbox: 'none' as 'none' | 'starting' | 'ready', sandboxError: '', credits: false };
 const asked: string[] = [];
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -29,6 +29,12 @@ const backend: typeof fetch = async (input, init) => {
   if (path === '/overview' && method === 'GET') {
     const o = await (await fake.fetch(input, init)).json() as Record<string, unknown>;
     return json(200, { ...o, ...(st.brain ? { brain: true } : {}) });
+  }
+  if (path.startsWith('/credits')) {
+    asked.push(`${method} ${path}${url.search}`);
+    if (!st.credits) return json(404, { error: { code: 'not_found', message: 'No such route.' } });
+    if (path === '/credits') return json(200, { left: 41.2, level: 'low', month: { left: 41.2, total: 200, endsAt: 1_800_000_000_000, next: 200 }, bought: 0, restricted: [] });
+    return json(200, { entries: [{ id: 'e1', type: 'use', kind: 'computer', credits: -1.42, at: 1_799_000_000_000 }] });
   }
   if (path.startsWith('/brain')) {
     asked.push(`${method} ${path}`);
@@ -128,6 +134,16 @@ describe('the brain’s gateway on the Mac’s account', () => {
     const r = await mac.services.cloudAccount.brainWireFetch('/files/f_1');
     expect(r.status).toBe(404);
     expect(asked).toContain('GET /brain/gw/files/f_1');
+  });
+
+  it('Usage Credits: the account’s balance and a page of its history; nothing to show while the backend has them off', async () => {
+    const acc = mac.services.cloudAccount;
+    expect(await acc.credits()).toBeNull();
+    st.credits = true;
+    asked.length = 0;
+    expect(await acc.credits()).toMatchObject({ left: 41.2, level: 'low', month: { total: 200 } });
+    expect((await acc.creditsHistory('c 1')).entries.map((e) => e.credits)).toEqual([-1.42]);
+    expect(asked).toEqual(['GET /credits', 'GET /credits/history?cursor=c%201']);
   });
 
   it('the access log of an account whose cloud is its brain is the brain’s', async () => {

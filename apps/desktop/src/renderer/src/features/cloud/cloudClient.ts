@@ -45,6 +45,8 @@ import { brainOn } from '../brain/brainStore';
 import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from '../brain/brainWire';
 import { withSandboxLive } from '../brain/sandboxLive';
 import { followSandbox, sandboxReady } from '../brain/brainSandbox';
+import { followCredits } from '../brain/credits';
+import { loadWebBrainStatus } from '../brain/webBrainStatus';
 
 export { IDLE_CLOSE_MS };
 
@@ -308,8 +310,8 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
     ...(isBrainWireClient(client) ? [useCloud.subscribe((st, before) => {
       if (st.view !== before.view && client.state === 'unauthorized' && st.view?.brainWire === true && st.view.account !== before.view?.account) client.connect();
     })] : []),
-    // the account's computer on demand (where it has no computer of its own): the computer entry shows it
-    ...(isBrainWireClient(client) ? [followSandbox(client)] : []),
+    // the account's computer on demand (where it has no computer of its own): the computer entry shows it; and its Usage Credits
+    ...(isBrainWireClient(client) ? [followSandbox(client), followCredits(client), ...(IS_WEB ? [client.onState((s) => { if (s === 'connected') void loadWebBrainStatus(); })] : [])] : []),
     client.onAny((event, payload) => {
       // off screen and still open (the hold's last minutes): its list in the sidebar follows it (rosters.ts)
       if (activeComputer() !== 'cloud') { followRoster(key, event, payload); return; }

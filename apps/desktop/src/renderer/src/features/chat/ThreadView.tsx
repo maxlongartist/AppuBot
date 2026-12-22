@@ -31,7 +31,7 @@ import { ThreadSearch } from './ThreadSearch';
 import { QuoteSelection } from './QuoteSelection';
 import { useDropZone } from './DropZone';
 import { CloudStateNotice, useCloudNoticeKind } from '../cloud/CloudStateNotice';
-import { BrainChatNotice, BrainOfferNotice, useBrainOnScreen, useBrainWireOffer } from '../brain/BrainChatNotice';
+import { BrainChatNotice, BrainOfferNotice, CreditsOutNotice, useBrainOnScreen, useBrainWireOffer, useCreditsOut } from '../brain/BrainChatNotice';
 import { CreditNotice, useCreditExhausted } from '../cloud/CreditNotice';
 import { ClaudeSetupNotice, useClaudeSetup } from '../cloud/ClaudeSetupNotice';
 import { useCloudLacks } from '../cloud/useCloudLacks';
@@ -136,6 +136,7 @@ export function ThreadView() {
   // the brain over its gateway: the prompt to choose a plan (its chats are an ordinary computer's)
   const wireOffer = useBrainWireOffer();
   const creditOut = useCreditExhausted(thread?.providerId);
+  const creditsOut = useCreditsOut(thread?.providerId);
   // Claude Code still setting itself up on the cloud computer (its first start)
   const claudeSetup = !!useClaudeSetup(thread?.providerId ?? bot?.providerId);
   // the chat's model at its usage limit, or going on credits (LimitNotice.tsx); a dismissed one draws again without it
@@ -258,7 +259,7 @@ export function ThreadView() {
   // what the system still has to allow, as pills under the latest message: only under a reply that has finished
   // (never under the working row, a reply still streaming or your own message waiting for one), and only while
   // nothing else is being said
-  const quiet = lastSettled && thread?.status !== 'running' && !docked.length && !elsewhere.length && !cloudNotice && !creditOut && !claudeSetup && voiceDownload === null;
+  const quiet = lastSettled && thread?.status !== 'running' && !docked.length && !elsewhere.length && !cloudNotice && !creditOut && !creditsOut && !claudeSetup && voiceDownload === null;
   // an empty chat has no message to sit under: there they are chips of the landing's own row, after its suggestions
   const landingSetup = quiet && (showAccess || showNotifications) ? (
     <>
@@ -333,6 +334,7 @@ export function ThreadView() {
                     brainScreen ? <BrainChatNotice key="brain" chatId={thread?.id} />
                       : wireOffer ? <BrainOfferNotice key={`offer-${wireOffer.kind}`} offer={wireOffer} />
                       : cloudNotice ? <CloudStateNotice key={`cloud-${cloudNotice}`} />
+                      : creditsOut ? <CreditsOutNotice key="credits" />
                       : creditOut ? <CreditNotice key="credit" providerId={thread?.providerId} />
                       : limitNotice ? <LimitNotice key={`limit-${limitNotice.key}`} state={limitNotice} onDismiss={limitDismissed} />
                       : claudeSetup ? <ClaudeSetupNotice key="claude-setup" providerId={thread?.providerId ?? bot?.providerId} />

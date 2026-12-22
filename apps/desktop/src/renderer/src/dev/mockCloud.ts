@@ -44,6 +44,7 @@ import { GatewayError } from '../lib/gateway';
 import { fixStart, paywallStart } from '../features/cloud/cloudAccount';
 import type { Handlers } from './mockHandlers';
 import { mockBrainState } from './mockBrain';
+import { mockCredits, mockCreditsHistory } from './mockCredits';
 import type { MockGateway } from './MockGateway';
 
 type CloudHandlers = Pick<Handlers,
@@ -51,6 +52,7 @@ type CloudHandlers = Pick<Handlers,
   | 'cloudAccount.addComputer' | 'cloudAccount.renameComputer'
   | 'cloudAccount.portal' | 'cloudAccount.accountPage' | 'cloudAccount.previewPlanChange' | 'cloudAccount.changePlan' | 'cloudAccount.cancelPlanChange'
   | 'cloudAccount.pair' | 'cloudAccount.devices' | 'cloudAccount.removeDevice' | 'cloudAccount.connection' | 'cloudAccount.desktopLink' | 'cloudAccount.start'
+  | 'cloudAccount.credits' | 'cloudAccount.creditsHistory'
   | 'cloudAccount.sandbox' | 'cloudAccount.sandboxStart' | 'cloudAccount.sandboxStop' | 'cloudAccount.sandboxScreen'
   | 'cloudAccount.notices' | 'cloudAccount.accessLog' | 'cloudAccount.exportStart' | 'cloud.export'
   | 'cloudAccount.backups' | 'cloudAccount.repair'
@@ -751,6 +753,8 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
     // `?vnc=ws://127.0.0.1:<port>/websockify`: a real screen port to stream from (renders of a live screen)
     // the computer on demand of an account whose cloud is its brain: none until started (`&sandbox=<phase>` to start elsewhere)
     'cloudAccount.sandbox': () => ({ phase: mockSandbox }),
+    'cloudAccount.credits': () => mockCredits(),
+    'cloudAccount.creditsHistory': (p) => mockCreditsHistory(p.cursor),
     'cloudAccount.sandboxStart': () => { if (mockSandbox === 'none') mockSandbox = 'starting'; return { phase: mockSandbox }; },
     'cloudAccount.sandboxStop': () => { mockSandbox = 'none'; return { phase: mockSandbox }; },
     'cloudAccount.sandboxScreen': () => ({ desktop: 'wss://example.invalid/websockify', live: 'wss://example.invalid/live', expiresAt: Date.now() + 60_000 }),

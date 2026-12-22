@@ -19,7 +19,8 @@ import { useElsewhere } from './useElsewhere';
 import { MachineMeter } from './MachineMeter';
 import { PlanLimits } from './PlanLimits';
 import { CloudLimits } from '../brain/CloudLimits';
-import { useBrainOnScreen } from '../brain/BrainChatNotice';
+import { CreditsCard } from '../brain/CreditsCard';
+import { useBrainCloud, useBrainOnScreen } from '../brain/BrainChatNotice';
 import { UsagePicker } from './UsagePicker';
 import { UsageReport } from './UsageReport';
 import { USAGE_PERIODS, folderName, tooOld, type UsageMetric, type UsagePeriod } from './usageView';
@@ -61,7 +62,10 @@ export function UsagePage() {
   const focus = useUsageFocus();
   const fresh = (f: typeof focus) => (f.botId && Date.now() - f.at <= FOCUS_FRESH_MS ? f.botId : '');
   const [botId, setBotId] = useState<string>(() => fresh(focus));
-  const [metric, setMetric] = useState<UsageMetric>('cost');
+  const [chosen, setMetric] = useState<UsageMetric>('cost');
+  // the account's cloud counts its use in Usage Credits: tokens only, no estimate in dollars
+  const costs = !useBrainCloud();
+  const metric = costs ? chosen : 'tokens';
   const [period, setPeriod] = useState<UsagePeriod>('30d');
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { const b = fresh(focus); if (b) setBotId(b); }, [focus]);
@@ -170,7 +174,7 @@ export function UsagePage() {
         <>
           <MachineMeter />
           <UsagePicker variant="header" label={t('prefs.usage.col.bot')} value={botId} onChange={setBotId} options={[{ value: '', label: t('prefs.usage.allBots') }, ...bots.map((b) => ({ value: b.id, label: b.name })), ...(workflows || botId === USAGE_WORKFLOWS_DIR ? [{ value: USAGE_WORKFLOWS_DIR, label: t('workflows.title') }] : [])]} />
-          <UsagePicker variant="header" label={t('prefs.usage.metric')} value={metric} onChange={setMetric} options={[{ value: 'cost', label: t('prefs.usage.col.cost') }, { value: 'tokens', label: t('prefs.usage.col.tokens') }]} />
+          {costs ? <UsagePicker variant="header" label={t('prefs.usage.metric')} value={metric} onChange={setMetric} options={[{ value: 'cost', label: t('prefs.usage.col.cost') }, { value: 'tokens', label: t('prefs.usage.col.tokens') }]} /> : null}
           <UsagePicker variant="header" label={t('prefs.usage.range')} value={period} onChange={setPeriod} options={USAGE_PERIODS.map((p) => ({ value: p, label: periods[p] }))} />
         </>
       )}
@@ -189,6 +193,7 @@ export function UsagePage() {
             </div>
           ) : null}
           <CloudLimits compact={narrow} />
+          <CreditsCard compact={narrow} />
           <PlanLimits compact={narrow} />
           {brainScreen ? null : !data ? (
             failed || error ? (
@@ -206,7 +211,7 @@ export function UsagePage() {
             <UsageNotice>{t('prefs.usage.tooOld')}</UsageNotice>
           ) : (
             <div className={cn('transition-opacity duration-[120ms]', stale && 'pointer-events-none opacity-50')}>
-              <UsageReport data={data} metric={metric} updatedAt={at ?? data.to} />
+              <UsageReport data={data} metric={metric} costs={costs} updatedAt={at ?? data.to} />
             </div>
           )}
         </div>

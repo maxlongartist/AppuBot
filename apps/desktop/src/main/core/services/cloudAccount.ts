@@ -36,7 +36,7 @@ import {
   CLOUD_NOTICES_POLL_MS, CLOUD_SIGNED_IN_LINK, ConnectTicketResponseSchema, fromBase64Url, newId, toBase64Url, type ConnectTicketResponse,
   type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
-import type { SandboxScreen, SandboxStatus } from '@appubot/protocol';
+import type { Credits, CreditsHistory, SandboxScreen, SandboxStatus } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, sandboxDesktopLink, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
 import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
@@ -525,6 +525,11 @@ export class CloudAccountService {
     this.needBrainOwn();
     return this.call(() => this.api.sandboxScreen());
   }
+
+  /** The account's Usage Credits; null where it has none to show. */
+  async credits(): Promise<Credits | null> { this.signedIn(); return this.call(() => this.api.credits()); }
+  /** What moved them, newest first. */
+  async creditsHistory(cursor?: string): Promise<CreditsHistory> { this.signedIn(); return this.call(() => this.api.creditsHistory(cursor)); }
 
   /** Open desktop on the computer on demand (client `sandboxDesktop.ts`): one that isn't ready is started and waited for. */
   private sandboxDesktop(): Promise<{ websocketUrl: string; expiresAt: number }> {

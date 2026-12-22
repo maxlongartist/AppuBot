@@ -85,6 +85,12 @@ const server = createServer((req, res) => {
       const MB = 1024 * 1024;
       return json(res, 200, { enabled: true, plan: 'free', caps: { messagesPerDay: null, aiMessagesPerDay: null, historyDays: 7, brainStorageBytes: 20 * MB, storageBytes: 200 * MB, versions: 1, uploadMaxBytes: 10 * MB, computer: { cpu: 2, memory: 4096 }, computerMsLeft: 35 * 60_000, cloudEndsAt: Date.now() + 4.6 * 86_400_000, channels: true }, usage: { messagesToday: 0, aiMessagesToday: 0, storageBytes: 46 * MB, brainStorageBytes: 3 * MB, computerMsUsed: 25 * 60_000 }, home: null });
     }
+    // Usage Credits (protocol credits.ts): Free's one, part used
+    if (BRAIN && path === '/v1/credits' && req.method === 'GET') return json(res, 200, { left: 0.62, level: 'ok', month: null, bought: 0, restricted: [{ left: 0.62, total: 1, kinds: ['computer'] }] });
+    if (BRAIN && path === '/v1/credits/history' && req.method === 'GET') return json(res, 200, { entries: [
+      { id: 'c2', type: 'use', kind: 'computer', credits: -0.38, at: Date.now() - 7_200_000, until: Date.now() - 5_300_000, botName: 'Scout', computer: { cpu: 2, memory: 4 } },
+      { id: 'c1', type: 'free', credits: 1, at: Date.now() - 86_400_000 },
+    ] });
     // the computer on demand (protocol sandbox.ts): made a while after a start, its screen `fakeScreen` below, its live socket nothing here
     if (BRAIN && path === '/v1/brain/sandbox' && req.method === 'GET') return json(res, 200, sandboxNow());
     if (BRAIN && path === '/v1/brain/sandbox/start' && req.method === 'POST') { if (sandbox.phase === 'none') { sandboxFails = false; setSandbox('starting'); } return json(res, 200, sandboxNow()); }

@@ -2,7 +2,7 @@
  * The cloud brain's plan caps and usage as meters (the apps' Usage page and Settings), and which prompt to choose a
  * plan, if any, a person sees now. Numbers only: each app words them.
  */
-import type { BrainNotice, BrainStatus } from '@appubot/protocol';
+import type { BrainNotice, BrainStatus, Credits } from '@appubot/protocol';
 import { limitTone, type LimitTone } from './limits';
 
 const DAY = 86_400_000;
@@ -11,7 +11,7 @@ export const BRAIN_FREE_DAYS = 7;
 /** the free week's prompt shows from this many days before it ends */
 export const BRAIN_ENDING_DAYS = 2;
 
-export type BrainMeterId = 'freeWeek' | 'computer' | 'storage';
+export type BrainMeterId = 'freeWeek' | 'storage';
 
 export interface BrainMeter {
   id: BrainMeterId;
@@ -36,7 +36,7 @@ export function brainDaysLeft(status: BrainStatus | null | undefined, now = Date
   return Math.max(0, Math.ceil((end - now) / DAY));
 }
 
-/** The meters a plan has: the free week (days), the cloud computer's time (where it is counted) and storage. */
+/** The meters a plan has: the free week (days) and storage. Its Usage Credits have their own (`usageCredits.ts`). */
 export function brainMeters(status: BrainStatus | null | undefined, now = Date.now()): BrainMeter[] {
   const caps = status?.caps;
   const usage = status?.usage;
@@ -46,21 +46,20 @@ export function brainMeters(status: BrainStatus | null | undefined, now = Date.n
     const leftMs = Math.max(0, caps.cloudEndsAt - now);
     out.push(meter('freeWeek', BRAIN_FREE_DAYS * DAY - Math.min(BRAIN_FREE_DAYS * DAY, leftMs), BRAIN_FREE_DAYS * DAY));
   }
-  if (caps.computerMsLeft !== null) out.push(meter('computer', usage.computerMsUsed, usage.computerMsUsed + Math.max(0, caps.computerMsLeft)));
   out.push(meter('storage', usage.storageBytes, caps.storageBytes));
   return out;
 }
 
 /**
  * The prompt to choose a plan the person sees now, most pressing first: the free week over (cloud chat stopped),
- * the storage or the computer time used up, the free week ending soon. Null: none.
+ * the storage or Free's credit used up, the free week ending soon. Null: none.
  */
 export type BrainOffer =
   | { kind: 'ended' }
-  | { kind: 'limit'; limit: 'storage' | 'computer' }
+  | { kind: 'limit'; limit: 'storage' | 'credits' }
   | { kind: 'ending'; daysLeft: number };
 
-export function brainOffer(o: { status: BrainStatus | null | undefined; error?: string | undefined; notice?: BrainNotice | null }, now = Date.now()): BrainOffer | null {
+export function brainOffer(o: { status: BrainStatus | null | undefined; error?: string | undefined; notice?: BrainNotice | null; /** the account's Usage Credits, where it has some */ credits?: Pick<Credits, 'level'> | null }, now = Date.now()): BrainOffer | null {
   const { status } = o;
   if (o.error === 'free_ended' || o.notice?.code === 'free_ended') return { kind: 'ended' };
   const days = brainDaysLeft(status, now);
@@ -68,7 +67,7 @@ export function brainOffer(o: { status: BrainStatus | null | undefined; error?: 
   const meters = brainMeters(status, now);
   const out = (id: BrainMeterId) => meters.find((m) => m.id === id && m.tone === 'out');
   if (out('storage')) return { kind: 'limit', limit: 'storage' };
-  if (out('computer')) return { kind: 'limit', limit: 'computer' };
+  if (status?.plan === 'free' && o.credits?.level === 'empty') return { kind: 'limit', limit: 'credits' };
   if (days !== null && days <= BRAIN_ENDING_DAYS) return { kind: 'ending', daysLeft: days };
   return null;
 }

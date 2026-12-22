@@ -35,7 +35,7 @@ const TIDY = `localStorage.setItem('appubot.agentUpdateSnoozed', JSON.stringify(
 // [name, the mock's query, window size]
 const SCREENS = [
   ['app', 'groups=film&approval=0', '1180x790'],
-  ['app-phone', 'groups=film&approval=0', '1000x800'],
+  ['app-phone', 'groups=film&approval=0', '960x800'],
   ['ask', 'thread=report', '1000x700'],
 ];
 const dir = mkdtempSync(join(tmpdir(), 'readme-art-'));
@@ -113,7 +113,7 @@ function windowed(name, theme, { w, h, screen: [sw, sh], left, top, scale = 1, d
 const PICTURES = {
   header: { size: [1280, 466], page: header, clear: true },
   app: { size: [1280, 880], page: (t) => windowed('app', t, { w: 1280, h: 880, screen: [1180, 790], left: 50, top: 45 }) },
-  'app-phone': { size: [640, 800], page: (t) => windowed('app-phone', t, { w: 640, h: 800, screen: [1000, 800], left: -330, top: 40, dots: false }) },
+  'app-phone': { size: [640, 800], page: (t) => windowed('app-phone', t, { w: 640, h: 800, screen: [960, 800], left: -362, top: 40, dots: false }) },
   ask: { size: [1280, 900], page: (t) => windowed('ask', t, { w: 1280, h: 900, screen: [1000, 700], left: -660, top: -466, scale: 1.9, dots: false }) },
 };
 

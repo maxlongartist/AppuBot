@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { CloudCatalog, CloudShape } from '@appubot/protocol';
-import { AI_TIMES, CREDIT_BONUS_NOTE, FREE_CARD, CUSTOM_CARD, PAYWALL_BREAKPOINTS, paywallCss, paywallView, planHasTrial, startFor, stepPeople, trialBadge, trialCtaYour, trialDaysOf, trialNote, trialPlanNames, trialPriceLine, trialPriceOf, trialThen, trialTry } from './paywall';
+import { AI_TIMES, CREDIT_BONUS_NOTE, FREE_CARD, CUSTOM_CARD, PAYWALL_BREAKPOINTS, freeCard, paywallCss, paywallView, planHasTrial, startFor, stepPeople, trialBadge, trialCtaYour, trialDaysOf, trialNote, trialPlanNames, trialPriceLine, trialPriceOf, trialThen, trialTry } from './paywall';
 import { addTranslations, setLocale } from './i18n';
 import { TRANSLATIONS } from './i18n/translations';
 
@@ -279,5 +279,45 @@ describe('the paywall', () => {
     // flat fills: no gradient anywhere
     expect(css).not.toMatch(/gradient/);
     expect(CREDIT_BONUS_NOTE).toBe('How much AI each plan includes can change; we tell you before it does.');
+  });
+});
+
+describe('plans with Usage Credits', () => {
+  const GB = 1024 ** 3;
+  const GIVES: Record<string, { credits: number; computers: number; gb: number }> = { starter: { credits: 200, computers: 2, gb: 12 }, pro: { credits: 500, computers: 3, gb: 20 }, ultra: { credits: 1000, computers: 5, gb: 80 } };
+  const credits = <P extends { id: string }>(p: P, like = p.id) => { const { gb, ...gives } = GIVES[like]!; return { ...p, gives, storageQuotaBytes: gb * GB }; };
+  /** the plans on sale there: Max isn't among them */
+  const NEW: CloudCatalog = {
+    ...CATALOG, freeCloud: { days: 7, credits: 1 }, plans: CATALOG.plans.filter((p) => p.id !== 'max').map((p) => credits(p)),
+    work: { ...CATALOG.work!, plans: CATALOG.work!.plans.map((p) => credits(p, p.id === 'team' ? 'pro' : 'ultra')) },
+  };
+
+  it('each card says its credits, files and computers at once, and nothing of included Claude, hours or one computer’s size', () => {
+    const v = paywallView(NEW, { mode: 'buy', kind: 'personal', interval: 'monthly', members: 1 });
+    expect(v.cells.map((c) => [c.name, c.stat, c.statSub])).toEqual([['Starter', '200', 'Usage Credits a month'], ['Pro', '500', 'Usage Credits a month'], ['Ultra', '1,000', 'Usage Credits a month']]);
+    expect(v.cells.map((c) => c.groups.map((g) => [g.title, g.rows.map((r) => r.text)]))).toEqual([
+      [['AppuBot Cloud', ['1 user', '12 GB storage', '2 cloud computers at once', 'No message limits']], ['AI', ['Credits pay for cloud computers and Claude', 'Or use your ChatGPT, Claude, Grok, Copilot or Cursor plan']]],
+      [['AppuBot Cloud', ['Up to 2 users', '20 GB storage', '3 cloud computers at once']], ['AI', ['Credits pay for cloud computers and Claude', 'Or use your ChatGPT, Claude, Grok, Copilot or Cursor plan']]],
+      [['AppuBot Cloud', ['Up to 5 users', '80 GB storage', '5 cloud computers at once']], ['AI', ['Credits pay for cloud computers and Claude', 'Or use your ChatGPT, Claude, Grok, Copilot or Cursor plan']]],
+    ]);
+  });
+
+  it('a team’s cards say the same beside their member rows', () => {
+    const v = paywallView(NEW, { mode: 'team', kind: 'work', interval: 'monthly', members: 5 });
+    expect(v.cells.map((c) => c.stat)).toEqual(['500', '1,000', '1,000']);
+    for (const c of v.cells) expect(texts(c).join(' ')).not.toMatch(/of Claude a month|vCPU|hour/);
+    expect(v.cells[0]!.groups.map((g) => g.title)).toEqual(['AppuBot Cloud', 'AI', 'Team']);
+  });
+
+  it('Free adds its days and its credit in the cloud; without them it is the card as before', () => {
+    expect(freeCard(NEW).groups.map((g) => g.title)).toEqual(['Your computer', 'AppuBot Cloud', 'AI']);
+    expect(freeCard(NEW).groups[1]!.rows.map((r) => r.text)).toEqual(['7 days in the cloud', '1 Usage Credit for a cloud computer']);
+    expect(freeCard(CATALOG)).toEqual(FREE_CARD);
+    expect(freeCard()).toEqual(FREE_CARD);
+  });
+
+  it('someone on a plan the catalog no longer has moves up and down from where it was', () => {
+    const v = paywallView(NEW, { mode: 'personal', kind: 'personal', interval: 'monthly', members: 1, current: { plan: 'max', interval: 'monthly' } });
+    expect(v.cells.map((c) => [c.name, c.current, c.button.label])).toEqual([['Starter', false, 'Downgrade to Starter'], ['Pro', false, 'Downgrade to Pro'], ['Ultra', false, 'Upgrade to Ultra']]);
   });
 });

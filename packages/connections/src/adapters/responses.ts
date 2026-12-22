@@ -2,21 +2,17 @@
  * OpenAI Responses (`POST /responses`, streamed): OpenAI's own newer API, also served by Meta's Model API, xAI and
  * Ramp's router. Sent without server-side state (`store: false`), the whole conversation every time, like the others.
  */
-import { postJson } from '../http';
+import { cutOff, postJson } from '../http';
 import { jsonData, readSse } from '../sse';
-import type { CallOptions, Connection, FinishReason, ModelEvent, ModelRequest } from '../types';
+import type { CallOptions, Connection, FinishReason, ImagePart, ModelEvent, ModelRequest, TextPart } from '../types';
 import { parseArgs } from './chat';
 
 export function responsesBody(req: ModelRequest): Record<string, unknown> {
   const input: unknown[] = [];
+  const seen = (parts: (TextPart | ImagePart)[]) => parts.map((p) => (p.type === 'text' ? { type: 'input_text', text: p.text } : { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` }));
   for (const m of req.messages) {
-    if (m.role === 'tool') { input.push({ type: 'function_call_output', call_id: m.toolCallId, output: m.content }); continue; }
-    if (m.role === 'user') {
-      const parts = typeof m.content === 'string' ? [{ type: 'input_text', text: m.content }]
-        : m.content.map((p) => (p.type === 'text' ? { type: 'input_text', text: p.text } : { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` }));
-      input.push({ role: 'user', content: parts });
-      continue;
-    }
+    if (m.role === 'tool') { input.push({ type: 'function_call_output', call_id: m.toolCallId, output: typeof m.content === 'string' ? m.content : seen(m.content) }); continue; }
+    if (m.role === 'user') { input.push({ role: 'user', content: typeof m.content === 'string' ? [{ type: 'input_text', text: m.content }] : seen(m.content) }); continue; }
     const parts = typeof m.content === 'string' ? [{ type: 'text' as const, text: m.content }] : m.content;
     const text = parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('');
     if (text) input.push({ role: 'assistant', content: [{ type: 'output_text', text }] });
@@ -70,5 +66,6 @@ export async function* streamResponses(c: Connection, req: ModelRequest, o: Call
       throw new Error(j.response?.error?.message ?? j.error?.message ?? j.message ?? 'The model failed');
     }
   }
-  yield { type: 'finish', reason: finish ?? (calls ? 'tool-calls' : 'stop') };
+  if (!finish) throw cutOff();
+  yield { type: 'finish', reason: finish };
 }

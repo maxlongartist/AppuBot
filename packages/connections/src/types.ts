@@ -19,17 +19,21 @@ export interface Connection {
   auth?: AuthStyle;
   /** sent on every request (a session id a server asks for, a user agent where the runtime allows one) */
   headers?: Record<string, string>;
+  /** Chat Completions servers whose thinking models want their reasoning back with the calls it led to (`reasoning_content`) */
+  replayReasoning?: boolean;
 }
 
 export interface TextPart { type: 'text'; text: string }
 /** an image as base64 (no `data:` prefix) */
 export interface ImagePart { type: 'image'; mediaType: string; data: string }
 export interface ToolCallPart { type: 'tool-call'; id: string; name: string; input: unknown }
+/** what the model thought before the calls of the same message (only sent where the connection says `replayReasoning`) */
+export interface ReasoningPart { type: 'reasoning'; text: string }
 
 export type Message =
   | { role: 'user'; content: string | (TextPart | ImagePart)[] }
-  | { role: 'assistant'; content: string | (TextPart | ToolCallPart)[] }
-  | { role: 'tool'; toolCallId: string; content: string };
+  | { role: 'assistant'; content: string | (TextPart | ToolCallPart | ReasoningPart)[] }
+  | { role: 'tool'; toolCallId: string; content: string | (TextPart | ImagePart)[] };
 
 export interface ToolDefinition {
   name: string;
@@ -45,6 +49,11 @@ export interface ModelRequest {
   tools?: ToolDefinition[];
   maxTokens?: number;
   temperature?: number;
+  /**
+   * the conversation goes on after this call: Anthropic Messages servers are asked to cache the prompt up to here, so
+   * the next call reads it back at a fraction of its price (the other shapes cache by themselves)
+   */
+  cache?: boolean;
   /** fields added to the request body as they are (an effort, a provider's own option) */
   extra?: Record<string, unknown>;
 }

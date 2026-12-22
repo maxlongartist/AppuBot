@@ -823,7 +823,8 @@ export const en = {
   // {name} is the computer’s name
   'onboarding.cloud.ready': '{name} is ready',
   'onboarding.cloud.welcomeBack': 'Welcome back',
-  'onboarding.cloud.readyBody': 'Your bots work there, day and night. You can set up {thisMachine} too, any time, from the computer menu.',
+  'onboarding.cloud.readyBody': 'Your bots work there, day and night, with Claude included. You can set up {thisMachine} too, any time, from the computer menu.',
+  'onboarding.cloud.readyBodyCredits': 'Your bots work there, day and night. You can set up {thisMachine} too, any time, from the computer menu.',
   'onboarding.cloud.open': 'Open it',
   'onboarding.cloud.heldNote': 'Billing has what to do, in Settings once setup is done.',
   'onboarding.cloud.ownForNow': 'Set up {thisMachine} for now',

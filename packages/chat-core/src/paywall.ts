@@ -77,6 +77,7 @@ export const creditBonusNote = (): string => t('shared.paywall.creditBonusNote')
 export const ownPlansLine = (): string => t('shared.paywall.ownPlans');
 /** `ownPlansLine` where bots work in AppuBot Cloud: the plans they can use there */
 export const ownPlansCloudLine = (): string => t('shared.paywall.ownPlansCloud');
+const ownPlansCloudUseLine = (): string => t('shared.paywall.ownPlansCloudUse');
 export const ownPlansUseLine = (): string => t('shared.paywall.ownPlansUse');
 
 /** under the cards, said once (the site's `CREDIT_BONUS_NOTE`): the included AI can change, and how */
@@ -201,10 +202,10 @@ const computerRows = (s: CloudShape, first: boolean, quotaBytes?: number): PlanR
 /**
  * What a plan gives where its bots run in the cloud with computers on demand (the catalog's `gives`): its credits as the
  * figure, then the files, the computers at once and what the credits pay for. The first card adds what every plan has.
+ * A plan with no credits (0) says nothing of them.
  */
 const cloudCard = (g: CloudPlanGives, s: CloudShape, first: boolean, people: PlanRow[], quotaBytes?: number): Pick<PaywallCard, 'stat' | 'statSub' | 'groups'> => ({
-  stat: groupThousands(String(g.credits)),
-  statSub: t('shared.plan.creditsMonth'),
+  ...(g.credits > 0 ? { stat: groupThousands(String(g.credits)), statSub: t('shared.plan.creditsMonth') } : {}),
   groups: [
     {
       title: 'AppuBot Cloud',
@@ -215,7 +216,7 @@ const cloudCard = (g: CloudPlanGives, s: CloudShape, first: boolean, people: Pla
         ...(first ? [{ icon: 'infinity' as const, text: t('shared.plan.noMessageLimits') }] : []),
       ],
     },
-    { title: t('shared.plan.group.ai'), rows: [{ icon: 'sparkle', text: t('shared.plan.creditsFor') }, { icon: 'key', text: ownPlansCloudLine() }] },
+    { title: t('shared.plan.group.ai'), rows: g.credits > 0 ? [{ icon: 'sparkle', text: t('shared.plan.creditsFor') }, { icon: 'key', text: ownPlansCloudLine() }] : [{ icon: 'key', text: ownPlansCloudUseLine() }] },
   ],
 });
 /** "1 user" / "Up to 5 users": the people a plan's workspace takes, its owner included */
@@ -253,7 +254,7 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
       highlight: popular,
       ...(popular ? { badge: { text: paywallBadge('mostPopular'), tone: 'accent' as const } } : {}),
       off: false,
-      ...(stat ? { stat } : {}),
+      ...(stat && !p.gives ? { stat } : {}),
       after: afterText(plans[i - 1]?.name ?? FREE_CARD.name),
       ...(p.gives ? cloudCard(p.gives, p.shape, i === 0, people, p.storageQuotaBytes) : { groups: [
         { title: t('shared.plan.group.computer'), rows: [...people, ...computerRows(p.shape, i === 0, p.storageQuotaBytes)] },
@@ -309,7 +310,7 @@ export function workPaywall(catalog: CloudCatalog | null | undefined, interval: 
       highlight: best, off,
       ...(off ? { offText: upToMembersText(p.maxMembers) } : {}),
       ...(best ? { badge: { text: paywallBadge('bestValue'), tone: 'accent' as const } } : {}),
-      ...(card ? { stat: card.stat!, statSub: card.statSub! } : stat ? { stat } : {}),
+      ...(card ? (card.stat && card.statSub ? { stat: card.stat, statSub: card.statSub } : {}) : stat ? { stat } : {}),
       ...(before ? { after: afterText(before.name) } : {}),
       groups: [
         ...(card ? card.groups : [{ title: t('shared.plan.group.computer'), rows: computerRows(p.shape, !before) },

@@ -803,6 +803,7 @@ export default {
   'shared.paywall.ownPlans': 'Albo użyj swojego planu ChatGPT, Claude, Google AI lub SuperGrok',
   'shared.paywall.ownPlansCloud': 'Albo użyj swojego planu ChatGPT, Claude, Grok, Copilot lub Cursor',
   'shared.paywall.ownPlansUse': 'Używa twojego planu ChatGPT, Claude, Google AI lub SuperGrok',
+  'shared.paywall.ownPlansCloudUse': 'Używa twojego planu ChatGPT, Claude, Grok, Copilot lub Cursor',
   'shared.paywall.creditRow': 'Claude za ${amount} miesięcznie w cenie',
   'shared.paywall.creditRowShared': 'Claude za ${amount} miesięcznie w cenie, wspólny',
   'shared.paywall.trialName_one': 'darmowy okres próbny na {count} dzień',

@@ -1355,6 +1355,7 @@ export default {
   'dashboard.undo': 'تراجع',
   'search.placeholder': 'ابحث في كل المحادثات',
   'search.empty': 'لم يُعثر على رسائل',
+  'search.archived': 'لم يشمل البحث بعض الرسائل قبل {date}',
   'search.allResults': 'كل النتائج',
   'library.title': 'المكتبة',
   'library.search': 'البحث في الملفات',

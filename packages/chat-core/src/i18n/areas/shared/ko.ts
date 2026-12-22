@@ -674,6 +674,7 @@ export default {
   'shared.paywall.ownPlans': '또는 ChatGPT, Claude, Google AI, SuperGrok 요금제 사용',
   'shared.paywall.ownPlansCloud': '또는 ChatGPT, Claude, Grok, Copilot, Cursor 요금제 사용',
   'shared.paywall.ownPlansUse': '내 ChatGPT, Claude, Google AI, SuperGrok 요금제 사용',
+  'shared.paywall.ownPlansCloudUse': '내 ChatGPT, Claude, Grok, Copilot, Cursor 요금제 사용',
   'shared.paywall.creditRow': '매월 ${amount} 상당의 Claude 포함',
   'shared.paywall.creditRowShared': '매월 ${amount} 상당의 Claude 포함, 공유',
   'shared.paywall.trialName_other': '{count}일 무료 체험',

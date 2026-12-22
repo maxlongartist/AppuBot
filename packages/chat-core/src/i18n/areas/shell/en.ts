@@ -1298,6 +1298,7 @@ export const en = {
   // search across every chat
   'search.placeholder': 'Search every chat',
   'search.empty': 'No messages found',
+  'search.archived': 'Some messages before {date} weren’t searched',
   'search.allResults': 'All results',
   // the Library: every file shared in the chats
   'library.title': 'Library',

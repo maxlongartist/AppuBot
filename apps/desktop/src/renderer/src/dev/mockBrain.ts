@@ -12,7 +12,7 @@ import type { Handlers } from './mockHandlers';
 import type { MockGateway } from './MockGateway';
 
 type BrainHandlers = Pick<Handlers, 'brain.view' | 'brain.entries' | 'brain.send' | 'brain.cancel' | 'brain.task' | 'brain.rename' | 'brain.delete' | 'brain.files' | 'brain.download'
-  | 'brain.plans' | 'brain.planSignIn' | 'brain.planSignInGet' | 'brain.planSignInCancel' | 'brain.planDisconnect'>;
+  | 'brain.plans' | 'brain.planSignIn' | 'brain.planSignInGet' | 'brain.planSignInCode' | 'brain.planSignInCancel' | 'brain.planDisconnect'>;
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -121,28 +121,32 @@ export function createBrainHandlers(g: MockGateway): BrainHandlers {
 
   const plans: PlanOption[] = [
     { plan: 'chatgpt', signIn: 'device', available: true, connection: { plan: 'chatgpt', state: 'connected', account: 's***@example.com', tier: 'ChatGPT Plus', connectedAt: now - 3 * DAY, lastUsedAt: now - 2 * HOUR } },
-    { plan: 'claude', signIn: 'paste', available: true, connection: null },
+    { plan: 'claude', signIn: 'device', available: true, connection: null },
     { plan: 'copilot', signIn: 'device', available: true, connection: { plan: 'copilot', state: 'reconnect', account: '@octocat', tier: 'Copilot Pro', connectedAt: now - 9 * DAY, lastUsedAt: now - DAY } },
     { plan: 'grok', signIn: 'device', available: true, connection: null },
   ];
   let signIn: PlanSignIn | null = null;
-  const LINK: Record<PlanId, string> = { chatgpt: 'https://auth.openai.com/codex/device', claude: '', copilot: 'https://github.com/login/device', grok: 'https://accounts.x.ai/device' };
+  const LINK: Record<PlanId, string> = { chatgpt: 'https://auth.openai.com/codex/device', claude: 'https://claude.ai/oauth/authorize?code=true', copilot: 'https://github.com/login/device', grok: 'https://accounts.x.ai/device' };
 
   return {
     'brain.plans': () => ({ plans: plans.map((p) => ({ ...p })), signIn }),
     'brain.planSignIn': (p) => {
-      const o = plans.find((x) => x.plan === p.plan)!;
-      if (o.signIn === 'paste') {
-        if (!p.token?.startsWith('sk-ant-')) throw new GatewayError('invalid_token', 'That isn’t a token from claude setup-token.');
-        o.connection = { plan: p.plan, state: 'connected', account: null, tier: 'Claude Max', connectedAt: Date.now(), lastUsedAt: null };
-        return { signIn: null, connection: o.connection };
-      }
       signIn = { id: `si_${Date.now().toString(36)}`, plan: p.plan, state: 'starting', url: null, code: null, expiresAt: null, message: null, startedAt: Date.now() };
       return { signIn: { ...signIn }, connection: null };
     },
     'brain.planSignInGet': (p) => {
       if (!signIn || signIn.id !== p.id) throw new GatewayError('not_found', 'No such sign-in.');
-      if (signIn.state === 'starting') signIn = { ...signIn, state: 'waiting', url: LINK[signIn.plan], code: 'WDJB-MJHT', expiresAt: Date.now() + 15 * MIN };
+      if (signIn.state === 'starting') signIn = { ...signIn, state: 'waiting', url: LINK[signIn.plan], ...(signIn.plan === 'claude' ? { codeBack: true as const } : { code: 'WDJB-MJHT' }), expiresAt: Date.now() + 15 * MIN };
+      else if (signIn.plan === 'claude' && signIn.state === 'waiting' && !signIn.codeBack) {
+        signIn = { ...signIn, state: 'done' };
+        plans.find((x) => x.plan === 'claude')!.connection = { plan: 'claude', state: 'connected', account: null, tier: 'Claude plan', connectedAt: Date.now(), lastUsedAt: null };
+      }
+      return { ...signIn };
+    },
+    'brain.planSignInCode': (p) => {
+      if (!signIn || signIn.id !== p.id) throw new GatewayError('not_found', 'No such sign-in.');
+      if (!p.code.includes('#')) throw new GatewayError('invalid_request', 'Copy the whole code, including the # in the middle.');
+      signIn = { ...signIn, codeBack: undefined, message: null };
       return { ...signIn };
     },
     'brain.planSignInCancel': (p) => {

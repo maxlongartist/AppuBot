@@ -2,13 +2,14 @@
 // hits grouped by bot and then by chat, each a line of the message with the words found; a click opens the chat at it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MessageSearchHit } from '@appubot/protocol';
-import { rosterTime, threadTitle } from '@appubot/chat-core';
+import { intlLocale, rosterTime, threadTitle } from '@appubot/chat-core';
 import { Search } from '../../components/ui/icons';
 import { BotAvatar, EmptyState, Icon, cn } from '../../components/ui';
 import { PAGE_COLUMN, PAGE_LABEL, PAGE_ROW, PageFrame, PageHistoryNav, chatFrame } from '../../components/layout/PageHeader';
 import { Marked, PaletteSkeleton } from '../../components/layout/PaletteRow';
 import { errorMessage, rpc } from '../../lib/gateway';
 import { useNow } from '../../lib/hooks';
+import { dateFormat } from '../../lib/intlFormat';
 import { pushToast, setState, upsertThreads, useStore } from '../../lib/store';
 import { tn, useT } from '../../lib/i18n';
 import { groupHits, openMessage, searchMessages } from './messageSearch';
@@ -27,7 +28,7 @@ const FIELD = 'ab-pill squircle no-drag flex h-10 w-full items-center gap-2.5 ro
 export function SearchView() {
   const t = useT();
   const q = useStore((s) => s.searchQuery);
-  const [result, setResult] = useState<{ query: string; hits: MessageSearchHit[] } | null>(null);
+  const [result, setResult] = useState<{ query: string; hits: MessageSearchHit[]; archivedBefore?: number } | null>(null);
   const [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const threads = useStore((s) => s.threads);
@@ -54,7 +55,7 @@ export function SearchView() {
         for (const botId of new Set(hits.filter((h) => !known.has(h.threadId)).map((h) => h.botId))) {
           await rpc('threads.list', { botId, limit: 1000 }).then(upsertThreads, () => undefined);
         }
-        if (live) setResult({ query: text, hits });
+        if (live) setResult({ query: text, hits, archivedBefore: r?.archivedBefore });
       }, (e: unknown) => {
         if (!live) return;
         setResult({ query: text, hits: [] });
@@ -102,6 +103,7 @@ export function SearchView() {
             );
           })}
           {!slow && !searching && result?.query === text && !result.hits.length ? <EmptyState icon={Search} title={t('search.empty')} className="py-16" /> : null}
+          {!slow && !searching && result?.query === text && result.archivedBefore ? <p className="px-2.5 pt-2 text-center text-note text-muted">{t('search.archived', { date: dateFormat(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(result.archivedBefore) })}</p> : null}
         </div>
       </div>
     </PageFrame>

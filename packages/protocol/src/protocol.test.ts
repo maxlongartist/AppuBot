@@ -214,3 +214,9 @@ test('connect and hello frames: the range is optional for peers that predate it'
   assert.equal(HelloErrorFrameSchema.parse({ type: 'hello', ok: false, error: 'x', code: 'protocol_mismatch' }).update, undefined);
   assert.equal(HelloErrorFrameSchema.parse({ type: 'hello', ok: false, error: 'x', code: 'protocol_mismatch', update: 'server', protocolVersion: 1, minProtocolVersion: 1, serverVersion: '2026.10.31' }).update, 'server');
 });
+
+test('search.messages keeps the time before which some messages weren’t searched, and needs none', () => {
+  const { result } = Methods['search.messages'];
+  assert.deepEqual(result.parse({ hits: [], indexing: false, archivedBefore: 1_780_000_000_000 }), { hits: [], indexing: false, archivedBefore: 1_780_000_000_000 });
+  assert.deepEqual(result.parse({ hits: [], indexing: false }), { hits: [], indexing: false });
+});

@@ -717,6 +717,7 @@ export default {
   'shared.paywall.ownPlans': 'या अपना ChatGPT, Claude, Google AI या SuperGrok प्लान इस्तेमाल करें',
   'shared.paywall.ownPlansCloud': 'या अपना ChatGPT, Claude, Grok, Copilot या Cursor प्लान इस्तेमाल करें',
   'shared.paywall.ownPlansUse': 'आपका अपना ChatGPT, Claude, Google AI या SuperGrok प्लान इस्तेमाल करता है',
+  'shared.paywall.ownPlansCloudUse': 'आपका अपना ChatGPT, Claude, Grok, Copilot या Cursor प्लान इस्तेमाल करता है',
   'shared.paywall.creditRow': 'हर महीने ${amount} का Claude शामिल',
   'shared.paywall.creditRowShared': 'हर महीने ${amount} का Claude शामिल, साझा',
   'shared.paywall.trialName_one': '{count} दिन का मुफ़्त ट्रायल',

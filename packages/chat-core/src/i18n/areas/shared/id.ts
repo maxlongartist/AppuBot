@@ -674,6 +674,7 @@ export default {
   'shared.paywall.ownPlans': 'Atau gunakan paket ChatGPT, Claude, Google AI, atau SuperGrok Anda',
   'shared.paywall.ownPlansCloud': 'Atau gunakan paket ChatGPT, Claude, Grok, Copilot, atau Cursor Anda',
   'shared.paywall.ownPlansUse': 'Menggunakan paket ChatGPT, Claude, Google AI, atau SuperGrok Anda sendiri',
+  'shared.paywall.ownPlansCloudUse': 'Menggunakan paket ChatGPT, Claude, Grok, Copilot, atau Cursor Anda sendiri',
   'shared.paywall.creditRow': 'Termasuk Claude senilai ${amount} per bulan',
   'shared.paywall.creditRowShared': 'Termasuk Claude senilai ${amount} per bulan, dibagi bersama',
   'shared.paywall.trialName_other': 'uji coba gratis {count} hari',

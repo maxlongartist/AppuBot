@@ -45,6 +45,25 @@ describe('Slack', () => {
     expect(x.got).toEqual([{ place: { conv: 'C1', replyTo: '1.1', thread: '1.1' }, user: { id: 'U1', name: 'Asha' }, text: 'hello & bye', files: [] }]);
   });
 
+  it('hands messages on in the order they were written, though a writer\'s name is still being looked up', async () => {
+    const { x, frame } = make();
+    const answer = x.d.fetch;
+    let found = () => undefined as void;
+    x.d.fetch = (async (url: string, init?: RequestInit) => {
+      if (String(init?.body).includes('U2')) await new Promise<void>((r) => { found = () => { r(); }; });
+      return answer(url, init);
+    }) as unknown as typeof globalThis.fetch;
+    const say = (user: string, text: string, ts: string) => frame({ type: 'events_api', payload: { event_id: ts, event: { type: 'app_mention', user, text: `<@UBOT> ${text}`, ts, channel: 'C1' } } });
+    say('U1', 'one', '1.1');
+    await tick();
+    say('U2', 'two', '1.2');
+    say('U1', 'three', '1.3');
+    await tick();
+    found();
+    await tick();
+    expect(x.got.map((g) => g.text)).toEqual(['one', 'two', 'three']);
+  });
+
   it('takes direct messages but not its own, other bots\' or edits', async () => {
     const { x, frame } = make();
     const dm = (event: Record<string, unknown>, id: string) => frame({ type: 'events_api', payload: { event_id: id, event: { type: 'message', channel_type: 'im', ts: '2.1', channel: 'D1', ...event } } });

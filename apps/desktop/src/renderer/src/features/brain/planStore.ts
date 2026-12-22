@@ -1,7 +1,7 @@
 /**
  * The person's own AI plans for the cloud computers (protocol `planSignIn.ts`), through the Mac's core
- * (`brain.plan*`): each plan and its connection, the sign-in in progress followed until it ends, a pasted token, a
- * disconnect. Only while the account's brain is on; a sign-in keeps going with the Add dialog closed.
+ * (`brain.plan*`): each plan and its connection, the sign-in in progress followed until it ends, the code a maker's
+ * page shows sent back, a disconnect. Only while the account's brain is on; a sign-in keeps going with the Add dialog closed.
  */
 import { create } from 'zustand';
 import { PLAN_SIGN_IN_ENDED, type PlanId, type PlanSignIn, type PlansView } from '@appubot/protocol';
@@ -23,7 +23,7 @@ export interface PlanStore {
   signIn: PlanSignIn | null;
   /** a call in flight, by plan */
   busy: Partial<Record<PlanId, true>>;
-  /** the plan's last refusal (a pasted token refused, too many sign-ins), by plan */
+  /** the plan's last refusal (a code not taken, too many sign-ins), by plan */
   failed: Partial<Record<PlanId, string>>;
   /** Settings › Agents › Add is asked to open at this plan */
   openAt: PlanId | null;
@@ -94,23 +94,33 @@ async function finished(s: PlanSignIn): Promise<void> {
   }
 }
 
-/** Starts a plan's sign-in: a `device` plan shows its link and code; `token` connects a `paste` plan at once. */
-export async function signInPlan(plan: PlanId, token?: string): Promise<boolean> {
+/** Starts a plan's sign-in: its link and code show, followed until it ends. */
+export async function signInPlan(plan: PlanId): Promise<void> {
   setBusy(plan, true);
   setFailed(plan, undefined);
   try {
-    const r = await brainCall('brain.planSignIn', { plan, ...(token ? { token } : {}) });
+    const r = await brainCall('brain.planSignIn', { plan });
     if (r.signIn) follow(r.signIn);
-    if (r.connection) {
-      await loadPlans();
-      pushToast({ title: t('brain.plan.connected', { name: PLAN_NAMES[plan] }), level: 'success' });
-    }
-    return true;
   } catch (e) {
     setFailed(plan, errorMessage(e));
-    return false;
   } finally {
     setBusy(plan, false);
+  }
+}
+
+/** Sends back the code the maker's page showed: false when it isn't a whole one. */
+export async function sendPlanCode(s: PlanSignIn, code: string): Promise<boolean> {
+  setBusy(s.plan, true);
+  setFailed(s.plan, undefined);
+  try {
+    const now = await brainCall('brain.planSignInCode', { id: s.id, code });
+    if (usePlans.getState().signIn?.id === s.id) usePlans.setState({ signIn: now });
+    return true;
+  } catch (e) {
+    setFailed(s.plan, errorMessage(e));
+    return false;
+  } finally {
+    setBusy(s.plan, false);
   }
 }
 

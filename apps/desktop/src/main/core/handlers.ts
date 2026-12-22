@@ -72,7 +72,7 @@ const LIMITED_ALLOWED = new Set<MethodName>([
 ]);
 const AGENT_ALLOWED = new Set<MethodName>([
   'agent.ask', 'agent.askForm', 'agent.say', 'agent.notify', 'agent.setTheme', 'agent.sendFile', 'agent.showPage', 'agent.createDocument', 'agent.queryData', 'agent.showDashboard', 'agent.dashboard.list', 'agent.dashboard.set', 'agent.dashboard.remove', 'agent.transcribe', 'agent.speak', 'agent.remember', 'agent.memory.read', 'agent.memory.update', 'agent.memory.forget', 'agent.memory.recall',
-  'agent.saveSkill', 'agent.context', 'agent.apps.search', 'agent.apps.schemas', 'agent.apps.execute', 'agent.apps.request', 'agent.telegram.request',
+  'agent.saveSkill', 'agent.skills.open', 'agent.context', 'agent.apps.search', 'agent.apps.schemas', 'agent.apps.execute', 'agent.apps.request', 'agent.telegram.request',
   'agent.bots.list', 'agent.bots.get', 'agent.bots.update', 'agent.bots.history', 'agent.bots.create', 'agent.react',
   'agent.routines.list', 'agent.routines.create', 'agent.routines.update', 'agent.routines.delete',
   'agent.workflows.list', 'agent.workflows.get', 'agent.workflows.create', 'agent.workflows.update', 'agent.workflows.edit', 'agent.workflows.run', 'agent.workflows.runs',
@@ -713,6 +713,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'agent.memory.forget': (p, cx) => s.agentBridge.forgetMemory(agentCtx(cx), p.text),
     'agent.memory.recall': (p, cx) => s.agentBridge.recall(agentCtx(cx), p.query, p.limit),
     'agent.saveSkill': (p, cx) => s.agentBridge.saveSkill(agentCtx(cx), p.name, p.description, p.body),
+    'agent.skills.open': (p, cx) => s.agentBridge.openSkill(agentCtx(cx), p.name, p.from),
     'agent.context': (_p, cx) => s.agentBridge.context(agentCtx(cx)),
     'agent.bots.list': (_p, cx) => s.agentBridge.listBots(agentCtx(cx)),
     'agent.bots.get': (p, cx) => s.agentBridge.getBot(agentCtx(cx), p.id),
@@ -840,8 +841,9 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'brain.files': (p) => s.cloudAccount.brain.files(p.path),
     'brain.download': (p) => s.cloudAccount.brain.download(p.path),
     'brain.plans': () => s.cloudAccount.brain.plans(),
-    'brain.planSignIn': (p) => s.cloudAccount.brain.planSignIn(p.plan, p.token),
+    'brain.planSignIn': (p) => s.cloudAccount.brain.planSignIn(p.plan),
     'brain.planSignInGet': (p) => s.cloudAccount.brain.planSignInGet(p.id),
+    'brain.planSignInCode': (p) => s.cloudAccount.brain.planSignInCode(p.id, p.code),
     'brain.planSignInCancel': (p) => s.cloudAccount.brain.planSignInCancel(p.id),
     'brain.planDisconnect': (p) => s.cloudAccount.brain.planDisconnect(p.plan),
     // a cloud account's: this computer keeps no balance

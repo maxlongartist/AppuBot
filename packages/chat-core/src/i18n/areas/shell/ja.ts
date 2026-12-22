@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': '元に戻す',
   'search.placeholder': 'すべてのチャットを検索',
   'search.empty': 'メッセージが見つかりません',
+  'search.archived': '{date}より前の一部のメッセージは検索されていません',
   'search.allResults': 'すべての結果',
   'library.title': 'ライブラリ',
   'library.search': 'ファイルを検索',

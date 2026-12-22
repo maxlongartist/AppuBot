@@ -674,6 +674,7 @@ export default {
   'shared.paywall.ownPlans': '或使用你的 ChatGPT、Claude、Google AI 或 SuperGrok 套餐',
   'shared.paywall.ownPlansCloud': '或使用你的 ChatGPT、Claude、Grok、Copilot 或 Cursor 套餐',
   'shared.paywall.ownPlansUse': '使用你自己的 ChatGPT、Claude、Google AI 或 SuperGrok 套餐',
+  'shared.paywall.ownPlansCloudUse': '使用你自己的 ChatGPT、Claude、Grok、Copilot 或 Cursor 套餐',
   'shared.paywall.creditRow': '每月含 ${amount} 的 Claude 用量',
   'shared.paywall.creditRowShared': '每月含 ${amount} 的 Claude 用量，共享',
   'shared.paywall.trialName_other': '{count} 天免费试用',

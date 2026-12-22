@@ -285,8 +285,9 @@ export class CloudBrain {
   /* the person's own AI plans (`planSignIn.ts`) */
 
   plans(): Promise<PlansView> { return this.needPlans().list().catch((e: unknown) => { throw toRpc(e); }); }
-  planSignIn(plan: PlanId, token?: string): Promise<PlanSignInStarted> { return this.needPlans().signIn(plan, token).catch((e: unknown) => { throw toRpc(e); }); }
+  planSignIn(plan: PlanId): Promise<PlanSignInStarted> { return this.needPlans().signIn(plan).catch((e: unknown) => { throw toRpc(e); }); }
   planSignInGet(id: string): Promise<PlanSignIn> { return this.needPlans().signInGet(id).catch((e: unknown) => { throw toRpc(e); }); }
+  planSignInCode(id: string, code: string): Promise<PlanSignIn> { return this.needPlans().signInCode(id, code).catch((e: unknown) => { throw toRpc(e); }); }
   planSignInCancel(id: string): Promise<PlanSignIn> { return this.needPlans().signInCancel(id).catch((e: unknown) => { throw toRpc(e); }); }
   planDisconnect(plan: PlanId): Promise<{ ok: true }> { return this.needPlans().disconnect(plan).catch((e: unknown) => { throw toRpc(e); }); }
 

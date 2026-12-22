@@ -32,6 +32,8 @@ export class SlackClient implements MessengerTransport {
   private me: { userId: string; teamId: string } | null = null;
   private seen = new Set<string>();
   private names = new Map<string, string>();
+  /** the last message handed on: the next one waits for it, however long the writer's name takes to look up */
+  private last: Promise<void> = Promise.resolve();
   private tries = 0;
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -139,7 +141,15 @@ export class SlackClient implements MessengerTransport {
     }));
     // in a channel the answer goes in the thread; in a direct message, in a thread only when asked in one
     const thread = e.thread_ts ?? (mention ? e.ts : undefined);
-    this.deps.events.message({ place: { conv: e.channel, replyTo: e.ts, ...(thread ? { thread } : {}) }, user: { id: e.user, name: await this.nameOf(e.user) }, text, files });
+    const { user } = e;
+    const looked = this.nameOf(user);
+    const before = this.last;
+    this.last = (async () => {
+      const name = await looked;
+      await before;
+      this.deps.events.message({ place: { conv: e.channel, replyTo: e.ts, ...(thread ? { thread } : {}) }, user: { id: user, name }, text, files });
+    })().catch((err) => this.deps.events.log(`event failed: ${err instanceof Error ? err.message : err}`));
+    await this.last;
   }
 
   private async onAction(p: Record<string, unknown>): Promise<void> {

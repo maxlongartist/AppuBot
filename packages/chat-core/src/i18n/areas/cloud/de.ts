@@ -916,6 +916,7 @@ export default {
   // the person's own AI plans on the cloud computers (Settings › Agents › Add)
   'brain.plan.way': 'Cloud-Tarif',
   'brain.plan.signIn': 'Anmelden',
+  'brain.plan.kept': 'AppuBot bewahrt diese Anmeldung verschlüsselt auf, um deine {name}-Bots in der Cloud auszuführen. Du kannst sie jederzeit trennen.',
   'brain.plan.reconnect': 'Neu verbinden',
   'brain.plan.disconnect': 'Trennen',
   'brain.plan.connect': 'Verbinden',

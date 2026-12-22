@@ -38,17 +38,24 @@ export function sandboxScreenState(s: SandboxStatus | null, conn: LinkConn, link
   return { cloud, conn: failed ? conn : s?.phase === 'ready' ? conn : 'idle', ...(linkError ? { linkError } : {}), ...(s?.phase === 'none' && s.error ? { stopped: s.error.message } : {}), ...(step ? { step } : {}) };
 }
 
-/** The computer a bot works on; `null` (no bot on screen): the one the person opened. */
-export const computerOfBot = (list: SandboxComputers, botId: string | null | undefined): SandboxComputer | undefined => list.computers.find((c) => (c.botId ?? null) === (botId ?? null));
+/**
+ * The computer a bot works on (its first, listed before its others); `null` (no bot on screen): the one the person
+ * opened. `number`: that one of the bot's and no other.
+ */
+export const computerOfBot = (list: SandboxComputers, botId: string | null | undefined, number?: number): SandboxComputer | undefined =>
+  list.computers.find((c) => (c.botId ?? null) === (botId ?? null) && (number === undefined || (c.number ?? 1) === number));
 
-/** whose each computer listed so far is, so a screen opened on one goes on to that bot's next */
-const botOf = new Map<string, string | undefined>();
+/** whose each computer listed so far is, and which of theirs, so a screen opened on one goes on to the next in its place */
+const placeOf = new Map<string, { botId?: string; number: number }>();
 const setAll = (computers: SandboxComputers | null): void => {
-  for (const c of computers?.computers ?? []) botOf.set(c.id, c.botId);
+  for (const c of computers?.computers ?? []) placeOf.set(c.id, { ...(c.botId ? { botId: c.botId } : {}), number: c.number ?? 1 });
   useSandbox.setState({ computers });
 };
-/** One of several by its id, or once that one is gone, the one its bot has now. */
-const computerIn = (list: SandboxComputers | null, id: string): SandboxComputer | undefined => list?.computers.find((c) => c.id === id) ?? (list && botOf.has(id) ? computerOfBot(list, botOf.get(id)) : undefined);
+/** One of several by its id, or once that one is gone, the one in its place now. */
+function computerIn(list: SandboxComputers | null, id: string): SandboxComputer | undefined {
+  const place = placeOf.get(id);
+  return list?.computers.find((c) => c.id === id) ?? (list && place ? computerOfBot(list, place.botId, place.number) : undefined);
+}
 
 /** Where a computer is now: one of several by its id (gone from the list: `none`), else the account's one. */
 const statusOf = (id?: string): SandboxStatus | null => statusIn(useSandbox.getState(), id);
@@ -97,7 +104,7 @@ export async function startSandbox(o: SandboxStart = {}): Promise<SandboxStatus>
 
 /**
  * A signed link to the screen of one of several (client `sandboxDesktop.ts`): waited for while it is on its way, its bot's
- * next one started once it is gone. Undefined: it didn't start, and its status says why.
+ * next one started once it is gone (a bot's second and on only the bot starts). Undefined: there is none, and its status says why.
  */
 export async function sandboxLink(id: string): Promise<{ websocketUrl: string; expiresAt: number } | undefined> {
   const status = async (): Promise<SandboxStatus> => { await loadSandbox(); return statusOf(id)!; };
@@ -108,7 +115,9 @@ export async function sandboxLink(id: string): Promise<{ websocketUrl: string; e
       start: async () => {
         const s = await status();
         if (s.phase !== 'none' && s.phase !== 'saving') return s;
-        const botId = botOf.get(id);
+        const { botId, number = 1 } = placeOf.get(id) ?? {};
+        // a bot starts its other computers itself: only its first is started for the person
+        if (number > 1) { failed = true; throw new GatewayError('gone', s.error?.message ?? ''); }
         await startSandbox(botId ? { botId } : {});
         return statusOf(id)!;
       },
@@ -137,5 +146,5 @@ export function followSandbox(client: Pick<GatewayLike, 'onAny' | 'onState'>): (
     }),
     client.onState((s) => { if (s === 'connected') void loadSandbox(); }),
   ];
-  return () => { for (const off of offs) off(); botOf.clear(); useSandbox.setState({ status: null, computers: null }); };
+  return () => { for (const off of offs) off(); placeOf.clear(); useSandbox.setState({ status: null, computers: null }); };
 }

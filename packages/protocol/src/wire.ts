@@ -787,9 +787,11 @@ export const Methods = {
    * started when it sleeps, refused (`unavailable`) when it can't be had. The answer's `screenBot` names the bot when
    * that is what it shows; a computer whose bots share one screen, or one from before, leaves it out and shows its
    * own screen. Acks, keys, input and `computer.control` then apply to the screen being watched.
+   * `computer`: which of that bot's computers on demand (`SandboxComputer.number`; absent: its first). The app picks
+   * the connection by it; the computer itself has no use for it.
    */
   'computer.watch': {
-    params: z.object({ on: z.boolean(), video: z.object({ codecs: z.array(z.string().max(16)).max(8) }).optional(), screen: Id.optional() }),
+    params: z.object({ on: z.boolean(), video: z.object({ codecs: z.array(z.string().max(16)).max(8) }).optional(), screen: Id.optional(), computer: z.number().int().positive().optional() }),
     result: z.object({
       ok: z.literal(true), live: z.boolean(), screen: z.object({ width: z.number(), height: z.number() }).optional(),
       video: z.object({ codec: z.string() }).optional(), screenBot: Id.optional(),

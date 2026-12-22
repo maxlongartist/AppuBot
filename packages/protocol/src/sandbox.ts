@@ -88,6 +88,8 @@ export const SandboxComputerSchema = SandboxStatusSchema.extend({
   /** whose it is; absent: the person opened it with no bot */
   botId: Id.optional(),
   botName: z.string().optional(),
+  /** which of its bot's computers it is, from 2; absent: the bot's first, or one the person opened */
+  number: z.number().int().positive().optional(),
   /** Usage Credits it has used so far, and what it uses an hour, to two decimals; absent while credits are off */
   credits: z.number().nonnegative().optional(),
   creditsPerHour: z.number().nonnegative().optional(),

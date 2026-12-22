@@ -13,9 +13,12 @@ export function computerStep(phase: SandboxPhase | undefined): string | undefine
   return phase === 'starting' || phase === 'restoring' ? t(`brain.computer.${phase}`) : undefined;
 }
 
+/** A bot's computer by its name: "Scout", and "Scout 2" for its second. */
+export const numberedName = (name: string, number = 1): string => (number > 1 ? `${name} ${number}` : name);
+
 /** `failed`: it didn't start, and `detail` says why */
 export function computerText(c: SandboxComputer, now = Date.now()): { title: string; detail: string; failed: boolean } {
-  const title = c.botName ?? t('brain.meter.computer');
+  const title = numberedName(c.botName ?? t('brain.meter.computer'), c.number);
   if (c.phase === 'none') return { title, detail: c.error?.message ?? '', failed: true };
   const step = computerStep(c.phase);
   if (step) return { title, detail: step, failed: false };

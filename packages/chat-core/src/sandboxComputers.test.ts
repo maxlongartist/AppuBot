@@ -10,6 +10,9 @@ describe('a computer in the list', () => {
     expect(computerText(c(), now)).toEqual({ title: 'Scout', detail: '1h 12m · 1.42 credits · 4 GB / 2 vCPU', failed: false });
     expect(computerText(c({ size: '4x16', credits: 1, startedAt: now - 5_000 }), now).detail).toBe('1m · 1 credit · 16 GB / 4 vCPU');
   });
+  it('tells a bot’s other computers from its first by their number', () => {
+    expect([c(), c({ number: 1 }), c({ number: 2 }), c({ number: 3, phase: 'starting' })].map((x) => computerText(x, now).title)).toEqual(['Scout', 'Scout', 'Scout 2', 'Scout 3']);
+  });
   it('leaves the credits out while they are off, and names one the person opened', () => {
     expect(computerText(c({ credits: undefined, botId: undefined, botName: undefined }), now)).toMatchObject({ title: 'Cloud computer', detail: '1h 12m · 4 GB / 2 vCPU' });
   });

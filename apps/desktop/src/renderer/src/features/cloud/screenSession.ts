@@ -283,6 +283,7 @@ async function fetchLink(): Promise<void> {
   if (!l) {
     const stopped = runningTeam ? undefined : sandboxStopped(runningSandbox);
     if (stopped) { refuse(stopped); return; }
+    if (runningSandbox && sandboxGone(runningSandbox)) { refuse(t('cloud.screen.dropped')); return; }
     if (failures) { lost(t('cloud.screen.noLink')); return; }
     set({ phase: 'failed', why: t('cloud.screen.noLink') });
     return;

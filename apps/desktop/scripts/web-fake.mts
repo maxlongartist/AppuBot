@@ -146,6 +146,7 @@ const SANDBOXES = BRAIN && process.env.FAKE_SANDBOXES === '1';
 let computers: SandboxComputer[] = SANDBOXES ? [
   { id: 'sbx_1', size: '2x4', phase: 'ready', startedAt: now - 72 * 60_000, botId: s.bots.list().find((b) => b.name === 'Scout')!.id, botName: 'Scout', busy: true, credits: 1.42, creditsPerHour: 1.18 },
   { id: 'sbx_2', size: '4x16', phase: 'ready', startedAt: now - 9 * 60_000, credits: 0.62, creditsPerHour: 4.12 },
+  { id: 'sbx_3', size: '4x8', phase: 'ready', startedAt: now - 4 * 60_000, botId: s.bots.list().find((b) => b.name === 'Scout')!.id, botName: 'Scout', number: 2, credits: 0.11, creditsPerHour: 1.66 },
 ] : [];
 /** a change of the list, told as the brain tells it (`sandbox.computers`) */
 function setComputers(next: SandboxComputer[]): void {

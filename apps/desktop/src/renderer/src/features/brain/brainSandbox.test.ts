@@ -129,6 +129,35 @@ describe('the computer on demand in the Computer tab', () => {
     expect(started).toEqual([{ botId: 'ada' }, { botId: 'ada' }]);
   });
 
+  it('a bot’s second computer is its own: its screen never goes on to the first one’s, and only the bot starts it', async () => {
+    const at = 1_800_000_000_000;
+    const first: SandboxComputer = { id: 'c1', size: '2x4', phase: 'ready', startedAt: at, botId: 'ada' };
+    const second: SandboxComputer = { id: 'c2', size: '4x8', phase: 'ready', startedAt: at, botId: 'ada', number: 2 };
+    const started: unknown[] = [];
+    other = (method, params) => {
+      if (method === 'cloudAccount.sandboxStart') { started.push(params); return first; }
+      if (method !== 'cloudAccount.sandboxScreen') return undefined;
+      if (computers?.computers.some((c) => c.id === params.id)) return { desktop: `wss://x/${String(params.id)}`, live: 'wss://x/live', expiresAt: at };
+      throw new GatewayError('cloud_error', 'No such computer.');
+    };
+    computers = { max: 3, computers: [first, second] };
+    await loadSandbox();
+    expect([computerOfBot(computers, 'ada')?.id, computerOfBot(computers, 'ada', 1)?.id, computerOfBot(computers, 'ada', 2)?.id]).toEqual(['c1', 'c1', 'c2']);
+    expect(await sandboxLink('c2')).toMatchObject({ websocketUrl: 'wss://x/c2' });
+    // it stopped, its first still on
+    computers = { max: 3, computers: [first] };
+    await loadSandbox();
+    expect([sandboxGone('c2'), sandboxGone('c1')]).toEqual([true, false]);
+    expect(await sandboxLink('c2')).toBeUndefined();
+    expect(started).toEqual([]);
+    // the bot started its second again
+    computers = { max: 3, computers: [first, { ...second, id: 'c5' }] };
+    await loadSandbox();
+    expect(await sandboxLink('c2')).toMatchObject({ websocketUrl: 'wss://x/c5' });
+    // only the second on: a bot's browser isn't there
+    expect(computerOfBot({ max: 3, computers: [second] }, 'ada', 1)).toBeUndefined();
+  });
+
   it('a start that is refused says so, not why the last one failed', async () => {
     computers = { max: 1, computers: [{ id: 'c1', size: '2x4', phase: 'none', startedAt: 1, botId: 'ada', error: { code: 'failed', message: 'It didn’t start.' } }] };
     other = (method) => {

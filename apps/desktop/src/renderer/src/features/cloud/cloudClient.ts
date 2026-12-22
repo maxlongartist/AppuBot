@@ -348,9 +348,9 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
 
 /** The brain's client, with its files as blobs the way a cloud computer's are (through its own fetch, never a URL with a session on it). */
 function wireClient(): GatewayLike {
-  // the bot browser on the account's computer on demand goes to that computer's own live socket (brain/sandboxLive.ts)
+  // the bot browser on the account's computer on demand goes to that computer's own live socket (brain/sandboxLive.ts): a bot's is on its first
   const client = withSandboxLive(brainWireClient(), {
-    computerOf: (botId) => { const list = useSandbox.getState().computers; return list ? computerOfBot(list, botId)?.id ?? '' : undefined; },
+    computerOf: (botId) => { const list = useSandbox.getState().computers; return list ? computerOfBot(list, botId, 1)?.id ?? '' : undefined; },
     liveUrl: async (id) => (await cloudCall('cloudAccount.sandboxScreen', id ? { id } : {})).live,
     on: sandboxReady,
     device: { id: IS_WEB ? brainTransport().deviceId() || 'web' : 'desktop', name: IS_WEB ? 'AppuBot on the web' : macName(), platform: IS_WEB ? 'web' : 'desktop' },

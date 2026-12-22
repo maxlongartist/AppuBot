@@ -14,7 +14,7 @@ import {
 import { CREDITS_PATHS, CreditsHistorySchema, CreditsSchema, type Credits, type CreditsHistory } from '@appubot/protocol';
 import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protocol';
 import { CloudSupportIdentitySchema, type CloudSupportIdentity } from '@appubot/protocol';
-import { SANDBOX_PATHS, SandboxScreenSchema, SandboxStatusSchema, type SandboxScreen, type SandboxStatus } from '@appubot/protocol';
+import { SANDBOX_PATHS, SandboxComputersSchema, SandboxScreenSchema, SandboxStatusSchema, type SandboxComputers, type SandboxPick, type SandboxScreen, type SandboxStart, type SandboxStatus } from '@appubot/protocol';
 import { CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerGrantSchema, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerGrant } from '@appubot/protocol';
 
 /** a refusal as the backend sends it: a code this app has no word for (a newer one) keeps its code and its message */
@@ -185,12 +185,16 @@ export class CloudApi {
   creditsHistory(cursor?: string): Promise<CreditsHistory> { return this.call('GET', `${creditsPath('history')}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, CreditsHistorySchema); }
   /** the computer on demand of an account whose cloud is its brain (`sandbox.ts`): where it is */
   sandbox(): Promise<SandboxStatus> { return this.call('GET', sandboxPath('status'), SandboxStatusSchema); }
+  /** all of them; null while the backend keeps only the one */
+  sandboxComputers(): Promise<SandboxComputers | null> {
+    return this.call('GET', sandboxPath('computers'), SandboxComputersSchema).catch((e: unknown) => { if (e instanceof CloudApiError && e.status === 404) return null; throw e; });
+  }
   /** one made now unless one is there or on its way */
-  sandboxStart(): Promise<SandboxStatus> { return this.call('POST', sandboxPath('start'), SandboxStatusSchema, {}); }
+  sandboxStart(o: SandboxStart = {}): Promise<SandboxStatus> { return this.call('POST', sandboxPath('start'), SandboxStatusSchema, o); }
   /** saved and deleted now, unless a bot is working on it */
-  sandboxStop(): Promise<SandboxStatus> { return this.call('POST', sandboxPath('stop'), SandboxStatusSchema, {}); }
+  sandboxStop(o: SandboxPick = {}): Promise<SandboxStatus> { return this.call('POST', sandboxPath('stop'), SandboxStatusSchema, o); }
   /** its screen's links, signed for a minute; `not_ready` (409) until it is ready */
-  sandboxScreen(): Promise<SandboxScreen> { return this.call('POST', sandboxPath('screen'), SandboxScreenSchema, {}); }
+  sandboxScreen(o: SandboxPick = {}): Promise<SandboxScreen> { return this.call('POST', sandboxPath('screen'), SandboxScreenSchema, o); }
   /** wakes a live computer for "Download my bots" (refused on hold or after the plan ended) */
   exportStart(team?: CloudScope): Promise<CloudComputer> { return this.call('POST', `${computerPath(team)}/export-start`, CloudComputerSchema, {}); }
   /** Fix your computer (owners; a team's admins): its saved copies, newest first (an Agent37 read: never wakes it) */

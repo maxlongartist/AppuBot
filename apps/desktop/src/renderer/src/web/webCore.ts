@@ -295,7 +295,7 @@ export class WebCore implements GatewayLike {
       if (after) void this.refresh();
       return r;
     } catch (e) {
-      if (e instanceof CloudApiError) throw new GatewayError(e.code === 'unauthorized' ? 'signed_out' : 'cloud_error', e.message);
+      if (e instanceof CloudApiError) throw new GatewayError(e.code === 'unauthorized' ? 'signed_out' : e.code === 'not_ready' ? e.code : 'cloud_error', e.message);
       throw e;
     }
   }
@@ -405,9 +405,10 @@ export class WebCore implements GatewayLike {
       : this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team)))),
     // the computer on demand of an account whose cloud is its brain (protocol sandbox.ts)
     'cloudAccount.sandbox': () => this.act(() => { this.needBrainOwn(); return this.api.sandbox(); }),
-    'cloudAccount.sandboxStart': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(); }),
-    'cloudAccount.sandboxStop': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(); }),
-    'cloudAccount.sandboxScreen': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(); }),
+    'cloudAccount.sandboxComputers': () => this.act(() => { this.needBrainOwn(); return this.api.sandboxComputers(); }),
+    'cloudAccount.sandboxStart': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(p); }),
+    'cloudAccount.sandboxStop': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(p); }),
+    'cloudAccount.sandboxScreen': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(p); }),
     'cloudAccount.credits': () => this.act(() => this.api.credits()),
     'cloudAccount.creditsHistory': (p) => this.act(() => this.api.creditsHistory(p.cursor)),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },

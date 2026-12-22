@@ -17,7 +17,7 @@ import { PAIRED_DEVICES_MAX, type CloudPairedDevice } from '@appubot/protocol';
 import { computerOfSlot, heldComputers, serverOfSlot, slotTarget, teamOfSlot } from '@appubot/chat-core';
 import { track } from '../../lib/analytics';
 import { SANDBOX_READY_WAIT_MS } from '@appubot/client';
-import { brainOwnView, loadSandbox, sandboxStopped, startSandbox } from '../brain/brainSandbox';
+import { brainOwnView, loadSandbox, sandboxLink, sandboxStopped, startSandbox } from '../brain/brainSandbox';
 
 export type CloudMethod = keyof typeof CloudGatewayMethods | keyof typeof SandboxAccountMethods;
 
@@ -240,9 +240,10 @@ export async function startCloud(team?: string): Promise<void> {
   takeComputer(await act(busyKey('start', team), t('cloud.account.err.start'), () => cloudCall('cloudAccount.start', target(team))), team);
 }
 
-/** A 60 s signed link to the cloud's desktop (Open desktop). */
-export function desktopLink(team?: string): Promise<CloudDesktopLink | undefined> {
+/** A 60 s signed link to the cloud's desktop (Open desktop); `sandbox`: to one of the account's computers on demand. */
+export function desktopLink(team?: string, sandbox?: string): Promise<CloudDesktopLink | undefined> {
   return act(busyKey('desktop', team), t('cloud.account.err.desktop'), async () => {
+    if (sandbox) return sandboxLink(sandbox);
     if (team || !brainOwnView(useCloud.getState().view)) return cloudCall('cloudAccount.desktopLink', target(team));
     // the computer on demand is started and waited for (client sandboxDesktop.ts); one that can't be says why on the screen itself
     try { return await cloudCall('cloudAccount.desktopLink', {}, { timeoutMs: SANDBOX_READY_WAIT_MS + 30_000 }); } catch (e) {

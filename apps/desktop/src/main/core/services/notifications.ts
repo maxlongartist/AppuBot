@@ -1,5 +1,6 @@
 import { newId, WORKFLOW_CHAT_RUN, type NotificationAccess, type NotifyAbout, type PushKind } from '@appubot/protocol';
 import type { CoreCtx, NotifyResult } from '../context';
+import { noticeOwners } from '../memberAccess';
 import { RpcError } from '../util';
 import { t } from '../i18n';
 
@@ -39,8 +40,9 @@ export interface NotifyOptions {
  * A notice an AppuBot Cloud computer counts for the user's Mac (`CloudNotice`): only the bot's name and the kind, no
  * text, like a phone push with previews off. The heartbeat carries them to the backend, the Mac's `cloudAccount`
  * service reads them there while its window is hidden and raises OS notifications ("Ada finished", "Ada needs you").
+ * `owners`: whose private bots it is about (`noticeOwners`), so each person reads only the ones they may hear.
  */
-export interface CloudNotice { seq: number; kind: PushKind; botId: string; botName: string; threadId?: string; at: number }
+export interface CloudNotice { seq: number; kind: PushKind; botId: string; botName: string; threadId?: string; owners: string[]; at: number }
 /** how many notices the counter keeps for the heartbeat to read back */
 const CLOUD_NOTICES_KEPT = 50;
 
@@ -86,7 +88,7 @@ export class NotificationsService {
     if (o.push) {
       const p = o.push;
       // on an AppuBot Cloud computer every such notice is counted for the user's Mac too (no text goes with it)
-      if (this.ctx.deps.cloud) this.countCloudNotice({ kind: p.kind, botId: p.botId, botName: p.botName, threadId: given.threadId });
+      if (this.ctx.deps.cloud) this.countCloudNotice({ kind: p.kind, botId: p.botId, botName: p.botName, threadId: given.threadId, owners: noticeOwners(this.ctx, { botIds: [p.botId, ...(o.botIds ?? [])], threadId: given.threadId, groupId: o.groupId, workflowId: o.workflow }) });
       try {
         this.ctx.s.push?.notice({ nid: payload.id, kind: p.kind, botName: p.botName, botId: p.botId, threadId: given.threadId, groupId: o.groupId, workflowId: o.workflow, title: p.title ?? p.botName, text: p.text });
       } catch (e) { this.ctx.log.warn('push failed', String(e)); }

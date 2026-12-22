@@ -204,6 +204,12 @@ function seesWorkflow(ctx: CoreCtx, w: Pick<Workflow, 'nodes'>, caller: Caller):
   return workflowBots(w.nodes).every((id) => { const b = ctx.s.bots.get(id); return !b || mayUse(b, caller); });
 }
 
+/** whether a workflow's live event goes to a person: `may` they, for every bot on the workflow as it stands and on the boards the event carries */
+function seesWorkflowEvent(ctx: CoreCtx, workflowId: unknown, boards: unknown[], caller: Caller, may: typeof mayUse): boolean {
+  const now = ctx.s.workflows.list().find((w) => w.id === workflowId);
+  return [now, ...boards].flatMap((b) => workflowBots(rec(b)?.nodes)).every((id) => { const b = ctx.s.bots.get(id); return !b || may(b, caller); });
+}
+
 /** what a notice is about: the bots it names, its chat, its group, its workflow; none of them, the computer itself */
 export interface NoticeAbout { botIds?: string[]; threadId?: string; groupId?: string; workflowId?: string }
 
@@ -215,6 +221,18 @@ export function seesNotice(ctx: CoreCtx, n: NoticeAbout, caller: Caller): boolea
     && (!n.threadId || seesThread(ctx, n.threadId, caller))
     && (!n.groupId || seesItem(ctx, 'item', { groupId: n.groupId }, caller))
     && (!w || seesWorkflow(ctx, w, caller));
+}
+
+/** Whose private bots a notice is about, as `Bot.memberId` names them (`''`: the computer's own account's, or a bot that is gone); none, and it is everyone's. */
+export function noticeOwners(ctx: CoreCtx, n: NoticeAbout): string[] {
+  const s = ctx.s;
+  const thread = n.threadId ? s.threads.get(n.threadId) : undefined;
+  const ids = [
+    ...(n.botIds ?? []), ...(thread ? [thread.botId] : []),
+    ...(n.groupId ? s.groups.list().find((g) => g.id === n.groupId)?.botIds ?? [] : []),
+    ...(n.workflowId ? workflowBots(s.workflows.list().find((w) => w.id === n.workflowId)?.nodes) : []),
+  ];
+  return [...new Set(ids.map((id) => s.bots.get(id)).filter((b) => !b?.shared).map((b) => (b ? ownerOf(b) : '')))];
 }
 
 type Rec = Record<string, unknown>;
@@ -279,6 +297,11 @@ export function seesEvent(ctx: CoreCtx, event: string, payload: unknown, caller:
   // a stored file: the chat it belongs to (one of no chat, a bot's export or an upload, goes to whoever asked for it)
   if (event === 'file.created') return seesThread(ctx, r ? ctx.s.files.getRecord(String(r.id))?.threadId : undefined, caller);
   if (event === 'notification') return seesNotice(ctx, payload as NoticeAbout, caller);
+  // each goes to whoever may ask for the same: a workflow's runs, using its bots; its chat and versions, changing them
+  if (event === 'workflow.run') return seesWorkflowEvent(ctx, r?.workflowId, [r], caller, mayUse);
+  if (event === 'workflow.chat') return seesWorkflowEvent(ctx, r?.workflowId, [], caller, mayChange);
+  if (event === 'workflow.chat.edit') return seesWorkflowEvent(ctx, r?.workflowId, [r?.before, r?.after], caller, mayChange);
+  if (event === 'workflow.versions') return seesWorkflowEvent(ctx, r?.id, [], caller, mayChange);
   if (event === 'liveCall.event') return seesThread(ctx, ctx.s.liveCall.threadOfCall(String(r?.callId ?? '')), caller);
   return seesItem(ctx, EVENT_KIND[event] ?? 'item', payload, caller);
 }

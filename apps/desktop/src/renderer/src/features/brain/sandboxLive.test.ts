@@ -21,13 +21,14 @@ function brainClient() {
   return { c, calls, emit: (e: string, p: unknown) => { for (const fn of fns) fn(e, p, 1); } };
 }
 
-function liveRig(ready = true) {
-  const at = { on: ready };
+function liveRig(ready = true, computerOf?: (botId: string) => string) {
+  const at = { on: ready, gone: '' };
   const brain = brainClient();
-  const live = { calls: [] as string[], made: 0, closed: 0, fail: false, emit: null as Fn | null, state: null as ((s: string) => void) | null };
+  const live = { calls: [] as string[], made: 0, closed: 0, asked: [] as (string | undefined)[], fail: false, emit: null as Fn | null, state: null as ((s: string) => void) | null };
   const c = withSandboxLive(brain.c, {
+    ...(computerOf ? { computerOf } : {}),
     liveUrl: async () => 'wss://sbx.test/live?t=1',
-    on: () => at.on,
+    on: (id) => { live.asked.push(id); return at.on && (id === undefined || id !== at.gone); },
     device: { id: 'dev', name: 'Mac', platform: 'desktop' },
     make: () => {
       live.made += 1;
@@ -106,5 +107,17 @@ describe('the bot browser on the computer on demand', () => {
     await r.c.call('browser.watch', { botId: 'b1', on: false });
     expect(r.live.closed).toBe(1);
     expect(r.brain.calls).toEqual(['browser.watch']);
+  });
+
+  it('several computers: a socket to each bot’s own, closed when its computer goes', async () => {
+    const r = liveRig(true, (botId) => `sbx_${botId}`);
+    await r.c.call('browser.watch', { botId: 'b1', on: true });
+    await r.c.call('browser.watch', { botId: 'b2', on: true });
+    await r.c.call('browser.control', { botId: 'b1', on: true } as never);
+    expect(r.live.made).toBe(2);
+    expect(new Set(r.live.asked)).toEqual(new Set(['sbx_b1', 'sbx_b2']));
+    r.at.gone = 'sbx_b1';
+    await r.c.call('browser.watch', { botId: 'b2', on: true });
+    expect([r.live.made, r.live.closed]).toEqual([2, 1]);
   });
 });

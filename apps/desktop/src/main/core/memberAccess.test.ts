@@ -282,4 +282,66 @@ describe('a notice reaches the people who may use the bot it is about', () => {
   it('one about the computer itself: everyone, as before', async () => {
     expect(await heard('Phone paired', () => core.services.notifications.notify({ title: 'Phone paired' }))).toEqual(live(di, el, account));
   });
+
+  describe('and so do a workflow’s live events', () => {
+    let workflowId: string;
+    const at = { x: 0, y: 0 };
+    const board = (...botIds: string[]) => ({
+      nodes: [{ ...at, id: 'text', kind: 'prompt', text: 'the numbers' }, ...botIds.map((botId, i) => ({ ...at, id: `bot${i}`, kind: 'agent', botId, task: 'Read {{previous}}' }))] as WorkflowNode[],
+      edges: botIds.map((_, i) => ({ id: `e${i}`, from: 'text', to: `bot${i}` })),
+    });
+    /** which of a workflow's events each person's open app got while `act` ran */
+    async function got(act: () => unknown): Promise<{ di: string[]; el: string[] }> {
+      for (const p of [di, el]) p.events.length = 0;
+      await act();
+      for (const p of [di, el]) await p.call('system.ping');
+      const of = (p: Person) => [...new Set(p.events.map((e) => e.event).filter((e) => /^workflow\.(run|chat|chat\.edit|versions)$/.test(e)))].sort();
+      return { di: of(di), el: of(el) };
+    }
+    const run = async () => {
+      const r = core.services.workflows.run(workflowId);
+      await until(() => core.services.workflows.runs(workflowId).some((x) => x.id === r.id && x.endedAt));
+    };
+    /** the chat changes its model, then its bot takes a step away and puts it back */
+    const chat = async () => {
+      core.services.workflowChat.pick(workflowId, { providerId: 'claude-code' });
+      const thread = core.services.threads.create({ botId: diBot.id, title: 'Numbers', workflow: { id: workflowId, runId: 'chat' } });
+      const agent = { botId: diBot.id, threadId: thread.id } as Parameters<typeof core.services.workflowChat.edit>[0];
+      core.services.workflowChat.edit(agent, { id: workflowId, edits: [{ op: 'remove', id: 'bot0' }] });
+      core.services.workflowChat.edit(agent, { id: workflowId, edits: [{ op: 'add', node: { id: 'bot0', kind: 'agent', botId: diBot.id, task: 'Read {{previous}}' } as never }, { op: 'connect', from: 'text', to: 'bot0' }] });
+    };
+
+    beforeAll(() => { workflowId = core.services.workflows.create({ name: 'Numbers', ...board(diBot.id) }).id; });
+
+    it('its runs: whoever may use every bot in it', async () => {
+      const mine = await got(run);
+      expect(mine.di).toContain('workflow.run');
+      expect(mine.el).toEqual([]);
+      await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+      expect((await got(run)).el).toContain('workflow.run');
+      await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+    });
+
+    it('a run going on after its board changed: still whoever may use the bots it started with', async () => {
+      const heard = await got(async () => {
+        const r = core.services.workflows.run(workflowId);
+        core.services.workflows.update(workflowId, board(elBot.id));
+        await until(() => core.services.workflows.runs(workflowId).some((x) => x.id === r.id && x.endedAt));
+      });
+      expect(heard.el).not.toContain('workflow.run');
+      core.services.workflows.update(workflowId, board(diBot.id));
+    });
+
+    it('its chat, the chat’s edits and its versions: whoever may change it, as when they are asked for', async () => {
+      const mine = await got(chat);
+      expect(mine.di).toEqual(expect.arrayContaining(['workflow.chat', 'workflow.chat.edit']));
+      expect(mine.el).toEqual([]);
+      await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+      expect((await el.call('workflows.chat.get', { id: workflowId })).error?.code).toBe('forbidden');
+      expect((await el.call('workflows.versions', { id: workflowId })).error?.code).toBe('forbidden');
+      expect((await got(chat)).el).toEqual([]);
+      expect((await got(run)).di).toContain('workflow.versions');
+      await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+    });
+  });
 });

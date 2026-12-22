@@ -204,6 +204,12 @@ function seesWorkflow(ctx: CoreCtx, w: Pick<Workflow, 'nodes'>, caller: Caller):
   return workflowBots(w.nodes).every((id) => { const b = ctx.s.bots.get(id); return !b || mayUse(b, caller); });
 }
 
+/** whether a workflow's live event goes to a person: `may` they, for every bot on the workflow as it stands and on the boards the event carries */
+function seesWorkflowEvent(ctx: CoreCtx, workflowId: unknown, boards: unknown[], caller: Caller, may: typeof mayUse): boolean {
+  const now = ctx.s.workflows.list().find((w) => w.id === workflowId);
+  return [now, ...boards].flatMap((b) => workflowBots(rec(b)?.nodes)).every((id) => { const b = ctx.s.bots.get(id); return !b || may(b, caller); });
+}
+
 /** what a notice is about: the bots it names, its chat, its group, its workflow; none of them, the computer itself */
 export interface NoticeAbout { botIds?: string[]; threadId?: string; groupId?: string; workflowId?: string }
 
@@ -279,6 +285,11 @@ export function seesEvent(ctx: CoreCtx, event: string, payload: unknown, caller:
   // a stored file: the chat it belongs to (one of no chat, a bot's export or an upload, goes to whoever asked for it)
   if (event === 'file.created') return seesThread(ctx, r ? ctx.s.files.getRecord(String(r.id))?.threadId : undefined, caller);
   if (event === 'notification') return seesNotice(ctx, payload as NoticeAbout, caller);
+  // each goes to whoever may ask for the same: a workflow's runs, using its bots; its chat and versions, changing them
+  if (event === 'workflow.run') return seesWorkflowEvent(ctx, r?.workflowId, [r], caller, mayUse);
+  if (event === 'workflow.chat') return seesWorkflowEvent(ctx, r?.workflowId, [], caller, mayChange);
+  if (event === 'workflow.chat.edit') return seesWorkflowEvent(ctx, r?.workflowId, [r?.before, r?.after], caller, mayChange);
+  if (event === 'workflow.versions') return seesWorkflowEvent(ctx, r?.id, [], caller, mayChange);
   if (event === 'liveCall.event') return seesThread(ctx, ctx.s.liveCall.threadOfCall(String(r?.callId ?? '')), caller);
   return seesItem(ctx, EVENT_KIND[event] ?? 'item', payload, caller);
 }

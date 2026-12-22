@@ -1,7 +1,7 @@
 /**
  * A cloud plan in Settings › Agents › Add (planStore.ts): connected (the account and tier, Disconnect), needing a new
  * sign-in (Reconnect), or to sign in: a link, and a code to enter there (ChatGPT, Copilot, Grok) or to paste back here
- * (Claude).
+ * (Claude); Cursor's link needs none.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -103,7 +103,7 @@ function SignIn({ signIn, actions, busy, failed }: { signIn: PlanSignIn; actions
           <Button type="submit" variant="primary" loading={busy} disabled={!pasted.trim()}>{tr('cloud.signIn.button')}</Button>
         </form>
       ) : (
-        <p className="flex items-center gap-2 text-note text-muted"><Spinner size={12} /> {code || !url ? tr('cloud.agents.waitingApprove') : null}</p>
+        <p className="flex items-center gap-2 text-note text-muted"><Spinner size={12} /> {code || !url || signIn.plan !== 'claude' ? tr('cloud.agents.waitingApprove') : null}</p>
       )}
       {refused ? <p className="selectable text-center text-ui leading-snug text-danger">{refused}</p> : null}
       <Footer actions={{ ...actions, onCancel: () => { void cancelPlanSignIn(); actions.onCancel(); } }} />

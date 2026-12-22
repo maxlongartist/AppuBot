@@ -47,12 +47,13 @@ describe('the Add list', () => {
 
   it('offers each plan for the cloud computers on its brand\'s row only while the account\'s brain is on', () => {
     expect(items.flatMap((i) => i.ways).some((w) => w.kind === 'plan')).toBe(false);
-    const withPlans = buildAddCatalog({ providers: PROVIDERS, agents: MOCK_REGISTRY, unavailable: MOCK_UNAVAILABLE, plans: ['chatgpt', 'claude', 'copilot', 'grok'] });
+    const withPlans = buildAddCatalog({ providers: PROVIDERS, agents: MOCK_REGISTRY, unavailable: MOCK_UNAVAILABLE, plans: ['chatgpt', 'claude', 'copilot', 'grok', 'cursor'] });
     expect(withPlans.length).toBe(items.length);
     expect(withPlans.find((i) => i.key === 'claude')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
     expect(withPlans.find((i) => i.key === 'openai')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
     expect(withPlans.find((i) => i.key === 'grok')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
     expect(withPlans.find((i) => i.key === 'copilot')!.ways.map((w) => w.kind)).toEqual(['agent', 'plan']);
+    expect(withPlans.find((i) => i.key === 'cursor')!.ways.map((w) => w.kind)).toEqual(['agent', 'plan']);
     expect(planItem(withPlans, 'chatgpt')).toMatchObject({ item: { key: 'openai' }, way: 2 });
     expect(searchAdd(withPlans, 'chatgpt').map((i) => i.key)).toEqual(['openai']);
     // a brand not on this computer still gets its plan's row

@@ -60,8 +60,9 @@ const PLAN_ROWS: readonly { plan: PlanId; key: string; name: string; agentId: st
   { plan: 'chatgpt', key: 'openai', name: 'OpenAI', agentId: 'codex' },
   { plan: 'grok', key: 'grok', name: 'Grok', agentId: 'grok' },
   { plan: 'copilot', key: 'copilot', name: 'GitHub Copilot', agentId: 'copilot' },
+  { plan: 'cursor', key: 'cursor', name: 'Cursor', agentId: 'cursor' },
 ];
-const PLAN_TERMS: Record<PlanId, string> = { chatgpt: 'chatgpt plus pro codex', claude: 'claude pro max', copilot: 'github copilot', grok: 'grok supergrok' };
+const PLAN_TERMS: Record<PlanId, string> = { chatgpt: 'chatgpt plus pro codex', claude: 'claude pro max', copilot: 'github copilot', grok: 'grok supergrok', cursor: 'cursor pro' };
 
 /** `plans`: the cloud plans the account's brain offers (`brain.plans`): each brand's row offers its plan for the cloud computers too. */
 export function buildAddCatalog(input: { providers: readonly Provider[]; agents: readonly RegistryAgent[]; unavailable: readonly RegistryUnavailableAgent[]; plans?: readonly PlanId[] }): AddItem[] {

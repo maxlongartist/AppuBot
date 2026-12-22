@@ -10,7 +10,7 @@ import { pushToast, ui } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { brainCall, onBrainNotice, useBrain } from './brainStore';
 
-export const PLAN_NAMES: Record<PlanId, string> = { chatgpt: 'ChatGPT', claude: 'Claude', copilot: 'GitHub Copilot', grok: 'Grok' };
+export const PLAN_NAMES: Record<PlanId, string> = { chatgpt: 'ChatGPT', claude: 'Claude', copilot: 'GitHub Copilot', grok: 'Grok', cursor: 'Cursor' };
 
 /** how often a waiting sign-in is asked again */
 export const PLAN_POLL_MS = 2_000;

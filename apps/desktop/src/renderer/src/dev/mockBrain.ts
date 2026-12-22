@@ -3,8 +3,8 @@
  * (`CloudAccountView.brain`) with that plan: `free` (the free week, day 3), `ending` (its last two days), `ended` (over:
  * cloud chat stopped), `limit` (today's messages used up) or `pro`. `&on=brain` opens on the cloud's bots once the
  * Mac follows the brain. A message gets a streamed answer; the first chat has a task running on a cloud computer.
- * The cloud plans: ChatGPT connected, Copilot needing a new sign-in, Claude and Grok to sign in (a Grok sign-in shows
- * its link and code and waits); `&plan=<id>` opens Settings › Agents › Add at one.
+ * The cloud plans: ChatGPT connected, Copilot needing a new sign-in, Claude, Grok and Cursor to sign in (a Grok sign-in
+ * shows its link and code and waits); `&plan=<id>` opens Settings › Agents › Add at one.
  */
 import type { Bot, BrainChat, BrainEntry, BrainFile, BrainStatus, BrainTask, BrainView, PlanId, PlanOption, PlanSignIn } from '@appubot/protocol';
 import { GatewayError } from '../lib/gateway';
@@ -25,7 +25,7 @@ const q = (): URLSearchParams => new URLSearchParams(typeof location !== 'undefi
 export const mockBrainState = (): string | null => q().get('brain');
 export const mockStartOnBrain = (): boolean => q().get('on') === 'brain';
 /** `&plan=<id>`: Settings › Agents › Add opens at that cloud plan */
-export const mockPlanAsked = (): PlanId | null => { const p = q().get('plan'); return p === 'chatgpt' || p === 'claude' || p === 'copilot' || p === 'grok' ? p : null; };
+export const mockPlanAsked = (): PlanId | null => { const p = q().get('plan'); return p === 'chatgpt' || p === 'claude' || p === 'copilot' || p === 'grok' || p === 'cursor' ? p : null; };
 
 function status(state: string, now: number): BrainStatus {
   const free = state !== 'pro';
@@ -124,9 +124,10 @@ export function createBrainHandlers(g: MockGateway): BrainHandlers {
     { plan: 'claude', signIn: 'device', available: true, connection: null },
     { plan: 'copilot', signIn: 'device', available: true, connection: { plan: 'copilot', state: 'reconnect', account: '@octocat', tier: 'Copilot Pro', connectedAt: now - 9 * DAY, lastUsedAt: now - DAY } },
     { plan: 'grok', signIn: 'device', available: true, connection: null },
+    { plan: 'cursor', signIn: 'device', available: true, connection: null },
   ];
   let signIn: PlanSignIn | null = null;
-  const LINK: Record<PlanId, string> = { chatgpt: 'https://auth.openai.com/codex/device', claude: 'https://claude.ai/oauth/authorize?code=true', copilot: 'https://github.com/login/device', grok: 'https://accounts.x.ai/device' };
+  const LINK: Record<PlanId, string> = { chatgpt: 'https://auth.openai.com/codex/device', claude: 'https://claude.ai/oauth/authorize?code=true', copilot: 'https://github.com/login/device', grok: 'https://accounts.x.ai/device', cursor: 'https://cursor.com/loginDeepControl?mode=login' };
 
   return {
     'brain.plans': () => ({ plans: plans.map((p) => ({ ...p })), signIn }),
@@ -136,7 +137,7 @@ export function createBrainHandlers(g: MockGateway): BrainHandlers {
     },
     'brain.planSignInGet': (p) => {
       if (!signIn || signIn.id !== p.id) throw new GatewayError('not_found', 'No such sign-in.');
-      if (signIn.state === 'starting') signIn = { ...signIn, state: 'waiting', url: LINK[signIn.plan], ...(signIn.plan === 'claude' ? { codeBack: true as const } : { code: 'WDJB-MJHT' }), expiresAt: Date.now() + 15 * MIN };
+      if (signIn.state === 'starting') signIn = { ...signIn, state: 'waiting', url: LINK[signIn.plan], ...(signIn.plan === 'claude' ? { codeBack: true as const } : signIn.plan === 'cursor' ? {} : { code: 'WDJB-MJHT' }), expiresAt: Date.now() + 15 * MIN };
       else if (signIn.plan === 'claude' && signIn.state === 'waiting' && !signIn.codeBack) {
         signIn = { ...signIn, state: 'done' };
         plans.find((x) => x.plan === 'claude')!.connection = { plan: 'claude', state: 'connected', account: null, tier: 'Claude plan', connectedAt: Date.now(), lastUsedAt: null };

@@ -435,11 +435,12 @@ export const Methods = {
   'threads.get': { params: z.object({ id: Id }), result: z.object({ thread: ThreadSchema, messages: z.array(MessageSchema) }) },
   /**
    * Every chat's messages searched for words (each word, or the start of one, must be in a message), the best matches
-   * first. `indexing`: older chats are still being added, so more may turn up. Absent before `SystemInfo.messageSearch`.
+   * first. `indexing`: older chats are still being added, so more may turn up. `archivedBefore`: some messages up to that
+   * time are in the archive and weren't searched (a cloud account's oldest). Absent before `SystemInfo.messageSearch`.
    */
   'search.messages': {
     params: z.object({ query: z.string().trim().min(1).max(200), botId: Id.optional(), limit: z.number().int().min(1).max(200).default(60) }),
-    result: z.object({ hits: z.array(MessageSearchHitSchema), indexing: z.boolean() }),
+    result: z.object({ hits: z.array(MessageSearchHitSchema), indexing: z.boolean(), archivedBefore: Timestamp.optional() }),
   },
   /**
    * a thread's slash commands: a paired device's thread lists, hello and `thread.*` events leave them out (`leanThread`:

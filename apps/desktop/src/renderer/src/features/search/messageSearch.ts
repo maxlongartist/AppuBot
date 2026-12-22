@@ -21,7 +21,7 @@ export interface BotHits { botId: string; chats: ChatHits[] }
 export const canSearchMessages = (): boolean => !!getState().system?.messageSearch;
 
 /** The computer's hits for `query`; null where it can't search. */
-export async function searchMessages(query: string, limit = 60): Promise<{ hits: MessageSearchHit[]; indexing: boolean } | null> {
+export async function searchMessages(query: string, limit = 60): Promise<{ hits: MessageSearchHit[]; indexing: boolean; archivedBefore?: number } | null> {
   if (!canSearchMessages() || !query.trim()) return null;
   featureUsed('search');
   return rpc('search.messages', { query, limit });

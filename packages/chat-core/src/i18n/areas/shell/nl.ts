@@ -1247,6 +1247,7 @@ export default {
   'dashboard.undo': 'Ongedaan maken',
   'search.placeholder': 'Zoek in alle chats',
   'search.empty': 'Geen berichten gevonden',
+  'search.archived': 'Sommige berichten van vóór {date} zijn niet doorzocht',
   'search.allResults': 'Alle resultaten',
   'library.title': 'Bibliotheek',
   'library.search': 'Bestanden zoeken',

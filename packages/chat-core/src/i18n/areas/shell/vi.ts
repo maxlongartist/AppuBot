@@ -1220,6 +1220,7 @@ export default {
   'dashboard.undo': 'Hoàn tác',
   'search.placeholder': 'Tìm trong mọi cuộc trò chuyện',
   'search.empty': 'Không tìm thấy tin nhắn',
+  'search.archived': 'Một số tin nhắn trước {date} chưa được tìm',
   'search.allResults': 'Tất cả kết quả',
   'library.title': 'Thư viện',
   'library.search': 'Tìm tệp',

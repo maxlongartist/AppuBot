@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': '不限机器人数量，同时工作{atOnce}，团队共享',
   'shared.plan.memoryCpu': '{memory} GB 内存 · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB 存储空间',
-  'shared.plan.sleeps': '一台电脑，全天候工作',
+  'shared.plan.sleeps': '机器人需要时随时有电脑可用',
   'shared.plan.noHourLimits': '无时长限制',
   'shared.plan.after': '{name} 的全部内容，以及：',
   'shared.plan.members_other': '{count} 位成员',

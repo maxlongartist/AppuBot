@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': '봇 무제한, 동시에 {atOnce} 작업, 팀이 공유',
   'shared.plan.memoryCpu': '{memory} GB 메모리 · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB 저장 공간',
-  'shared.plan.sleeps': '컴퓨터 1대, 24시간 작동',
+  'shared.plan.sleeps': '봇에게 필요할 때마다 컴퓨터 제공',
   'shared.plan.noHourLimits': '시간 제한 없음',
   'shared.plan.after': '{name}의 모든 기능 및:',
   'shared.plan.members_other': '멤버 {count}명',

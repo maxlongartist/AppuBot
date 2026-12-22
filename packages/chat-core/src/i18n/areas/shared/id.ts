@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': 'Bot tanpa batas, {atOnce} bekerja sekaligus, dibagi bersama tim',
   'shared.plan.memoryCpu': 'Memori {memory} GB · {cpu} vCPU',
   'shared.plan.storage': 'Penyimpanan {disk} GB',
-  'shared.plan.sleeps': 'Satu komputer, bekerja 24/7',
+  'shared.plan.sleeps': 'Komputer kapan pun bot membutuhkannya',
   'shared.plan.noHourLimits': 'Tanpa batas jam',
   'shared.plan.after': 'Semua yang ada di {name}, ditambah:',
   'shared.plan.members_other': '{count} anggota',

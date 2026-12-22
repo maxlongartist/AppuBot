@@ -121,7 +121,7 @@ And the rest:
 <tr><td><b>📎 Files in, files out</b></td><td>PDFs, spreadsheets, photos and recordings in; invoices, exports and charts out, in the app or on Telegram.</td></tr>
 <tr><td><b>💻 A terminal of its own</b></td><td>Bots can run commands, scripts and tools on your computer, with risky ones waiting for your OK.</td></tr>
 <tr><td><b>📱 Phone apps</b></td><td>Message your bots and watch them work from your iPhone or Android phone.</td></tr>
-<tr><td><b>☁️ AppuBot Cloud</b></td><td>Optional: your bots on a cloud computer of their own, with a live desktop you can watch or take over, so routines and Telegram keep going while your laptop is off. From $19 a month.</td></tr>
+<tr><td><b>☁️ AppuBot Cloud</b></td><td>Optional: your bots in the cloud, so routines and Telegram keep going while your laptop is off, with a computer whenever they need one and a live desktop you can watch or take over. From $19 a month.</td></tr>
 </table>
 
 ## What you can ask
@@ -235,7 +235,7 @@ Not sure which Mac you have? Apple menu › About This Mac: "Chip: Apple M…" m
 
 | On your phone | AppuBot Cloud |
 | --- | --- |
-| Message your bots and watch them work from anywhere: [App Store](https://apps.apple.com/app/id6829390070) · [Google Play](https://play.google.com/store/apps/details?id=com.appubot.app) | Your bots on a cloud computer of their own, so they keep working while your laptop is closed or off. Optional and paid: [plans and prices](https://appu.bot/pricing) |
+| Message your bots and watch them work from anywhere: [App Store](https://apps.apple.com/app/id6829390070) · [Google Play](https://play.google.com/store/apps/details?id=com.appubot.app) | Your bots in the cloud, so they keep working while your laptop is closed or off, with a computer whenever they need one. Optional and paid: [plans and prices](https://appu.bot/pricing) |
 
 AppuBot updates itself. It looks for new versions in the background, downloads them, and installs them the next time it restarts. You can also check from **Settings › About**.
 
@@ -293,9 +293,9 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## AppuBot Cloud
 
-<img src="assets/readme/cloud.svg" alt="AppuBot is free forever on your own Mac, Windows or Linux computer, with a free account and no card. AppuBot Cloud is free for your first 7 days, then a paid plan: a cloud computer of their own for your bots, on while your laptop is off" width="100%">
+<img src="assets/readme/cloud.svg" alt="AppuBot is free forever on your own Mac, Windows or Linux computer, with a free account and no card. AppuBot Cloud is free for your first 7 days, then a paid plan: your bots keep working in the cloud while your laptop is off, with a computer when they need one" width="100%">
 
-The app is free on your own computer, and stays that way. AppuBot Cloud is the optional extra: a cloud computer of their own for your bots, with a live desktop you can watch or take over, so they keep working while your laptop is off. It works from the desktop app or from just your phone.
+The app is free on your own computer, and stays that way. AppuBot Cloud is the optional extra: your bots run in the cloud, so they keep working while your laptop is off. When a job needs a computer, one is started for it, with a live desktop you can watch or take over, and removed when the job is done. It works from the desktop app or from just your phone.
 
 | Plan | Price | People | Computer |
 | --- | --- | --- | --- |
@@ -304,7 +304,7 @@ The app is free on your own computer, and stays that way. AppuBot Cloud is the o
 | **Pro** | $49 a month | Up to 2 | 4 vCPU, 8 GB memory, 5 GB storage |
 | **Ultra** | $109 a month | Up to 5 | 4 vCPU, 32 GB memory, 20 GB storage |
 
-On Pro and Ultra you can invite people to use your cloud computer and its bots with you. Every plan is one computer working 24/7, with unlimited bots and no hour limits; there are no trials, every plan is paid in full from the first day, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
+On Pro and Ultra you can invite people to use your cloud bots with you. Every plan has unlimited bots, a computer whenever a bot needs one and no hour limits; there are no trials, every plan is paid in full from the first day, and yearly billing gives two months free. Prices in US dollars, before tax. See [appu.bot/pricing](https://appu.bot/pricing).
 
 ## AppuBot vs Grok Bot, OpenAI dots and Meta Muse
 
@@ -386,7 +386,7 @@ Yes. Press "Teach a task" and do it once while AppuBot watches. Your bot turns i
 <details>
 <summary><b>Can I use it with just my phone?</b></summary>
 <br>
-Yes, with AppuBot Cloud: buy a plan on the website, sign in on the phone app, and your bots live on your cloud computer. You never need a Mac or PC.
+Yes, with AppuBot Cloud: buy a plan on the website, sign in on the phone app, and your bots live in AppuBot Cloud. You never need a Mac or PC.
 </details>
 
 <details>

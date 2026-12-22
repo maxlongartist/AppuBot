@@ -770,7 +770,7 @@ export default {
   'shared.plan.botsTeam': 'Onbeperkt bots, {atOnce} tegelijk aan het werk, gedeeld door het team',
   'shared.plan.memoryCpu': '{memory} GB geheugen · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB opslag',
-  'shared.plan.sleeps': 'Eén computer, 24/7 aan het werk',
+  'shared.plan.sleeps': 'Een computer wanneer een bot er een nodig heeft',
   'shared.plan.noHourLimits': 'Geen urenlimieten',
   'shared.plan.after': 'Alles van {name}, plus:',
   'shared.plan.members_one': '{count} lid',

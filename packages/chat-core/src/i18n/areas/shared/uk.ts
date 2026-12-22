@@ -873,7 +873,7 @@ export default {
   'shared.plan.botsTeam': 'Ботів без обмежень, одночасно працюють {atOnce}, спільні для команди',
   'shared.plan.memoryCpu': '{memory} ГБ пам’яті · {cpu} vCPU',
   'shared.plan.storage': '{disk} ГБ сховища',
-  'shared.plan.sleeps': 'Один комп’ютер, працює 24/7',
+  'shared.plan.sleeps': 'Комп’ютер, коли він потрібен боту',
   'shared.plan.noHourLimits': 'Без обмежень за годинами',
   'shared.plan.after': 'Усе з {name}, а також:',
   'shared.plan.members_one': '{count} учасник',

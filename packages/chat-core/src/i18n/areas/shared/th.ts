@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': 'บอทไม่จำกัด ทำงานพร้อมกัน{atOnce} ใช้ร่วมกันทั้งทีม',
   'shared.plan.memoryCpu': 'หน่วยความจำ {memory} GB · {cpu} vCPU',
   'shared.plan.storage': 'พื้นที่เก็บข้อมูล {disk} GB',
-  'shared.plan.sleeps': 'คอมพิวเตอร์หนึ่งเครื่อง ทำงาน 24/7',
+  'shared.plan.sleeps': 'มีคอมพิวเตอร์ให้ทุกครั้งที่บอทต้องการ',
   'shared.plan.noHourLimits': 'ไม่จำกัดชั่วโมง',
   'shared.plan.after': 'ทุกอย่างใน {name} และ:',
   'shared.plan.members_other': 'สมาชิก {count} คน',

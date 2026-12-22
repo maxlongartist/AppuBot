@@ -718,7 +718,7 @@ export default {
   'shared.plan.botsTeam': 'Không giới hạn bot, {atOnce} bot làm việc cùng lúc, dùng chung cả nhóm',
   'shared.plan.memoryCpu': '{memory} GB bộ nhớ · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB lưu trữ',
-  'shared.plan.sleeps': 'Một máy tính, chạy 24/7',
+  'shared.plan.sleeps': 'Máy tính bất cứ khi nào bot cần',
   'shared.plan.noHourLimits': 'Không giới hạn giờ',
   'shared.plan.after': 'Mọi thứ trong {name}, cùng với:',
   'shared.plan.members_other': '{count} thành viên',

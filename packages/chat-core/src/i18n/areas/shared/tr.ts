@@ -770,7 +770,7 @@ export default {
   'shared.plan.botsTeam': 'Sınırsız bot, aynı anda {atOnce} tanesi çalışır, ekiple paylaşılır',
   'shared.plan.memoryCpu': '{memory} GB bellek · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB depolama',
-  'shared.plan.sleeps': 'Tek bilgisayar, 7/24 çalışır',
+  'shared.plan.sleeps': 'Bir bot ihtiyaç duyduğunda bilgisayar',
   'shared.plan.noHourLimits': 'Saat sınırı yok',
   'shared.plan.after': '{name} planındaki her şey, ayrıca:',
   'shared.plan.members_one': '{count} üye',

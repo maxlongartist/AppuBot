@@ -207,8 +207,6 @@ export class AgentSession {
   private child?: ChildProcess;
   private conn?: ClientSideConnection;
   private terminals: TerminalManager;
-  /** where its commands and files are, when not here */
-  private readonly hands?: Hands;
   private replaying = false;
   private closing = false;
   private exited = false;
@@ -260,6 +258,8 @@ export class AgentSession {
     private readonly opts: CreateSessionOptions,
     private readonly hooks: RuntimeHooks,
     private readonly events: AgentSessionEvents,
+    /** where its commands and files are, when not here */
+    private readonly hands?: Hands,
   ) {
     this.approvals = !hasPermissionModes(spec.id);
     this.flavor = acpModelFlavor(spec);
@@ -280,7 +280,6 @@ export class AgentSession {
       state: 'starting',
     };
     this.exitPromise = new Promise((r) => (this.resolveExit = r));
-    this.hands = hooks.hands?.(opts);
     this.terminals = new TerminalManager({
       cwd: opts.cwd,
       env: spawnSpec.env,
@@ -436,7 +435,7 @@ export class AgentSession {
       const mcpServers = toAcpMcpServers(this.opts.mcpServers ?? [], init.agentCapabilities?.mcpCapabilities, (msg) => this.hooks.log('warn', `[${this.spec.id}] ${msg}`));
 
       // what this agent's sessions start with beyond plain ACP (Claude Code: its model catalog)
-      const sessionMeta = providerSessionMeta(this.spec, this.opts.sessionSettings, this.opts.floorHook);
+      const sessionMeta = providerSessionMeta(this.spec, this.opts.sessionSettings, this.opts.floorHook, this.hands?.start?.claudeOptions);
       const meta = sessionMeta ? { _meta: sessionMeta } : {};
       let modes: SessionModeState | null | undefined;
       let configOptions: SessionConfigOption[] | null | undefined;
@@ -1299,6 +1298,7 @@ export class AgentSession {
       await Promise.race([this.exitPromise, new Promise((r) => setTimeout(r, 4000))]);
       clearTimeout(timer);
     }
+    this.hands?.close?.();
     this.info.state = 'closed';
     if (emit) this.emitState();
   }
@@ -1313,6 +1313,7 @@ export class AgentSession {
     this.exited = true;
     this.resolveExit({ code, signal });
     this.terminals.releaseAll();
+    this.hands?.close?.();
     for (const c of [...this.pendingPermissionCancels]) c();
     if (!this.closing && this.info.state !== 'closed') {
       this.info.state = 'error';

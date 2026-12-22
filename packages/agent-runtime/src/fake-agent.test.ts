@@ -287,6 +287,28 @@ describe('runtime against fake ACP agent', () => {
     expect(killed).toBe(1);
   }, 30000);
 
+  it('starts an agent the way the other computer’s host wants it, and says when it is gone', async () => {
+    let closed = 0;
+    const nothing = { onOutput: () => undefined, onExit: () => undefined, kill: () => undefined };
+    const hands: Hands = {
+      run: () => nothing, readText: async () => '', writeText: async () => undefined,
+      start: { env: { PLACE: 'there' }, args: (own) => [...own, '--there'], mcpServers: (own) => own.map((m) => ({ type: 'http', name: m.name, url: 'http://127.0.0.1:1/x', headers: {} })) },
+      close: () => { closed++; },
+    };
+    runtime = makeRuntime({ FAKE_MCP_HTTP: '1', PLACE: 'here' }, undefined, hands);
+    const info = await runtime.createSession({ providerId: 'fake', cwd: dir, mcpServers: [{ name: 'appubot', command: 'node', args: [], env: {} }] });
+    ops = [];
+    await runtime.prompt(info.id, [{ type: 'text', text: 'env:PLACE' }]);
+    await runtime.prompt(info.id, [{ type: 'text', text: 'mcp' }]);
+    const said = ops.flatMap((o) => (o.op.op === 'delta' ? [o.op.delta] : [])).join('');
+    expect(said).toMatch(/^there\[/);
+    expect(JSON.parse(said.slice('there'.length))).toEqual([{ type: 'http', name: 'appubot', url: 'http://127.0.0.1:1/x', headers: [] }]);
+    expect(logs.some((l) => l.includes('starting agent') && l.endsWith('--there'))).toBe(true);
+    expect(closed).toBe(0);
+    await runtime.closeSession(info.id);
+    expect(closed).toBeGreaterThan(0);
+  }, 30000);
+
   it('cancels an in-flight prompt and rejects concurrent prompts as busy', async () => {
     runtime = makeRuntime();
     const info = await runtime.createSession({ providerId: 'fake', cwd: dir });

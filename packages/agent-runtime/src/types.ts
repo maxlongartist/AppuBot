@@ -227,6 +227,17 @@ export interface Hands {
   readText(path: string): Promise<string>;
   /** makes the folders it needs */
   writeText(path: string, text: string): Promise<void>;
+  /** what an agent that uses its own tools starts with, so that they too work there */
+  start?: {
+    env?: Record<string, string>;
+    /** the agent's own arguments, changed */
+    args?(own: string[]): string[];
+    mcpServers?(own: McpServer[]): McpServer[];
+    /** Claude Code's session options (`_meta.claudeCode.options`), beside AppuBot's own settings */
+    claudeOptions?: Record<string, unknown>;
+  };
+  /** the agent is gone (once or more) */
+  close?(): void;
 }
 
 export interface RuntimeHooks {

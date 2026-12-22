@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { LEVEL_MODE_ID, appOn, approvalLevel, levelAtLeast, type ApprovalLevel, GOAL_TURNS_DEFAULT, GOAL_TURNS_MAX, GROUP_GOAL_MESSAGES_DEFAULT, BOT_MESSAGE_HOPS_MAX, BOT_MESSAGE_WAIT_MS, computerUseSupported, currentChat, machineName, newId, withAppOn, type Bot, type FileAttachment, type FormChange, type Message, type MethodParams, type MethodResult, type Part, type QuestionForm, FormFieldSchema, type Skill } from '@appubot/protocol';
-import { botCardFields, goalCardFields, cleanFormValues, cronToHuman, fileValueId, formAnswerText, formDeclinedText, formProblems, groupLead, renderBotMessagePreface, replyTextOf, routineFormCron, routineFormFields, routineFormSpec, transcriptText, withoutSecrets, type FormValues } from '@appubot/chat-core';
+import { botCardFields, goalCardFields, cleanFormValues, cronToHuman, fileValueId, formAnswerText, formDeclinedText, formProblems, groupLead, renderBotMessagePreface, replyTextOf, routineFormCron, routineFormFields, routineFormSpec, skillPiece, transcriptText, withoutSecrets, type FormValues } from '@appubot/chat-core';
 import { permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
 import type { AgentContext, Role } from '../auth';
 import type { CoreCtx } from '../context';
@@ -359,6 +359,11 @@ export class AgentBridgeService {
     const s = this.ctx.s.skills.save(a.botId, name, description, body, taught ? 'taught' : 'user');
     if (taught) this.ctx.s.teach.onSkillSaved(a.threadId, s.name);
     return s;
+  }
+
+  openSkill(a: AgentContext, name: string, from: number): MethodResult<'agent.skills.open'> {
+    const s = this.ctx.s.skills.get(a.botId, name);
+    return { name: s.name, path: s.path, ...skillPiece(s.body ?? '', from) };
   }
 
   /* ------------------------------------------------ bots looking after bots (no id: the calling bot) */

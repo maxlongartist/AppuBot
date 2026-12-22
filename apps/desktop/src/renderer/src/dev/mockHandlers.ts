@@ -1099,6 +1099,11 @@ export function createHandlers(g: MockGateway): Handlers {
       return { ok: true, path: memPath(), removed: res.removed, chars: res.memory.length };
     },
     'agent.saveSkill': (p) => saveSkill(IDS.appu, p.name, p.description ?? '', p.body),
+    'agent.skills.open': (p) => {
+      const k = g.db.skills.find((x) => x.botId === IDS.appu && x.name === p.name);
+      if (!k) throw notFound('Skill');
+      return { name: k.name, path: k.path, steps: k.body ?? '' };
+    },
     'agent.context': () => {
       const b = bot(IDS.appu);
       return { botId: b.id, threadId: IDS.main, botName: b.name, workspace: b.workspace, computerUse: b.computerUse };

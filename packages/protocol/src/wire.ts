@@ -1094,6 +1094,14 @@ export const Methods = {
     result: z.object({ how: z.enum(['search', 'words']), results: z.array(z.object({ text: z.string(), day: z.string().nullable(), pinned: z.boolean() })) }),
   },
   'agent.saveSkill': { params: z.object({ name: z.string(), description: z.string().default(''), body: z.string() }), result: SkillSchema },
+  /*
+   * The calling bot's own skill by name: its SKILL.md without the front matter (`steps`), a long one in pieces (`next`:
+   * the `from` of the following piece). `note`: what the skill has besides its steps that isn't here to read.
+   */
+  'agent.skills.open': {
+    params: z.object({ name: z.string().min(1).max(200), from: z.number().int().min(0).default(0) }),
+    result: z.object({ name: z.string(), path: z.string(), note: z.string().optional(), next: z.number().int().optional(), steps: z.string() }),
+  },
   'agent.context': { params: Empty, result: z.object({ botId: Id, threadId: Id, botName: z.string(), workspace: z.string(), computerUse: z.boolean() }) },
   /*
    * A bot looking after itself and the other bots: its own profile and theirs, and their conversations (text only).

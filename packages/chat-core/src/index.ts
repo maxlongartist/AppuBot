@@ -32,6 +32,7 @@ export * from './apps';
 export * from './providers';
 export * from './conversation';
 export * from './memory';
+export * from './skills';
 export * from './threads';
 export * from './routineRuns';
 export * from './today';

@@ -35,9 +35,10 @@ export function mayStream(o: { cloud: CloudPhase; conn: LinkConn; linkError?: st
   return !(ASLEEP.includes(o.cloud) && o.conn !== 'connected');
 }
 
-/** The card's state and words. */
-export function screenCard(o: { cloud: CloudPhase; conn: LinkConn; linkError?: string; phase: ScreenPhase; why?: string }): ScreenCard {
+/** The card's state and words. `stopped`: why a computer on demand isn't there (it didn't start, its files didn't load, its time is used up), in the cloud's own words. */
+export function screenCard(o: { cloud: CloudPhase; conn: LinkConn; linkError?: string; phase: ScreenPhase; why?: string; stopped?: string }): ScreenCard {
   if (linkFailed(o.conn, o.linkError)) return { kind: 'unreachable', title: t('cloud.screen.cantReach'), line: o.linkError || t('cloud.screen.noAnswer') };
+  if (o.stopped) return { kind: 'unreachable', title: o.stopped };
   if (o.phase === 'failed') return { kind: 'unreachable', title: t('cloud.screen.cantReachScreen'), line: o.why || t('cloud.screen.didntOpen') };
   if (o.phase === 'connected') return { kind: 'live', title: t('cloud.screen.live') };
   if (o.phase === 'paused') return { kind: 'paused', title: t('cloud.screen.pausedTitle'), line: t('cloud.screen.paused') };

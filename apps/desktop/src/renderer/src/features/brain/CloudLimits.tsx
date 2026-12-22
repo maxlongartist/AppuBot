@@ -1,7 +1,8 @@
 /**
  * The Usage page's cloud card while the account's cloud brain is on: the plan, then a meter for each of its limits
- * (the free week, the cloud computer's time, storage, messages today) and Choose a plan.
+ * (the free week, the cloud computer's time, storage) and Choose a plan.
  */
+import { useEffect } from 'react';
 import { brainMeters, bytes, formatClockDuration, type BrainMeter } from '@appubot/chat-core';
 import { useNow } from '../../lib/hooks';
 import { t, tn, useT } from '../../lib/i18n';
@@ -9,19 +10,19 @@ import { ui } from '../../lib/store';
 import { cn } from '../../components/ui';
 import { LimitMeter, TONE_TEXT } from '../providers/LimitMeter';
 import { useBrain, useBrainOn } from './brainStore';
+import { loadWebBrainStatus, useWebBrainShown, useWebBrainStatus } from './webBrainStatus';
 
 const DAY = 86_400_000;
 
 export function meterLabel(m: BrainMeter): string { return t(`brain.meter.${m.id}`); }
 
-/** what's left, in the meter's own unit: "5 days left", "42m left", "800 MB of 1 GB", "12 of 50" */
+/** what's left, in the meter's own unit: "5 days left", "42m left", "800 MB of 1 GB" */
 export function meterValue(m: BrainMeter): string {
   const left = Math.max(0, m.cap - m.used);
   switch (m.id) {
     case 'freeWeek': return t('brain.meter.left', { amount: tn('prefs.storage.days', Math.ceil(left / DAY)) });
     case 'computer': return t('brain.meter.left', { amount: formatClockDuration(left) });
     case 'storage': return t('brain.meter.of', { used: bytes(m.used), cap: bytes(m.cap) });
-    default: return t('brain.meter.of', { used: String(m.used), cap: String(m.cap) });
   }
 }
 
@@ -29,17 +30,22 @@ const planName = (plan: string | null | undefined): string => (!plan || plan ===
 
 export function CloudLimits({ compact }: { compact: boolean }) {
   useT();
-  const on = useBrainOn();
+  // the web app reads the brain's plan itself (webBrainStatus.ts); the desktop, as its Mac follows it
+  const web = useWebBrainShown();
+  const on = useBrainOn() || web;
   const status = useBrain((s) => s.view?.status ?? null);
+  const webStatus = useWebBrainStatus((s) => s.status);
   const now = useNow(60_000);
-  const meters = brainMeters(status, now);
-  if (!on || !status?.enabled || !meters.length) return null;
-  const free = status.plan === 'free' || status.plan === null;
+  useEffect(() => { if (web) void loadWebBrainStatus(); }, [web, Math.floor(now / 300_000)]);
+  const shown = web ? webStatus : status;
+  const meters = brainMeters(shown, now);
+  if (!on || !shown?.enabled || !meters.length) return null;
+  const free = shown.plan === 'free' || shown.plan === null;
   return (
     <section className="usage-card" aria-label={t('brain.usage.title')}>
       <div className="flex h-7 items-center gap-2 ps-1">
         <h2 className="usage-title">{t('brain.usage.title')}</h2>
-        <span className="shrink-0 rounded-[6px] bg-[var(--page-chip)] px-1.5 text-[12px] leading-5 text-[var(--page-fg-2)]">{planName(status.plan)}</span>
+        <span className="shrink-0 rounded-[6px] bg-[var(--page-chip)] px-1.5 text-[12px] leading-5 text-[var(--page-fg-2)]">{planName(shown.plan)}</span>
         {free ? <button type="button" className="usage-cta ms-auto" onClick={() => ui.openPlans()}>{t('billing.choosePlan')}</button> : null}
       </div>
       <div className="mt-3 usage-panel">

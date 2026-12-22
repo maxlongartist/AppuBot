@@ -13,6 +13,7 @@ import {
 } from '@appubot/protocol';
 import { HeyAppuCloudTokenSchema, type HeyAppuCloudToken } from '@appubot/protocol';
 import { CloudSupportIdentitySchema, type CloudSupportIdentity } from '@appubot/protocol';
+import { SANDBOX_PATHS, SandboxScreenSchema, SandboxStatusSchema, type SandboxScreen, type SandboxStatus } from '@appubot/protocol';
 import { CloudServerClaimSchema, CloudServerClaimStatusSchema, CloudServerGrantSchema, type CloudServerClaim, type CloudServerClaimStatus, type CloudServerGrant } from '@appubot/protocol';
 
 /** a refusal as the backend sends it: a code this app has no word for (a newer one) keeps its code and its message */
@@ -175,6 +176,14 @@ export class CloudApi {
   accessLog(team?: CloudScope): Promise<CloudAccessLog> { return this.call('GET', `${computerPath(team)}/access-log`, CloudAccessLogSchema); }
   /** `GET /v1/brain/access-log`: the account's cloud brain's log, in the computer's shape (its vault's releases and refusals too) */
   brainAccessLog(): Promise<CloudAccessLog> { return this.call('GET', '/brain/access-log', CloudAccessLogSchema); }
+  /** the computer on demand of an account whose cloud is its brain (`sandbox.ts`): where it is */
+  sandbox(): Promise<SandboxStatus> { return this.call('GET', sandboxPath('status'), SandboxStatusSchema); }
+  /** one made now unless one is there or on its way */
+  sandboxStart(): Promise<SandboxStatus> { return this.call('POST', sandboxPath('start'), SandboxStatusSchema, {}); }
+  /** saved and deleted now, unless a bot is working on it */
+  sandboxStop(): Promise<SandboxStatus> { return this.call('POST', sandboxPath('stop'), SandboxStatusSchema, {}); }
+  /** its screen's links, signed for a minute; `not_ready` (409) until it is ready */
+  sandboxScreen(): Promise<SandboxScreen> { return this.call('POST', sandboxPath('screen'), SandboxScreenSchema, {}); }
   /** wakes a live computer for "Download my bots" (refused on hold or after the plan ended) */
   exportStart(team?: CloudScope): Promise<CloudComputer> { return this.call('POST', `${computerPath(team)}/export-start`, CloudComputerSchema, {}); }
   /** Fix your computer (owners; a team's admins): its saved copies, newest first (an Agent37 read: never wakes it) */
@@ -261,6 +270,8 @@ const scope = (on?: CloudScope): string => {
 };
 /** where a computer's own calls live: `/computer/start`, a team's `/teams/:id/computer/start`, one by id `/computers/:id/start` */
 const computerPath = (on?: CloudScope): string => (typeof on === 'object' && on.computer ? scope(on) : `${scope(on)}/computer`);
+/** `SANDBOX_PATHS` under this client's prefix (`/v1` is its own) */
+const sandboxPath = (k: keyof typeof SANDBOX_PATHS): string => SANDBOX_PATHS[k].replace(/^\/v1/, '');
 
 const okSchema = z.object({ ok: z.literal(true) });
 

@@ -213,6 +213,20 @@ describe('the Billing popup', async () => {
       await vi.waitFor(() => expect(calls.buyCloud).toHaveBeenCalledWith('starter', 'monthly', undefined));
     });
 
+    it('setup says a plan is a computer only where the plans are one: with Usage Credits, a bot has one when a job needs it', async () => {
+      const { PlansStep } = await import('../onboarding/PlansStep');
+      const { ComputerStep } = await import('../onboarding/ComputerStep');
+      const nop = (): void => undefined;
+      const words = (): string => draw(createElement(PlansStep, { stage: { kind: 'plans', invites: [] }, onPicked: nop, onOwn: nop, onBack: nop }))
+        + draw(createElement(ComputerStep, { stage: { kind: 'plans', invites: [] }, price: '', offered: true, onCloud: nop, onOwn: nop, onBack: nop }));
+      const view = { ...(await mockView('no-plan')), teams: [] };
+      cloudState.view = view;
+      expect(words()).toMatch(/Pick their computer[^]*Give your bots a computer/);
+      cloudState.view = { ...view, catalog: { ...view.catalog!, plans: view.catalog!.plans.map((p) => ({ ...p, gives: { credits: 500, computers: 3 } })) } };
+      expect(words()).toMatch(/Choose a plan[^]*Choose where your bots work/);
+      expect(words()).not.toMatch(/Pick their computer|Give your bots a computer|a computer of their own|do their work on a computer/);
+    });
+
     it('signed out, Billing is only the plans too; Settings\' search for Plans opens them on any account', async () => {
       cloudState.view = await mockView('signed-out');
       expect(billingRoute(cloudState.view as never, { billingOpen: true, billingTarget: null, plans: null }).plans).toEqual({ kind: 'buy' });

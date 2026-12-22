@@ -18,6 +18,7 @@ import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
 import { BrainGatewayEvents, BrainGatewayMethods } from './brainGateway';
 import { BrowserEvents, BrowserMethods } from './browser';
 import { SandboxEvents } from './sandbox';
+import { SandboxAccountMethods } from './sandboxAccount';
 import { CreditsEvents, CreditsMethods } from './credits';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
@@ -1369,6 +1370,8 @@ export const Methods = {
 
   /* AppuBot Cloud: the Mac's account (`cloudAccount.*`, owner only) and the cloud computer's export (cloud.ts) */
   ...CloudGatewayMethods,
+  /* the computer on demand of an account whose cloud is its brain, through that account (sandboxAccount.ts) */
+  ...SandboxAccountMethods,
   /* the cloud brain, through the Mac's core (brainGateway.ts) */
   ...BrainGatewayMethods,
   /* a cloud account's Usage Credits (credits.ts) */

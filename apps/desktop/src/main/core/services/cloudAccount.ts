@@ -36,7 +36,8 @@ import {
   CLOUD_NOTICES_POLL_MS, CLOUD_SIGNED_IN_LINK, ConnectTicketResponseSchema, fromBase64Url, newId, toBase64Url, type ConnectTicketResponse,
   type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
-import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
+import type { SandboxScreen, SandboxStatus } from '@appubot/protocol';
+import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, sandboxDesktopLink, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
 import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { writeFileAtomic } from '../store';
@@ -491,6 +492,49 @@ export class CloudAccountService {
     return this.view;
   }
 
+  /** The account's own cloud is its brain, reached as a gateway, with no computer of its own: its computer is the one on demand. */
+  private brainOwn(): boolean {
+    return !this.ctx.deps.cloud && this.view.signedIn && this.view.brain === true && this.view.brainWire === true && !hasComputer(this.view);
+  }
+
+  private needBrainOwn(): void {
+    this.signedIn();
+    if (!this.brainOwn()) throw new RpcError('unavailable', 'This account has no computer on demand.');
+  }
+
+  /** Where the computer on demand is. */
+  async sandbox(): Promise<SandboxStatus> {
+    this.needBrainOwn();
+    return this.call(() => this.api.sandbox());
+  }
+
+  /** The computer on demand made now (unless one is there or on its way). */
+  async sandboxStart(): Promise<SandboxStatus> {
+    this.needBrainOwn();
+    return this.call(() => this.api.sandboxStart());
+  }
+
+  /** The computer on demand saved and deleted now, unless a bot is working on it. */
+  async sandboxStop(): Promise<SandboxStatus> {
+    this.needBrainOwn();
+    return this.call(() => this.api.sandboxStop());
+  }
+
+  /** Its screen's links, signed for a minute (`not_ready` until it is ready). */
+  async sandboxScreen(): Promise<SandboxScreen> {
+    this.needBrainOwn();
+    return this.call(() => this.api.sandboxScreen());
+  }
+
+  /** Open desktop on the computer on demand (client `sandboxDesktop.ts`): one that isn't ready is started and waited for. */
+  private sandboxDesktop(): Promise<{ websocketUrl: string; expiresAt: number }> {
+    return sandboxDesktopLink({
+      screen: () => this.sandboxScreen(), start: () => this.sandboxStart(), status: () => this.sandbox(),
+      notReady: (e) => e instanceof RpcError && e.code === 'not_ready',
+      refused: (code, message) => new RpcError(code === 'limit' ? 'limit' : 'unavailable', message),
+    });
+  }
+
   /**
    * Whether the brain answers as a gateway (`brainWire.ts`), asked while the account's brain is on: the first time
    * it is seen on, then at most every CHECK_EVERY_MS. Off (or signed out), nothing is asked and nothing is said.
@@ -854,7 +898,10 @@ export class CloudAccountService {
   }
 
   /** A short-lived signed link to the computer's VNC socket for the window's own viewer (no page; nothing is opened in a browser). */
-  desktopLink(team?: string): Promise<{ websocketUrl: string; expiresAt: number }> { return this.call(() => this.api.desktopLink(this.on(team))); }
+  desktopLink(team?: string): Promise<{ websocketUrl: string; expiresAt: number }> {
+    if (!team && this.brainOwn()) return this.sandboxDesktop();
+    return this.call(() => this.api.desktopLink(this.on(team)));
+  }
 
   /** a target's computer as read just now goes into the view */
   private publishComputer(team: string | undefined, c: CloudComputer): void {

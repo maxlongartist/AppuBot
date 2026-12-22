@@ -40,6 +40,8 @@ const s = core.services;
 for (const [name, color, description] of [['Scout', '#3B82F6', 'Watches the inbox'], ['Atlas', '#10B981', 'Runs the nightly reports']] as const) {
   try { s.bots.create({ name, color, job: description, providerId: 'claude-code' }); } catch (e) { console.warn('bot', name, e instanceof Error ? e.message : e); }
 }
+// a room, whose side panel is the computer's screen
+if (BRAIN) s.groups.create({ name: 'Launch', botIds: s.bots.list().map((b) => b.id) });
 
 const now = Date.now();
 const account = { id: 'acct_fake', email: 'you@example.com', name: 'You', createdAt: now - 86_400_000, status: 'active' as const, plan: 'pro' as const, interval: 'monthly' as const, region: 'us' as const, subscription: { status: 'active' as const, plan: 'pro' as const, interval: 'monthly' as const, periodStart: now - 86_400_000, periodEnd: now + 29 * 86_400_000, cancelAtPeriodEnd: false }, signupsOpen: true, emailVerified: true, teams: [] };
@@ -72,11 +74,24 @@ const server = createServer((req, res) => {
     if (!path.startsWith('/v1/')) return json(res, 404, { error: { code: 'not_found', message: 'No such route.' } });
     if (path === '/v1/billing/catalog') return json(res, 404, { error: { code: 'not_found', message: 'No catalog here.' } });
     if (req.headers['x-appubot-web'] !== '1' || !signedIn(req)) return json(res, 401, { error: { code: 'unauthorized', message: 'Sign in again.' } });
-    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: computer(), teams: [], ...(BRAIN ? { brain: true } : {}) }));
+    if (path === '/v1/overview') return json(res, 200, CloudOverviewSchema.parse({ account, computer: BRAIN ? { state: 'none', noticeSeq: 0 } : computer(), teams: [], ...(BRAIN ? { brain: true } : {}) }));
     if (BRAIN && path === '/v1/brain/ticket' && req.method === 'POST') {
       const ticket = randomBytes(18).toString('base64url');
       tickets.set(ticket, Date.now() + 60_000);
       return json(res, 200, { ticket, expiresAt: Date.now() + 60_000 });
+    }
+    // the brain's plan and usage (Settings › Usage's cloud card): a free week four days from its end
+    if (BRAIN && path === '/v1/brain' && req.method === 'GET') {
+      const MB = 1024 * 1024;
+      return json(res, 200, { enabled: true, plan: 'free', caps: { messagesPerDay: null, aiMessagesPerDay: null, historyDays: 7, brainStorageBytes: 20 * MB, storageBytes: 200 * MB, versions: 1, uploadMaxBytes: 10 * MB, computer: { cpu: 2, memory: 4096 }, computerMsLeft: 35 * 60_000, cloudEndsAt: Date.now() + 4.6 * 86_400_000, channels: true }, usage: { messagesToday: 0, aiMessagesToday: 0, storageBytes: 46 * MB, brainStorageBytes: 3 * MB, computerMsUsed: 25 * 60_000 }, home: null });
+    }
+    // the computer on demand (protocol sandbox.ts): made a while after a start, its screen `fakeScreen` below, its live socket nothing here
+    if (BRAIN && path === '/v1/brain/sandbox' && req.method === 'GET') return json(res, 200, sandboxNow());
+    if (BRAIN && path === '/v1/brain/sandbox/start' && req.method === 'POST') { if (sandbox.phase === 'none') { sandboxFails = false; setSandbox('starting'); } return json(res, 200, sandboxNow()); }
+    if (BRAIN && path === '/v1/brain/sandbox/stop' && req.method === 'POST') { sandboxFails = url.searchParams.has('fail'); setSandbox('none'); return json(res, 200, sandboxNow()); }
+    if (BRAIN && path === '/v1/brain/sandbox/screen' && req.method === 'POST') {
+      if (sandbox.phase !== 'ready') return json(res, 409, { error: { code: 'not_ready', message: 'The computer isn’t ready yet.' } });
+      return json(res, 200, { desktop: `ws://127.0.0.1:${PORT}/websockify?a37_token=fake`, live: 'ws://127.0.0.1:1/live', expiresAt: Date.now() + 60_000 });
     }
     if (path.startsWith('/v1/brain/gw/')) {
       if (!BRAIN) return json(res, 404, { error: { code: 'not_found', message: 'No such route.' } });
@@ -103,6 +118,19 @@ const server = createServer((req, res) => {
 
 /** the brain's gateway, played by the core: its routes with the owner's token, as the brain answers with the session */
 const tickets = new Map<string, number>();
+const SANDBOX_MAKE_MS = Number(process.env.FAKE_SANDBOX_MS ?? 20_000);
+let sandbox: { phase: 'none' | 'starting' | 'restoring' | 'ready' | 'saving'; since: number } = { phase: 'none', since: Date.now() };
+/** the last one ended with an error (`POST /v1/brain/sandbox/stop?fail=1`), as when a home didn't load */
+let sandboxFails = false;
+const sandboxNow = () => ({ phase: sandbox.phase, since: sandbox.since, ...(sandbox.phase === 'none' && sandboxFails ? { error: { code: 'failed' as const, message: 'Your files didn’t load. They’re still saved. Try again.' } } : {}) });
+/** a phase change, told on every brain socket as the brain tells it (`sandbox.status`) */
+function setSandbox(phase: typeof sandbox.phase): void {
+  sandbox = { phase, since: Date.now() };
+  if (phase === 'none') for (const ws of screens.clients) ws.close();
+  for (const ws of wire.clients) if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'event', event: 'sandbox.status', payload: sandboxNow(), seq: 0 }));
+  if (phase === 'starting') setTimeout(() => { if (sandbox.phase === 'starting') setSandbox('restoring'); }, SANDBOX_MAKE_MS / 2);
+  if (phase === 'restoring') setTimeout(() => { if (sandbox.phase === 'restoring') setSandbox('ready'); }, SANDBOX_MAKE_MS / 2);
+}
 async function toCore(req: IncomingMessage, res: ServerResponse, rest: string): Promise<void> {
   const body = req.method === 'POST' ? await new Promise<Buffer>((ok) => { const b: Buffer[] = []; req.on('data', (c: Buffer) => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); }) : undefined;
   const headers: Record<string, string> = { authorization: `Bearer ${core.ownerToken}` };
@@ -135,8 +163,50 @@ function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex,
   });
 }
 
+/** a computer's screen: the smallest VNC server (RFB 3.8, no password) with one still picture, 1280×800 */
+const screens = new WebSocketServer({ noServer: true });
+function fakeScreen(ws: WebSocket): void {
+  const W = 1280, H = 800;
+  const picture = Buffer.alloc(12 + W * H * 4);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+    const i = 12 + (y * W + x) * 4;
+    const bar = y < 28, win = x > 200 && x < 1080 && y > 120 && y < 660, title = win && y < 156;
+    const [r, g, b] = bar ? [24, 24, 27] : title ? [228, 228, 231] : win ? [250, 250, 250] : [70 + (x >> 4), 90 + (y >> 4), 170];
+    picture[i] = r!; picture[i + 1] = g!; picture[i + 2] = b!; picture[i + 3] = 255;
+  }
+  let step: 'version' | 'security' | 'init' | 'on' = 'version';
+  ws.send(Buffer.from('RFB 003.008\n'));
+  ws.on('message', (data, binary) => {
+    if (!binary) return; // the viewers' control channel
+    const m = data as Buffer;
+    if (step === 'version') { step = 'security'; ws.send(Buffer.from([1, 1])); return; }
+    if (step === 'security') { step = 'init'; ws.send(Buffer.from([0, 0, 0, 0])); return; }
+    if (step === 'init') {
+      step = 'on';
+      const name = Buffer.from('AppuBot computer');
+      const init = Buffer.alloc(24);
+      init.writeUInt16BE(W, 0); init.writeUInt16BE(H, 2);
+      // 32 bits, depth 24, little endian, true colour, red first
+      init.set([32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 8, 16], 4);
+      init.writeUInt32BE(name.length, 20);
+      ws.send(Buffer.concat([init, name]));
+      return;
+    }
+    // each message asks for what it asks for; only a whole picture is answered (nothing here ever changes)
+    for (let i = 0; i < m.length;) {
+      const t = m[i]!;
+      if (t === 3 && m[i + 1] === 0) {
+        picture.writeUInt16BE(W, 4); picture.writeUInt16BE(H, 6);
+        ws.send(Buffer.concat([Buffer.from([0, 0, 0, 1]), picture]));
+      }
+      i += t === 0 ? 20 : t === 2 ? 4 + 4 * m.readUInt16BE(i + 2) : t === 3 ? 10 : t === 4 ? 8 : t === 5 ? 6 : m.length;
+    }
+  });
+}
+
 const push = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
+  if (/^\/websockify/.test(req.url ?? '')) { screens.handleUpgrade(req, socket, head, fakeScreen); return; }
   if (BRAIN && /^\/app\/v1\/brain\/gw\/ws/.test(req.url ?? '')) { brainSocket(req, socket, head); return; }
   if (!/^\/app\/v1\/presence/.test(req.url ?? '') || !signedIn(req)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
   push.handleUpgrade(req, socket, head, (ws) => ws.on('message', (m) => { if (String(m) === 'ping') ws.send('pong'); }));

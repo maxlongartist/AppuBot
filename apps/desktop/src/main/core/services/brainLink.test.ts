@@ -35,10 +35,10 @@ class FakeSocket implements WebSocketLike {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const log = { info() {}, warn() {}, debug() {} };
 
-function rig(ticket: () => Promise<{ url: string; expiresAt: number }> = async () => ({ url: 'wss://appu.bot/app/v1/brain/gw/ws?ticket=t', expiresAt: 1 })) {
+function rig(ticket: () => Promise<{ url: string; expiresAt: number }> = async () => ({ url: 'wss://appu.bot/app/v1/brain/gw/ws?ticket=t', expiresAt: 1 }), onNotice?: (n: { title: string; threadId?: string }) => void) {
   const sockets: FakeSocket[] = [];
   let changes = 0;
-  const link = new BrainLink({ wire: { ticket }, deviceId: () => 'dev_mac', hostName: 'Sarthak’s Mac', version: '1.2.3', log, openSocket: (u) => { const s = new FakeSocket(u); sockets.push(s); return s; } });
+  const link = new BrainLink({ wire: { ticket }, deviceId: () => 'dev_mac', hostName: 'Sarthak’s Mac', version: '1.2.3', log, ...(onNotice ? { onNotice } : {}), openSocket: (u) => { const s = new FakeSocket(u); sockets.push(s); return s; } });
   link.onChange(() => { changes += 1; });
   return { link, sockets, changes: () => changes };
 }
@@ -66,6 +66,17 @@ describe('this core’s link to the brain’s gateway', () => {
     expect(link.bots().map((b) => b.id)).toEqual(['c2']);
     expect(link.has('c2')).toBe(true);
     expect(changes()).toBe(3);
+  });
+
+  it('hands each of the brain’s notices on (the core raises them while the window is hidden)', async () => {
+    const heard: { title: string; threadId?: string }[] = [];
+    const { link, sockets } = rig(undefined, (n) => heard.push(n));
+    link.follow(true);
+    await tick(); await tick();
+    sockets[0]!.hello([]);
+    sockets[0]!.frame({ type: 'event', event: 'notification', payload: { id: 'ntf_1', title: 'Atlas finished', body: 'Done.', threadId: 't1', level: 'success', ts: 1 }, seq: 2 });
+    expect(heard).toEqual([expect.objectContaining({ title: 'Atlas finished', threadId: 't1' })]);
+    link.shutdown();
   });
 
   it('sends a message to one of them with chat.send', async () => {

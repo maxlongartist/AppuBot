@@ -7,7 +7,7 @@
  */
 import { WebSocket } from 'ws';
 import { GatewayClient, TicketRefused, ticketSocket, type ConnectionState, type WebSocketLike } from '@appubot/client';
-import type { Bot } from '@appubot/protocol';
+import type { Bot, EventPayload } from '@appubot/protocol';
 import { RpcError, errMsg } from '../util';
 import type { BrainWire } from './brainWire';
 
@@ -21,6 +21,8 @@ export interface BrainLinkDeps {
   hostName: string;
   version: string;
   openSocket?(url: string): WebSocketLike;
+  /** each of the brain's notices (a reply done, a bot asking): the core raises it while the window is hidden */
+  onNotice?(n: EventPayload<'notification'>): void;
   log: { info(...a: unknown[]): void; warn(...a: unknown[]): void; debug(...a: unknown[]): void };
 }
 
@@ -72,6 +74,7 @@ export class BrainLink {
       client.on('hello' as never, ((snap: { bots?: Bot[] }) => { this.set(snap?.bots ?? []); }) as never),
       client.on('bot.updated', (b) => { this.set([...this.list.filter((x) => x.id !== b.id), b]); }),
       client.on('bot.deleted', (p) => { this.set(this.list.filter((x) => x.id !== p.id)); }),
+      client.on('notification', (n) => { try { this.deps.onNotice?.(n); } catch (e) { this.deps.log.warn('cloud brain link: a notice failed', errMsg(e)); } }),
       client.onState((s, err) => { if (s === 'unauthorized') this.deps.log.info('cloud brain link: refused', err ?? ''); }),
     ];
     this.deps.log.info('cloud brain link: following the brain’s gateway');

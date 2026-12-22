@@ -188,7 +188,14 @@ export class CloudAccountService {
       baseUrl: this.backendUrl, token: () => this.token(), log: ctx.log,
       ...(this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch ? { fetch: (this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch)! } : {}),
     });
-    this.link = new BrainLink({ wire: this.wire, deviceId: () => this.pairId(), hostName: deps.hostName, version: deps.version, log: ctx.log });
+    this.link = new BrainLink({
+      wire: this.wire, deviceId: () => this.pairId(), hostName: deps.hostName, version: deps.version, log: ctx.log,
+      // the brain's notices while the window is hidden (the window shows its own while it's open); a click opens the cloud
+      onNotice: (n) => {
+        if (!(ctx.deps.windowHidden?.() ?? !ctx.deps.isAppFocused?.())) return;
+        ctx.s.notifications.notify({ title: n.title, body: n.body, level: n.level, computer: 'cloud', ...(n.threadId ? { threadId: n.threadId } : {}), ...(n.kind ? { kind: n.kind, about: n.kind } : {}) });
+      },
+    });
     this.pages = new CloudPages({
       dataDir: ctx.paths.dataDir, owner, secretBox: deps.secretBox,
       viewKey: (id) => ctx.s.files.pageViewKey(id),

@@ -69,6 +69,19 @@ export function botMayReach(from: BotLike, to: BotLike): boolean {
   return (from.memberId ?? '') === (to.memberId ?? '') || to.shared === true;
 }
 
+/**
+ * The bots a person's words may run on when they name none, for work on what `others` do (a workflow's bots): the
+ * person's own, else the others they may use, first those that reach every one of `others`. Every bot where nothing is checked.
+ */
+export function botsToRunOn(ctx: CoreCtx, caller: Caller, others: string[] = []): Bot[] {
+  const all = ctx.s.bots.list();
+  if (!checked(caller)) return all;
+  const own = all.filter((b) => ownerOf(b) === personOf(caller));
+  const usable = all.filter((b) => mayUse(b, caller));
+  const reaches = (b: Bot) => others.every((id) => { const o = ctx.s.bots.get(id); return !o || o.id === b.id || botMayReach(b, o); });
+  return [own.filter(reaches), usable.filter(reaches), own].find((l) => l.length) ?? usable;
+}
+
 /** what a call needs of the bots it names */
 type Need = 'use' | 'change';
 
@@ -82,7 +95,7 @@ const USE_METHODS = new Set<string>([
   'voice.speak', 'liveCall.start', 'liveCall.speak', 'liveCall.stop',
   'browser.status', 'browser.watch', 'computer.act', 'computer.batch', 'browser.act', 'characters.generate',
   'groups.history', 'groups.send', 'groups.stop', 'groups.goal', 'groups.newChat', 'groups.useChat',
-  'workflows.run', 'workflows.runs',
+  'workflows.run', 'workflows.runs', 'workflows.stop', 'workflows.retry', 'workflows.answer',
 ]);
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
@@ -127,6 +140,9 @@ export function botsOfCall(ctx: CoreCtx, method: string, params: unknown): strin
     out.push(...workflowBots(p.nodes));
     const patch = p.patch && typeof p.patch === 'object' ? (p.patch as { nodes?: unknown }) : undefined;
     out.push(...workflowBots(patch?.nodes));
+    // a run: the bots it started with, and its workflow's as it stands
+    const run = str(p.runId) ? s.workflows.findRun(p.runId as string) : undefined;
+    if (run) out.push(...workflowBots(run.nodes), ...workflowBots(s.workflows.list().find((w) => w.id === run.workflowId)?.nodes));
   }
   return [...new Set(out)];
 }

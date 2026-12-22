@@ -342,8 +342,10 @@ export class WorkflowsService {
     return this.runsOf(id).filter((r) => before === undefined || r.number < before).sort((a, b) => b.number - a.number).slice(0, limit);
   }
 
+  findRun(runId: string): WorkflowRun | undefined { return this.allRuns().find((x) => x.id === runId); }
+
   private getRun(runId: string): WorkflowRun {
-    const r = this.allRuns().find((x) => x.id === runId);
+    const r = this.findRun(runId);
     if (!r) throw notFound('Run', runId);
     return r;
   }

@@ -2,15 +2,18 @@
  * A workflow's chat (protocol `workflowChat.ts`), kept in `<dataDir>/workflow-chats.json`: the person asks for a change
  * to the board and a bot makes it while they watch. Each workflow's chat is a thread of its own (`Thread.workflow`,
  * marked as the `WORKFLOW_CHAT_RUN` run, so it never becomes the bot's current chat), on the agent, model and effort
- * picked for the chat (the first bot's by default). Each request goes with a line saying which workflow it is and the
- * steps it is about (chat-core `workflowChatPreface`); the bot reads the board with `get_workflow` and changes it with
- * `edit_workflow` (`edit`), which needs no Allow from that chat alone, and each change is told to the board as it lands.
+ * picked for the chat (the first bot's by default). Where several people share the computer it runs on a bot of whoever
+ * writes, else on one shared with them (memberAccess.ts `botsToRunOn`). Each request goes with a line saying which
+ * workflow it is and the steps it is about (chat-core `workflowChatPreface`); the bot reads the board with
+ * `get_workflow` and changes it with `edit_workflow` (`edit`), which needs no Allow from that chat alone, and each
+ * change is told to the board as it lands.
  */
 import { join } from 'node:path';
 import { WORKFLOW_CHAT_KEPT, WORKFLOW_CHAT_RUN, WorkflowChatSchema, WorkflowEditSchema, type Bot, type MethodParams, type MethodResult, type Thread, type WorkflowChat, type WorkflowChatPick } from '@appubot/protocol';
 import { applyWorkflowEdits, changeItems, workflowChatPreface } from '@appubot/chat-core';
 import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
+import { botsToRunOn, mayUse, workflowBots, type Caller } from '../memberAccess';
 import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
@@ -18,6 +21,8 @@ import type { TurnCompleted } from './chat';
 import { stepName } from './workflows';
 
 const FILE = 'workflow-chats.json';
+/** the computer's own window, which nothing is checked for */
+const OWNER: Caller = { role: 'owner' };
 
 export class WorkflowChatService {
   private file: JsonFile<WorkflowChat[]>;
@@ -44,8 +49,11 @@ export class WorkflowChatService {
     this.file.flush();
   }
 
-  get(id: string): WorkflowChat {
-    return this.file.get().find((c) => c.workflowId === id) ?? WorkflowChatSchema.parse({ workflowId: id, ...(this.defaultPick() ? { pick: this.defaultPick() } : {}) });
+  get(id: string, who: Caller = OWNER): WorkflowChat {
+    const kept = this.file.get().find((c) => c.workflowId === id);
+    if (kept) return kept;
+    const pick = this.defaultPick(id, who);
+    return WorkflowChatSchema.parse({ workflowId: id, ...(pick ? { pick } : {}) });
   }
 
   private put(c: WorkflowChat, emit = true): WorkflowChat {
@@ -59,29 +67,41 @@ export class WorkflowChatService {
     const c = this.file.get().find((x) => x.workflowId === id);
     if (!c) return;
     this.file.update((l) => l.filter((x) => x.workflowId !== id));
-    if (c.threadId && this.ctx.s.threads.get(c.threadId)) void this.ctx.s.threads.delete(c.threadId).catch((e) => this.ctx.log.warn('workflow chat: deleting its thread failed', errMsg(e)));
+    for (const t of this.threadsOf(id)) void this.ctx.s.threads.delete(t.id).catch((e) => this.ctx.log.warn('workflow chat: deleting its thread failed', errMsg(e)));
+  }
+
+  /** the workflow's chats: one, or one for each person who wrote with bots of their own */
+  private threadsOf(id: string): Thread[] {
+    return this.ctx.s.threads.list({ limit: Infinity }).filter((t) => t.workflow?.id === id && t.workflow.runId === WORKFLOW_CHAT_RUN);
+  }
+
+  /** the bots `who`'s words in the workflow's chat may run on */
+  private bots(id: string, who: Caller): Bot[] {
+    return botsToRunOn(this.ctx, who, workflowBots(this.ctx.s.workflows.list().find((w) => w.id === id)?.nodes));
   }
 
   /** what the chat runs on when nothing was picked: the first bot's agent, model and effort */
-  private defaultPick(): WorkflowChatPick | undefined {
-    const b = this.ctx.s.bots.list()[0];
+  private defaultPick(id: string, who: Caller): WorkflowChatPick | undefined {
+    const b = this.bots(id, who)[0];
     return b ? { providerId: b.providerId, ...(b.modelId ? { modelId: b.modelId } : {}), ...(b.effort ? { effort: b.effort } : {}) } : undefined;
   }
 
   /** the bot the chat's thread is of: one on the picked agent, else the first */
-  private host(pick: WorkflowChatPick): Bot {
-    const bots = this.ctx.s.bots.list();
+  private host(id: string, pick: WorkflowChatPick, who: Caller): Bot {
+    const bots = this.bots(id, who);
     const b = bots.find((x) => x.providerId === pick.providerId) ?? bots[0];
     if (!b) throw new RpcError('invalid_params', t('main.workflowChat.noBot'));
     return b;
   }
 
-  /** The chat's thread, made when it has none, on the picked agent, model and effort. */
-  private async threadFor(c: WorkflowChat, name: string, pick: WorkflowChatPick): Promise<Thread> {
+  /** The chat's thread, made when it has none on a bot `who` may use, on the picked agent, model and effort. */
+  private async threadFor(c: WorkflowChat, name: string, pick: WorkflowChatPick, who: Caller): Promise<Thread> {
     const threads = this.ctx.s.threads;
     const chat = this.ctx.s.chat;
+    const theirs = (t: Thread) => { const b = this.ctx.s.bots.get(t.botId); return !b || mayUse(b, who); };
     let th = c.threadId ? threads.get(c.threadId) : undefined;
-    th ??= threads.create({ botId: this.host(pick).id, title: name, workflow: { id: c.workflowId, runId: WORKFLOW_CHAT_RUN } });
+    if (th && !theirs(th)) th = this.threadsOf(c.workflowId).find(theirs);
+    th ??= threads.create({ botId: this.host(c.workflowId, pick, who).id, title: name, workflow: { id: c.workflowId, runId: WORKFLOW_CHAT_RUN } });
     if (th.providerId !== pick.providerId) {
       // another agent: the next turn starts a fresh session there (the chat service compares the session's agent)
       return threads.update(th.id, {
@@ -95,17 +115,17 @@ export class WorkflowChatService {
     return th;
   }
 
-  async send(p: MethodParams<'workflows.chat.send'>): Promise<MethodResult<'workflows.chat.send'>> {
+  async send(p: MethodParams<'workflows.chat.send'>, who: Caller = OWNER): Promise<MethodResult<'workflows.chat.send'>> {
     const w = this.ctx.s.workflows.list().find((x) => x.id === p.id);
     if (!w) throw notFound('Workflow', p.id);
     const steps = p.steps ?? [];
     const attachments = p.attachments ?? [];
     if (!p.text.trim() && !attachments.length) throw new RpcError('invalid_params', 'Message is empty');
-    const c = this.get(p.id);
+    const c = this.get(p.id, who);
     if (c.working && this.going.has(c.working)) throw new RpcError('invalid_params', t('main.workflowChat.busy'));
-    const pick = c.pick ?? this.defaultPick();
+    const pick = c.pick ?? this.defaultPick(p.id, who);
     if (!pick) throw new RpcError('invalid_params', t('main.workflowChat.noBot'));
-    const thread = await this.threadFor(c, w.name, pick);
+    const thread = await this.threadFor(c, w.name, pick, who);
     const preface = workflowChatPreface({ id: w.id, workflow: w.name, steps });
     // words go first with the files: a message of files alone still carries the line about the workflow
     const { userMessage, agentMessageId } = this.ctx.s.chat.send({ threadId: thread.id, text: p.text.trim() ? p.text : ' ', attachments, images: [] }, 'desktop', { quiet: true, preface });

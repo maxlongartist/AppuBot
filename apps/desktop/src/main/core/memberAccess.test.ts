@@ -358,4 +358,57 @@ describe('a notice reaches the people who may use the bot it is about', () => {
       await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
     });
   });
+
+  describe('and so do the calls on a workflow’s run', () => {
+    const at = { x: 0, y: 0 };
+    const board = (botId: string) => ({
+      nodes: [{ ...at, id: 'ask', kind: 'approval', question: 'Send them?' }, { ...at, id: 'bot', kind: 'agent', botId, task: 'Read {{previous}}' }] as WorkflowNode[],
+      edges: [{ id: 'e', from: 'ask', to: 'bot' }],
+    });
+    const status = (workflowId: string, runId: string) => core.services.workflows.runs(workflowId).find((r) => r.id === runId)!.status;
+
+    it('stopping it, trying it again and answering it: whoever may use every bot in the workflow', async () => {
+      const w = core.services.workflows.create({ name: 'Asks', ...board(diBot.id) });
+      const runId = core.services.workflows.run(w.id).id;
+      const calls = [['workflows.stop', { runId }], ['workflows.answer', { runId, approve: true }], ['workflows.retry', { runId }]] as const;
+      const refused = async () => { for (const p of [el, account]) for (const [method, params] of calls) expect((await p.call(method, params)).error?.code, method).toBe('forbidden'); };
+      await refused();
+      expect(status(w.id, runId)).toBe('waiting');
+      expect((await di.call('workflows.stop', { runId })).ok).toBe(true);
+      await refused();
+      expect(status(w.id, runId)).toBe('stopped');
+      expect((await di.call('workflows.retry', { runId })).ok).toBe(true);
+      expect(status(w.id, runId)).toBe('waiting');
+      await di.call('bots.update', { id: diBot.id, patch: { shared: true } });
+      expect((await el.call('workflows.answer', { runId, approve: true })).ok).toBe(true);
+      await until(() => status(w.id, runId) === 'done');
+      await di.call('bots.update', { id: diBot.id, patch: { shared: false } });
+    });
+
+    it('a run going on after its board changed: still whoever may use the bots it started with', async () => {
+      const w = core.services.workflows.create({ name: 'Asks again', ...board(diBot.id) });
+      const runId = core.services.workflows.run(w.id).id;
+      core.services.workflows.update(w.id, board(elBot.id));
+      expect((await el.call('workflows.answer', { runId, approve: true })).error?.code).toBe('forbidden');
+      expect(status(w.id, runId)).toBe('waiting');
+      core.services.workflows.cancelRun(runId);
+    });
+
+    it('a run that isn’t there says so', async () => {
+      expect((await el.call('workflows.stop', { runId: 'wfr_none' })).error?.code).toBe('not_found');
+    });
+  });
+
+  it('a workflow’s chat runs on a bot of the person who writes, whoever’s bot has the picked agent', async () => {
+    await di.call('bots.update', { id: diBot.id, patch: { providerId: 'codex' } });
+    const w = core.services.workflows.create({ name: 'Built in chat', nodes: [{ x: 0, y: 0, id: 'text', kind: 'prompt', text: 'the numbers' }] as WorkflowNode[], edges: [] });
+    expect((await account.call('workflows.chat.pick', { id: w.id, pick: { providerId: 'codex' } })).ok).toBe(true);
+    const sent = await account.call('workflows.chat.send', { id: w.id, text: 'Add a step', steps: [], attachments: [] });
+    expect(sent.error).toBeUndefined();
+    const thread = core.services.threads.require((sent.result as { chat: { threadId: string } }).chat.threadId);
+    expect(core.services.bots.require(thread.botId).memberId).toBeUndefined();
+    expect(thread.providerId).toBe('codex');
+    expect((await account.call('threads.messages', { id: thread.id })).ok).toBe(true);
+    await di.call('bots.update', { id: diBot.id, patch: { providerId: 'claude-code' } });
+  });
 });

@@ -173,6 +173,17 @@ describe('model lists', () => {
     expect(modelIdsOf({ models: [{ name: 'models/gemini-x' }] }, 'models/')).toEqual(['gemini-x']);
   });
 
+  it('leaves out what a list says is no chat model, and free models only the maker\'s own app may call', async () => {
+    const model = (id: string, type: string, price: number) => ({ id, type, cost: { text: { input: { price }, output: { price } } } });
+    const list = { object: 'list', data: [model('glm-5.3', 'chat', 1.4), model('jev-1.13', 'decision', 0.1), model('sunburst', 'image', 5), model('gpt-live-1', 'realtime', 4), model('kokoro-82m', 'speech', 1), model('scribe-3', 'transcription', 1), model('big-pickle', 'chat', 0)] };
+    const { fetch, seen } = fakeFetch(() => Response.json(list));
+    const zen = providerPreset('opencode-zen')!;
+    expect(await presetModels(zen, { api: 'chat', baseUrl: zen.apis.chat!, apiKey: 'k' }, { fetch })).toEqual(['glm-5.3']);
+    expect(seen[0]!.url).toBe('https://opencode.ai/inference/openai/v1/models');
+    const go = providerPreset('opencode-go')!;
+    expect(await presetModels(go, { api: 'chat', baseUrl: go.apis.chat!, apiKey: 'k' }, { fetch })).toEqual(['glm-5.3', 'big-pickle']);
+  });
+
   it("follows Anthropic's pages with its own headers", async () => {
     const { fetch, seen } = fakeFetch((url) => (url.includes('after_id') ? Response.json({ data: [{ id: 'claude-b' }], has_more: false }) : Response.json({ data: [{ id: 'claude-a' }], has_more: true, last_id: 'claude-a' })));
     expect(await fetchModels({ api: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', apiKey: 'k' }, { fetch })).toEqual(['claude-a', 'claude-b']);

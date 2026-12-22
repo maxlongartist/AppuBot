@@ -146,7 +146,7 @@ jobs:
             export GTK_MODULES=gail:atk-bridge HEYAPPU_LINUX_E2E=1
             pnpm -C apps/desktop exec vitest run src/main/core/services/heyAppu/desktop/linux.e2e.test.ts'
 
-  # the same on every OS, so once: types and the app's build
+  # the same on every OS, so once: types, the app's build and its start
   build:
     name: Typecheck and build
     runs-on: ubuntu-latest
@@ -164,6 +164,11 @@ jobs:
       - run: pnpm -C packages/mcp-bridge build
       - run: pnpm typecheck
       - run: pnpm -C apps/desktop exec electron-vite build --logLevel warn
+      # a build can pass and the app still not start: it is opened, makes a bot and answers a message with a stand-in agent
+      - name: The built app starts
+        run: |
+          for i in 1 2 3; do pnpm -C apps/desktop exec install-electron && break; [ $i = 3 ] && exit 1; sleep 10; done
+          xvfb-run -a npx tsx scripts/launch-smoke.mjs
       # our phone apps (not public) share packages/protocol: a maintainer checks them before merging
       - if: github.event_name == 'pull_request'
         run: |

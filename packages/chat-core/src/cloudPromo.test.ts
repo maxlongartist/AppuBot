@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLOUD_PROMO, CLOUD_PROMO_SNOOZE_MS, cloudPromo, cloudOnboardingCta, cloudOnboardingNote, cloudPromoCta, cloudPromoShows, setupTrialTerms } from './cloudPromo';
+import { EN_AREAS, LOCALES } from './i18n';
+import { TRANSLATION_AREAS } from './i18n/translations';
 
 describe('the sidebar’s cloud card', () => {
   it('offers bots in the cloud, not a computer that is always on, and says the same as its English constant', () => {
@@ -22,6 +24,18 @@ describe('the sidebar’s cloud card', () => {
     expect(cloudPromoShows({ ...on, snoozedUntil, now: snoozedUntil - 1 })).toBe(false);
     expect(cloudPromoShows({ ...on, snoozedUntil, now: snoozedUntil })).toBe(true);
     expect(cloudPromoShows({ ...on, snoozedUntil: 0, now })).toBe(true);
+  });
+});
+
+describe('the plans step and the plans’ note', () => {
+  it('sell bots in the cloud, not a computer of their own', () => {
+    expect(EN_AREAS.cloud['onboarding.plans.body']).toBe('On every plan your bots work in the cloud, day and night. Change or cancel any time.');
+    expect(EN_AREAS.cloud['cloud.view.note.personal']).toBe('Paid plans run your bots in the cloud 24/7, even when your laptop is closed.');
+  });
+  it.each(LOCALES.map((l) => l.code))('%s: once the plan is ready, no Claude is promised with it', (code) => {
+    const words = code === 'en' ? EN_AREAS.cloud : TRANSLATION_AREAS.cloud[code];
+    expect(words?.['onboarding.cloud.readyBody']).toBeTruthy();
+    expect(words?.['onboarding.cloud.readyBody']).not.toContain('Claude');
   });
 });
 

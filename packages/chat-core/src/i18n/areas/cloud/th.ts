@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} พร้อมแล้ว',
   'onboarding.cloud.welcomeBack': 'ยินดีต้อนรับกลับมา',
   'onboarding.cloud.readyBody': 'บอทของคุณทำงานที่นั่นทั้งกลางวันและกลางคืน รวม Claude ด้วย คุณตั้งค่า{thisMachine}ได้ทุกเมื่อจากเมนูคอมพิวเตอร์',
+  'onboarding.cloud.readyBodyCredits': 'บอทของคุณทำงานที่นั่นทั้งกลางวันและกลางคืน คุณตั้งค่า{thisMachine}ได้ทุกเมื่อจากเมนูคอมพิวเตอร์',
   'onboarding.cloud.open': 'เปิด',
   'onboarding.cloud.heldNote': 'เมื่อตั้งค่าเสร็จ ดูสิ่งที่ต้องทำได้ที่การเรียกเก็บเงินในการตั้งค่า',
   'onboarding.cloud.ownForNow': 'ตั้งค่า{thisMachine}ไปก่อน',

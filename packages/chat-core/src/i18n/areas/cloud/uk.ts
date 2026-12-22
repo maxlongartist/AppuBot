@@ -733,6 +733,7 @@ export default {
   'onboarding.cloud.ready': '{name} готовий',
   'onboarding.cloud.welcomeBack': 'З поверненням',
   'onboarding.cloud.readyBody': 'Ваші боти працюють там удень і вночі, Claude включено. Налаштувати {thisMachine} можна будь-коли, з меню комп’ютерів.',
+  'onboarding.cloud.readyBodyCredits': 'Ваші боти працюють там удень і вночі. Налаштувати {thisMachine} можна будь-коли, з меню комп’ютерів.',
   'onboarding.cloud.open': 'Відкрити',
   'onboarding.cloud.heldNote': 'У розділі Оплата в Налаштуваннях буде написано, що робити, коли налаштування завершиться.',
   'onboarding.cloud.ownForNow': 'Поки налаштувати {thisMachine}',

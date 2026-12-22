@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} hazır',
   'onboarding.cloud.welcomeBack': 'Tekrar hoş geldiniz',
   'onboarding.cloud.readyBody': 'Botlarınız orada gece gündüz çalışır, Claude dahil. İstediğiniz zaman bilgisayar menüsünden {thisMachine} da kurabilirsiniz.',
+  'onboarding.cloud.readyBodyCredits': 'Botlarınız orada gece gündüz çalışır. İstediğiniz zaman bilgisayar menüsünden {thisMachine} da kurabilirsiniz.',
   'onboarding.cloud.open': 'Aç',
   'onboarding.cloud.heldNote': 'Kurulum bitince Ayarlar’daki Faturalandırma bölümünde ne yapacağınız yazar.',
   'onboarding.cloud.ownForNow': 'Şimdilik {thisMachine} kur',

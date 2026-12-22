@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name} đã sẵn sàng',
   'onboarding.cloud.welcomeBack': 'Chào mừng bạn quay lại',
   'onboarding.cloud.readyBody': 'Bot của bạn làm việc ở đó cả ngày lẫn đêm, đã bao gồm Claude. Bạn cũng có thể thiết lập {thisMachine} bất cứ lúc nào từ menu máy tính.',
+  'onboarding.cloud.readyBodyCredits': 'Bot của bạn làm việc ở đó cả ngày lẫn đêm. Bạn cũng có thể thiết lập {thisMachine} bất cứ lúc nào từ menu máy tính.',
   'onboarding.cloud.open': 'Mở',
   'onboarding.cloud.heldNote': 'Mục Thanh toán trong Cài đặt sẽ hướng dẫn bạn khi thiết lập xong.',
   'onboarding.cloud.ownForNow': 'Thiết lập {thisMachine} trước',

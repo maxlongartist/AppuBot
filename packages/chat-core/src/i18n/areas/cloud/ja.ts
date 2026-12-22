@@ -667,6 +667,7 @@ export default {
   'onboarding.cloud.ready': '{name}の準備ができました',
   'onboarding.cloud.welcomeBack': 'おかえりなさい',
   'onboarding.cloud.readyBody': 'ボットはそこで昼も夜も働きます。Claudeも含まれています。{thisMachine}もコンピュータメニューからいつでもセットアップできます。',
+  'onboarding.cloud.readyBodyCredits': 'ボットはそこで昼も夜も働きます。{thisMachine}もコンピュータメニューからいつでもセットアップできます。',
   'onboarding.cloud.open': '開く',
   'onboarding.cloud.heldNote': 'セットアップ完了後、設定の「請求」で必要な手続きを確認できます。',
   'onboarding.cloud.ownForNow': '今は{thisMachine}をセットアップ',

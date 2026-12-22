@@ -28,6 +28,7 @@ describe('the Add list', () => {
     expect(claude.ways.map((w) => w.kind)).toEqual(['agent', 'key']);
     expect(items.find((i) => i.key === 'kimi')!.ways.map((w) => w.kind)).toEqual(['agent', 'key']);
     expect(items.find((i) => i.key === 'ollama')!.ways.map((w) => w.kind)).toEqual(['local', 'key']);
+    expect(items.find((i) => i.key === 'opencode')!.ways.flatMap((w) => (w.kind === 'key' ? [w.preset.id] : []))).toEqual(['opencode-go', 'opencode-zen']);
   });
 
   it('starts with the most asked for, ends with a server and an agent of your own, and puts the ones that cannot run last among the rest', () => {

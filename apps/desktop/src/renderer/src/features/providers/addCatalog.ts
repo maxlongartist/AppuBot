@@ -37,15 +37,15 @@ export interface AddItem {
   terms: string;
 }
 
-/** Brands with more than one way in, by the agent's registry id and the provider's preset id. */
-const BRANDS: readonly { key: string; name: string; agent?: string; builtin?: string; preset?: string; local?: 'ollama' }[] = [
-  { key: 'claude', name: 'Claude', builtin: 'claude-code', preset: 'anthropic' },
-  { key: 'openai', name: 'OpenAI', builtin: 'codex', preset: 'openai' },
-  { key: 'grok', name: 'Grok', builtin: 'grok', preset: 'xai' },
-  { key: 'gemini', name: 'Gemini', agent: 'gemini', preset: 'google' },
-  { key: 'kimi', name: 'Kimi', agent: 'kimi-code', preset: 'kimi-code' },
-  { key: 'opencode', name: 'OpenCode', builtin: 'opencode', preset: 'opencode-go' },
-  { key: 'ollama', name: 'Ollama', local: 'ollama', preset: 'ollama-cloud' },
+/** Brands with more than one way in, by the agent's registry id and the providers' preset ids. */
+const BRANDS: readonly { key: string; name: string; agent?: string; builtin?: string; presets?: readonly string[]; local?: 'ollama' }[] = [
+  { key: 'claude', name: 'Claude', builtin: 'claude-code', presets: ['anthropic'] },
+  { key: 'openai', name: 'OpenAI', builtin: 'codex', presets: ['openai'] },
+  { key: 'grok', name: 'Grok', builtin: 'grok', presets: ['xai'] },
+  { key: 'gemini', name: 'Gemini', agent: 'gemini', presets: ['google'] },
+  { key: 'kimi', name: 'Kimi', agent: 'kimi-code', presets: ['kimi-code'] },
+  { key: 'opencode', name: 'OpenCode', builtin: 'opencode', presets: ['opencode-go', 'opencode-zen'] },
+  { key: 'ollama', name: 'Ollama', local: 'ollama', presets: ['ollama-cloud'] },
 ];
 
 /** First in the list, in this order (the most asked for); the rest by name. */
@@ -93,11 +93,10 @@ export function buildAddCatalog(input: { providers: readonly Provider[]; agents:
       usedAgents.add(b.agent);
     }
     if (b.local) ways.push({ kind: 'local', type: b.local });
-    const key = b.preset ? keyWay(b.preset) : undefined;
-    if (key) ways.push(key);
+    for (const id of b.presets ?? []) { const key = keyWay(id); if (key) ways.push(key); }
     if (!ways.length) continue;
     const terms = [b.name, ...ways.map(wayTerms)].join(' ');
-    items.push({ key: b.key, name: b.name, mark: agentId || iconSvg ? { ...(agentId ? { agentId } : {}), ...(iconSvg ? { iconSvg } : {}) } : { connection: b.preset ?? b.local! }, ways, terms: terms.toLowerCase() });
+    items.push({ key: b.key, name: b.name, mark: agentId || iconSvg ? { ...(agentId ? { agentId } : {}), ...(iconSvg ? { iconSvg } : {}) } : { connection: b.presets?.[0] ?? b.local! }, ways, terms: terms.toLowerCase() });
   }
 
   for (const p of builtins.values()) {

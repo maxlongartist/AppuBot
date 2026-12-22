@@ -43,6 +43,8 @@ export interface ProviderPreset {
   sessionHeader?: string;
   /** the provider's own model ids carry a prefix to drop (`models/`) */
   modelPrefix?: string;
+  /** its list also has free models (priced at 0) that answer only in the maker's own app: left out */
+  paidOnly?: true;
 }
 
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
@@ -71,7 +73,8 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   { id: 'ramp', name: 'Ramp Router', kind: 'key', apis: { responses: 'https://api.router.com/v1', anthropic: 'https://api.router.com/v1' }, defaultApi: 'responses', models: 'list', note: 'us', keyUrl: 'https://router.com' },
   { id: 'together', name: 'Together AI', kind: 'key', apis: { chat: 'https://api.together.ai/v1' }, defaultApi: 'chat', models: 'list', keyUrl: 'https://api.together.ai/settings/api-keys' },
   { id: 'deepinfra', name: 'DeepInfra', kind: 'key', apis: { chat: 'https://api.deepinfra.com/v1/openai' }, defaultApi: 'chat', models: 'list', keyUrl: 'https://deepinfra.com/dash/api_keys' },
-  { id: 'opencode-go', name: 'OpenCode Go', kind: 'plan', apis: { chat: 'https://opencode.ai/zen/go/v1', anthropic: 'https://opencode.ai/zen/go/v1' }, defaultApi: 'chat', models: 'list', sessionHeader: 'x-opencode-session', keyUrl: 'https://opencode.ai/auth' },
+  { id: 'opencode-go', name: 'OpenCode Go', kind: 'plan', apis: { chat: 'https://opencode.ai/inference/go/openai/v1', responses: 'https://opencode.ai/inference/go/openai/v1', anthropic: 'https://opencode.ai/inference/go/anthropic/v1' }, defaultApi: 'chat', models: 'list', sessionHeader: 'x-opencode-session', keyUrl: 'https://opencode.ai/console' },
+  { id: 'opencode-zen', name: 'OpenCode Zen', kind: 'key', apis: { chat: 'https://opencode.ai/inference/openai/v1', responses: 'https://opencode.ai/inference/openai/v1' }, defaultApi: 'chat', models: 'list', paidOnly: true, sessionHeader: 'x-opencode-session', keyUrl: 'https://opencode.ai/console' },
   { id: 'zai', name: 'GLM Coding Plan', kind: 'plan', apis: { chat: 'https://api.z.ai/api/coding/paas/v4', anthropic: 'https://api.z.ai/api/anthropic/v1' }, defaultApi: 'chat', models: 'list', note: 'supported-tools', keyUrl: 'https://z.ai/manage-apikey/apikey-list' },
   { id: 'ollama-cloud', name: 'Ollama Cloud', kind: 'plan', apis: { chat: 'https://ollama.com/v1', anthropic: 'https://ollama.com/v1' }, defaultApi: 'chat', models: 'list', keyUrl: 'https://ollama.com/settings/keys' },
   { id: 'kimi-code', name: 'Kimi Code', kind: 'plan', apis: { anthropic: 'https://api.kimi.ai/coding/v1', chat: 'https://api.kimi.ai/coding/v1' }, defaultApi: 'anthropic', models: 'list', suggested: ['k3.1-pro', 'kimi-for-coding'], note: 'interactive', keyUrl: 'https://www.kimi.com/code' },

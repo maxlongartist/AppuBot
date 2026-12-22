@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} está pronto',
   'onboarding.cloud.welcomeBack': 'Que bom ver você de novo',
   'onboarding.cloud.readyBody': 'Seus bots trabalham lá dia e noite, com o Claude incluído. Você também pode configurar {thisMachine} quando quiser, pelo menu de computadores.',
+  'onboarding.cloud.readyBodyCredits': 'Seus bots trabalham lá dia e noite. Você também pode configurar {thisMachine} quando quiser, pelo menu de computadores.',
   'onboarding.cloud.open': 'Abrir',
   'onboarding.cloud.heldNote': 'A Cobrança, nos Ajustes, mostra o que fazer quando a configuração terminar.',
   'onboarding.cloud.ownForNow': 'Configurar {thisMachine} por enquanto',

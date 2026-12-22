@@ -37,7 +37,7 @@ import {
   type CloudCreditSettings, type CloudPromo, type CloudSupportIdentity, type HeyAppuCloudToken, type CloudAccountView, type CloudBackupList, type CloudRepairRequest, type CloudRepairResponse, type CloudTeam, type CloudTeamLogins, type CloudTeamRole, type CloudTeamView, type CloudCheckoutRequest, type CloudComputer, type CloudConnection, type CloudDevice, type CloudNotice, type CloudPairedDevice, type CloudPairedDevices, type CloudPlanChangePreview, type CloudPlanChangeRequest, type CloudPlanChangeResponse, type CloudWorkspace, type CloudWorkspaceView, type PairResponse,
 } from '@appubot/protocol';
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
-import { cloudNoticeTitle, computerOfSlot, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
+import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
 import { writeFileAtomic } from '../store';
 import { installIdFor } from './installId';
@@ -45,6 +45,9 @@ import { CloudFakeBackend } from './cloudFake';
 import { CloudCache } from './cloudCache';
 import { CloudPages, type KeptPage } from './cloudPages';
 import { CloudPush } from './cloudPush';
+import { CloudBrain } from './cloudBrain';
+import { BrainLink } from './brainLink';
+import { BrainWire, type BrainWireFetch, type BrainWireResponse, type BrainWireTicket } from './brainWire';
 import { errMsg, notFound, RpcError } from '../util';
 import { t } from '../i18n';
 
@@ -133,6 +136,12 @@ export class CloudAccountService {
   readonly pages: CloudPages;
   /** the account's push (`cloudPush.ts`): a computer of theirs woke or slept, read now */
   readonly push: CloudPush;
+  /** the account's cloud brain (`cloudBrain.ts`), followed only while the account's overview says it is on */
+  readonly brain: CloudBrain;
+  /** the account's brain as a gateway (`brainWire.ts`): asked only while the account's overview says the brain is on */
+  readonly wire: BrainWire;
+  /** this core's own connection to the brain's gateway (`brainLink.ts`): the menu bar's and Hey Appu's cloud bots */
+  readonly link: BrainLink;
 
   constructor(private ctx: CoreCtx) {
     this.account = this.read();
@@ -163,7 +172,29 @@ export class CloudAccountService {
     const owner = () => (this.account ? { ...(this.account.email ? { email: this.account.email } : {}), ...(this.view.account?.id ? { id: this.view.account.id } : {}) } : null);
     this.cache = new CloudCache(ctx, owner);
     this.push = new CloudPush({
-      baseUrl: this.backendUrl, token: () => this.token(), onNudge: () => { void this.refresh().catch(() => undefined); }, log: ctx.log,
+      baseUrl: this.backendUrl, token: () => this.token(), onNudge: () => { void this.refresh().catch(() => undefined); }, onBrain: (p) => this.brain.pushed(p), log: ctx.log,
+    });
+    this.brain = new CloudBrain({
+      baseUrl: this.backendUrl, token: () => this.token(), owner, dataDir: ctx.paths.dataDir,
+      emit: (event, payload) => ctx.bus.emit(event, payload),
+      notify: (o) => ctx.s.notifications.notify(o),
+      hidden: () => ctx.deps.windowHidden?.() ?? !ctx.deps.isAppFocused?.(),
+      ...(deps.downloadsDir ? { downloadsDir: deps.downloadsDir } : {}),
+      ...(deps.secretBox ? { secretBox: deps.secretBox } : {}),
+      ...(this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch ? { fetch: (this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch)! } : {}),
+      log: ctx.log,
+    });
+    this.wire = new BrainWire({
+      baseUrl: this.backendUrl, token: () => this.token(), log: ctx.log,
+      ...(this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch ? { fetch: (this.fake?.fetch ?? deps.cloudFetch ?? deps.fetch)! } : {}),
+    });
+    this.link = new BrainLink({
+      wire: this.wire, deviceId: () => this.pairId(), hostName: deps.hostName, version: deps.version, log: ctx.log,
+      // the brain's notices while the window is hidden (the window shows its own while it's open); a click opens the cloud
+      onNotice: (n) => {
+        if (!(ctx.deps.windowHidden?.() ?? !ctx.deps.isAppFocused?.())) return;
+        ctx.s.notifications.notify({ title: n.title, body: n.body, level: n.level, computer: 'cloud', ...(n.threadId ? { threadId: n.threadId } : {}), ...(n.kind ? { kind: n.kind, about: n.kind } : {}) });
+      },
     });
     this.pages = new CloudPages({
       dataDir: ctx.paths.dataDir, owner, secretBox: deps.secretBox,
@@ -448,8 +479,50 @@ export class CloudAccountService {
     if ('readAt' in next || !this.view.signedIn) this.cache.prune(this.view);
     if (next.readAt) { this.restored = false; this.saveLastView(); }
     this.pushFits();
+    // the brain is followed only on this Mac's own account, never on a cloud computer
+    if (!this.ctx.deps.cloud) {
+      const on = this.view.signedIn && this.view.brain === true;
+      this.brain.follow(on, on && this.view.brainWire === true);
+      this.link.follow(on && this.view.brainWire === true);
+      // a plan chosen, a sign-in again: a refused ticket may be given now
+      if ('readAt' in next) this.link.retry();
+      this.checkWire(on);
+    }
     return this.view;
   }
+
+  /**
+   * Whether the brain answers as a gateway (`brainWire.ts`), asked while the account's brain is on: the first time
+   * it is seen on, then at most every CHECK_EVERY_MS. Off (or signed out), nothing is asked and nothing is said.
+   */
+  private checkWire(on: boolean): void {
+    if (!on) {
+      if (this.view.brainWire !== undefined || this.wire.asked) { this.wire.reset(); this.publish({ brainWire: undefined }); }
+      return;
+    }
+    void this.wire.check(!this.wire.asked).then((known) => {
+      if (!this.view.signedIn || this.view.brain !== true) return;
+      const next = known === true ? true : undefined;
+      if (this.view.brainWire !== next) this.publish({ brainWire: next });
+    });
+  }
+
+  /** A ticket for the brain's gateway socket (the window opens it); refused when the account's brain is off or over. */
+  brainWireTicket(): Promise<BrainWireTicket> {
+    this.notCloud();
+    if (!this.account) throw new RpcError('signed_out', 'Sign in first.');
+    return this.wire.ticket();
+  }
+
+  /** One of the brain's gateway files or pages, or an upload to it, with this Mac's session. */
+  brainWireFetch(path: string, o: BrainWireFetch = {}): Promise<BrainWireResponse> {
+    this.notCloud();
+    if (!this.account) throw new RpcError('signed_out', 'Sign in first.');
+    return this.wire.fetch(path, o);
+  }
+
+  /** the id this install goes by on the brain's gateway (the one it pairs with computers as) */
+  brainWireDevice(): string { return this.pairId(); }
 
   /**
    * The push is open while the timer runs and the person has a cloud computer that sleeps (their own, one more, or a
@@ -536,7 +609,7 @@ export class CloudAccountService {
       const { account, computer } = o;
       const teams = this.takeTeams(account.teams?.map((t) => t.id) ?? [], o.teams, o.failedTeams ?? []);
       const computers = this.takeComputers(o.computers, !!o.servers);
-      const next: Partial<CloudAccountView> = { account, computer, teams, computers, servers: o.servers, workspace: o.workspace, error: undefined, readAt: Date.now() };
+      const next: Partial<CloudAccountView> = { account, computer, teams, computers, servers: o.servers, workspace: o.workspace, brain: o.brain === true ? true : undefined, error: undefined, readAt: Date.now() };
       Object.assign(next, await this.catalogIfStale());
       if (this.account?.email !== account.email) this.save({ ...this.account, email: account.email });
       this.failures = 0;
@@ -653,6 +726,18 @@ export class CloudAccountService {
   async signOut(): Promise<{ ok: true }> {
     this.notCloud();
     if (this.account) await this.api.signOut().catch((e) => this.ctx.log.info('cloud: sign-out call failed; forgetting the session anyway', errMsg(e)));
+    this.forget();
+    return { ok: true };
+  }
+
+  /**
+   * The person deletes their account for good (Settings › Account › Delete account, asked first): only where the
+   * account says `canDelete`. The backend closes it as support would; then this Mac forgets the session.
+   */
+  async deleteAccount(): Promise<{ ok: true }> {
+    this.signedIn();
+    try { await this.api.deleteAccount(); } catch (e) { throw this.wrap(e); }
+    this.ctx.log.info('cloud: the account was deleted');
     this.forget();
     return { ok: true };
   }
@@ -787,7 +872,11 @@ export class CloudAccountService {
   }
 
   notices(after: number, team?: string): Promise<{ seq: number; items: CloudNotice[] }> { return this.call(() => this.api.notices(after, this.on(team, true))); }
-  accessLog(team?: string): Promise<{ items: { at: number; action: string; actor: 'system' | 'user' | 'support'; reason?: string }[] }> { return this.call(() => this.api.accessLog(this.on(team, true))); }
+  accessLog(team?: string): Promise<{ items: { at: number; action: string; actor: 'system' | 'user' | 'support'; reason?: string }[] }> {
+    // the account's own cloud is its brain (no computer of its own): the brain's log
+    if (!team && this.view.brain === true && !hasComputer(this.view)) return this.call(() => this.api.brainAccessLog());
+    return this.call(() => this.api.accessLog(this.on(team, true)));
+  }
 
   /** Fix your computer: the saved copies Reset can go back to (owners; a team's admins). */
   backups(team?: string): Promise<CloudBackupList> { return this.call(() => this.api.backups(this.on(team))); }
@@ -1137,6 +1226,8 @@ export class CloudAccountService {
 
   shutdown(): void {
     this.stopPolling();
+    this.brain.shutdown();
+    this.link.shutdown();
     this.fake?.close();
   }
 

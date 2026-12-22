@@ -302,6 +302,8 @@ export const CloudAccountSchema = z.object({
   teams: z.array(z.lazy(() => CloudTeamSummarySchema)).optional(),
   /** team invites waiting for this person's email */
   invites: z.array(z.lazy(() => CloudInviteForMeSchema)).optional(),
+  /** the person may delete their account from the app (`POST /v1/account/delete`); absent: the app offers no Delete account */
+  canDelete: z.boolean().optional().catch(undefined),
 });
 export type CloudAccount = z.infer<typeof CloudAccountSchema>;
 
@@ -397,6 +399,11 @@ export const CloudCatalogPlanSchema = z.object({
   monthly: CloudPriceSchema.optional(), yearly: CloudPriceSchema.optional(),
   /** how many people its workspace takes, its owner included (`CLOUD_PLAN_SEATS`); absent from a backend from before */
   seats: z.number().int().positive().optional().catch(undefined),
+  /**
+   * The plan's cloud storage in bytes: the files its cloud computer keeps between tasks (2026-12-21: 1, 5 and 20 GB).
+   * Absent until the cloud brain is on (a backend from before, or before launch): show `shape.disk` as before.
+   */
+  storageQuotaBytes: z.number().int().nonnegative().optional().catch(undefined),
 });
 export type CloudCatalogPlan = z.infer<typeof CloudCatalogPlanSchema>;
 /** a Work plan in the catalog: the base price of each interval, the price per member and how many members it takes */
@@ -885,6 +892,8 @@ export const CloudOverviewSchema = z.object({
    * team routes with their account id. Absent from a backend from before it.
    */
   workspace: z.lazy(() => CloudTeamSchema).optional().catch(undefined),
+  /** the cloud brain is on for this account (protocol `brain.ts`): only then do apps call `/v1/brain`. Absent: off */
+  brain: z.boolean().optional().catch(undefined),
 });
 export type CloudOverview = z.infer<typeof CloudOverviewSchema>;
 
@@ -1119,6 +1128,13 @@ export const CloudAccountViewSchema = z.object({
   servers: CloudServerSlotsSchema.optional().catch(undefined),
   /** the people on the person's own plan (`CloudOverview.workspace`, as last read); absent while nobody else is on it */
   workspace: CloudTeamSchema.optional().catch(undefined),
+  /** the cloud brain is on for this account (`CloudOverview.brain`, as last read): the window then talks to it (`brain.*`) */
+  brain: z.boolean().optional().catch(undefined),
+  /**
+   * The brain answers the computer's own protocol for this account (its gateway at `/v1/brain/gw` said so): the window
+   * reaches it with the gateway client it uses for a computer, in place of `brain.*`. Absent: not (yet).
+   */
+  brainWire: z.boolean().optional().catch(undefined),
 });
 export type CloudAccountView = z.infer<typeof CloudAccountViewSchema>;
 export type CloudTeamView = NonNullable<CloudAccountView['teams']>[number];
@@ -1175,6 +1191,8 @@ export const CloudGatewayMethods = {
   /** the deep link came back (`appubot://cloud/signed-in?code&state`); main calls this itself */
   'cloudAccount.finishSignIn': { params: z.object({ code: z.string(), state: z.string() }), result: CloudAccountViewSchema },
   'cloudAccount.signOut': { params: z.object({}), result: ok },
+  /** the account deleted for good (`POST /v1/account/delete`), then signed out here; only where the account says `canDelete` */
+  'cloudAccount.deleteAccount': { params: z.object({}), result: ok },
   /** a Dodo checkout link for a plan (a Work plan with its `members`), opened in the browser */
   'cloudAccount.checkout': { params: CloudCheckoutRequestSchema, result: CloudCheckoutResponseSchema },
   /**

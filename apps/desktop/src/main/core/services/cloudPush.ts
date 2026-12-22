@@ -12,6 +12,7 @@
  */
 import type { IncomingMessage } from 'node:http';
 import { WebSocket } from 'ws';
+import { BrainPushSchema, type BrainPush } from '@appubot/protocol';
 
 export const PUSH_PATH = '/v1/presence';
 export const PING_MS = 50_000;
@@ -25,6 +26,8 @@ export interface CloudPushDeps {
   token(): string | null;
   /** a push (or a reconnect, which may have missed some): read the account again */
   onNudge(): void;
+  /** a notice from the account's cloud brain (sent here while no brain socket was open) */
+  onBrain?(p: BrainPush): void;
   log: { info(...a: unknown[]): void; debug(...a: unknown[]): void };
   /** the tests' stand-in for `ws` */
   socket?: (url: string, headers: Record<string, string>) => PushSocket;
@@ -106,6 +109,8 @@ export class CloudPush {
       this.heardAt = Date.now();
       if (String(data) === 'pong') return;
       this.counts.pushes += 1;
+      const brain = brainPush(String(data));
+      if (brain) { this.deps.onBrain?.(brain); return; }
       this.deps.onNudge();
     });
     s.on('close', () => {
@@ -124,4 +129,13 @@ export class CloudPush {
     this.retry = setTimeout(() => { this.retry = null; this.open(); }, wait);
     (this.retry as { unref?: () => void }).unref?.();
   }
+}
+
+/** a push that is the brain's notice (`BrainPushSchema`), else null */
+function brainPush(raw: string): BrainPush | null {
+  if (!raw.includes('"brain"')) return null;
+  try {
+    const p = BrainPushSchema.safeParse(JSON.parse(raw));
+    return p.success ? p.data : null;
+  } catch { return null; }
 }

@@ -1,6 +1,6 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ArrowUp, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from '../../../components/ui/icons';
-import type { ModelEndpoint, Provider, RegistryAgent } from '@appubot/protocol';
+import type { ModelEndpoint, PlanId, Provider, RegistryAgent } from '@appubot/protocol';
 import { intlLocale, providerLogin } from '@appubot/chat-core';
 import { Badge, Button, Icon, Input, Switch, cn } from '../../../components/ui';
 import { call, confirm, toastCallError } from '../../../lib/actions';
@@ -14,6 +14,7 @@ import { ProviderActions, ProviderMark, ProviderStatusBadge, refreshProviders } 
 import { LowUsageBadge } from '../../providers/LowUsageBadge';
 import { AddMark } from '../../providers/providerLogos';
 import { AddDialog } from '../../providers/AddDialog';
+import { usePlans } from '../../brain/planStore';
 import { DeleteButton } from '../../../components/rare/DeleteButton';
 import { reloadEndpoints, useEndpoints } from '../../providers/endpoints';
 import { useRegistry, type Registry } from '../../providers/RegistryCatalog';
@@ -253,7 +254,14 @@ export function ProvidersSection() {
   const providers = useStore((s) => s.providers);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [dialog, setDialog] = useState<{ edit?: ModelEndpoint } | null>(null);
+  const [dialog, setDialog] = useState<{ edit?: ModelEndpoint; plan?: PlanId } | null>(null);
+  // a cloud plan asked for elsewhere (a plan that needs a new sign-in): Add opens at it
+  const planAsked = usePlans((s) => s.openAt);
+  useEffect(() => {
+    if (!planAsked) return;
+    setDialog({ plan: planAsked });
+    usePlans.setState({ openAt: null });
+  }, [planAsked]);
   const endpoints = useEndpoints();
   const lastCheck = Math.max(0, ...providers.map((p) => p.update?.checkedAt ?? 0));
   const registry = useRegistry();
@@ -335,7 +343,7 @@ export function ProvidersSection() {
         </SettingsGroup>
       )}
 
-      {dialog ? <AddDialog registry={registry} {...(dialog.edit ? { edit: dialog.edit } : {})} onClose={() => setDialog(null)} /> : null}
+      {dialog ? <AddDialog registry={registry} {...(dialog.edit ? { edit: dialog.edit } : {})} {...(dialog.plan ? { plan: dialog.plan } : {})} onClose={() => setDialog(null)} /> : null}
     </div>
   );
 }

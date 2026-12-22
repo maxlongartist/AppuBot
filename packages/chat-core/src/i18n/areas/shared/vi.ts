@@ -920,6 +920,7 @@ export default {
   'shared.app.noBots': 'Không có bot',
   'shared.app.someBots': '{count}/{total} bot',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB ổ đĩa',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB lưu trữ',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'mỗi tháng',
   'shared.cloud.aYear': 'mỗi năm',

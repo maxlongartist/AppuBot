@@ -258,6 +258,13 @@ describe('the paywall', () => {
     expect(change.cells.map((c) => c.button.label)).toEqual(['Downgrade to Starter', 'Your plan', 'Upgrade to Ultra']);
   });
 
+  it('a plan\'s cloud storage, once the catalog gives it, in place of its computer\'s disk', () => {
+    const GB = 1024 ** 3;
+    const quotas: Record<string, number> = { starter: GB, pro: 5 * GB, ultra: 20 * GB };
+    const v = paywallView({ ...CATALOG, plans: CATALOG.plans.map((p) => (quotas[p.id] ? { ...p, storageQuotaBytes: quotas[p.id] } : p)) }, { mode: 'buy', kind: 'personal', interval: 'monthly', members: 1 });
+    expect(v.cells.map((c) => texts(c)[2])).toEqual(['1 GB storage', '5 GB storage', '20 GB storage']);
+  });
+
   it('sold out: nothing can be chosen', () => {
     expect(buy({ soldOut: true }).cells.every((c) => c.button.disabled)).toBe(true);
   });

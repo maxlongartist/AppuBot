@@ -182,7 +182,7 @@ export function SessionPanel({ state, cells, width, left, top, measure }: {
         <motion.div className="ha-note ha-handoff" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING, opacity: { duration: 0.16 } } }}>
           {bot ? <BotAvatar bot={bot.bot} size={20} compact mood="working" /> : <Icon icon={Send} size={15} className="ha-note-mark" />}
           <span dir="auto" className="min-w-0 flex-1 truncate">{bot ? t('heyAppu.handedOff', { name: bot.name }) : t('heyAppu.result.handedOff')}</span>
-          <Button size="xs" variant="secondary" onClick={() => native().openInApp({ botId: state.handoff!.botId })}>{t('floating.glance.open')}</Button>
+          <Button size="xs" variant="secondary" onClick={() => { const h = state.handoff!; native().openInApp(h.computer === 'cloud' ? { chatId: h.threadId, computer: 'cloud' } : { botId: h.botId }); }}>{t('floating.glance.open')}</Button>
         </motion.div>
       ) : result && state.status !== 'answer' ? (
         <Note icon={result.tone === 'fail' ? AlertTriangle : result.tone === 'ok' ? CircleCheck : null} tone={result.tone}>

@@ -6,6 +6,7 @@
  * without their slash commands as a real computer sends a paired device); `&teamcloud=<state>` puts the team's shared
  * computer in that state (`suspended`, `on-hold`…; asleep by default); `&catalog=0` answers without a catalog;
  * `&signin=required`: the catalog asks for a sign-in before anything else (features/cloud/signInFirst.ts).
+ * `&delete=1`: the account offers Delete account (the backend's switch on); deleting signs out after a moment.
  * Sign in, Subscribe, Change plan, Start now and Delete move the state along.
  * Teams (Work plans, no longer sold; teams that have one keep it): `team-admin` (no plan of your own, admin of Acme on Team: 3 people + 1 invite of 5 seats),
  * `team-member` (the same team as a member: read-only), `team-invite` (an invite to Acme waiting), `personal-team`
@@ -42,10 +43,11 @@ import { computerDisplayName, seatDropOffer } from '@appubot/chat-core';
 import { GatewayError } from '../lib/gateway';
 import { fixStart, paywallStart } from '../features/cloud/cloudAccount';
 import type { Handlers } from './mockHandlers';
+import { mockBrainState } from './mockBrain';
 import type { MockGateway } from './MockGateway';
 
 type CloudHandlers = Pick<Handlers,
-  | 'cloudAccount.status' | 'cloudAccount.signIn' | 'cloudAccount.finishSignIn' | 'cloudAccount.signOut' | 'cloudAccount.checkout'
+  | 'cloudAccount.status' | 'cloudAccount.signIn' | 'cloudAccount.finishSignIn' | 'cloudAccount.signOut' | 'cloudAccount.deleteAccount' | 'cloudAccount.checkout'
   | 'cloudAccount.addComputer' | 'cloudAccount.renameComputer'
   | 'cloudAccount.portal' | 'cloudAccount.accountPage' | 'cloudAccount.previewPlanChange' | 'cloudAccount.changePlan' | 'cloudAccount.cancelPlanChange'
   | 'cloudAccount.pair' | 'cloudAccount.devices' | 'cloudAccount.removeDevice' | 'cloudAccount.connection' | 'cloudAccount.desktopLink' | 'cloudAccount.start'
@@ -222,9 +224,11 @@ function computerFor(s: MockCloudState): CloudComputer | undefined {
   }
 }
 
+/** each plan's cloud storage, which the catalog carries once the cloud brain is on (`&brain=<state>`) */
+const BRAIN_STORAGE_GB: Partial<Record<CloudPlanId, number>> = { starter: 1, pro: 5, max: 10, ultra: 20 };
 function catalog(): CloudCatalog | undefined {
   if (q().get('catalog') === '0') return undefined;
-  return { ...CATALOG, asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('signin') === 'required' ? { requireSignIn: true } : {}), ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
+  return { ...CATALOG, ...(mockBrainState() ? { plans: CATALOG.plans.map((p) => ({ ...p, storageQuotaBytes: BRAIN_STORAGE_GB[p.id]! * 1024 ** 3 })) } : {}), asOf: Date.now(), trialDays: mockTrialDays(), trialPlans: ['starter', 'pro'], ...(q().get('signin') === 'required' ? { requireSignIn: true } : {}), ...(q().get('trialprice') !== '0' ? { trialPrice: { amount: 100, currency: 'USD', display: '$1', interval: 'once' as const, taxInclusive: false } } : {}) };
 }
 /** the trial a first plan starts with in the mock, as the backend has it: 3 days for $1; `&trial=0` none, `&trial=on` the plan shown is on it; `&trialprice=0` its days are free */
 const mockTrialDays = (): number => (q().get('trial') === '0' ? 0 : 3);
@@ -242,6 +246,7 @@ export function mockCloudView(state: MockCloudState): CloudAccountView {
     ...(workspaceOf(state) ? { workspace: workspaceOf(state)!.team } : {}),
     ...(listed ? { computers: listed } : {}),
     ...(servers ? { servers: { slots: serverSlots(), used: servers.length } } : {}),
+    ...(mockBrainState() ? { brain: true } : {}),
   };
 }
 
@@ -383,6 +388,8 @@ function personalView(s: PersonalState): CloudAccountView {
       ...(q().get('photo') ? { name: 'Sarthak Gupta' } : {}),
       ...(q().get('photo') === '1' ? { photoUrl: MOCK_PHOTO } : {}),
       signupsOpen: s !== 'sold-out',
+      // `&delete=1`: the backend offers Delete account (its switch on)
+      ...(q().get('delete') === '1' ? { canDelete: true } : {}),
       trialDays: subscribed ? 0 : mockTrialDays(),
       ...(subscribed ? {
         status, plan: currentPlan, interval: currentInterval, region: 'us' as const,
@@ -598,6 +605,7 @@ export function createCloudHandlers(g: MockGateway): CloudHandlers {
     'cloudAccount.signIn': () => { move(signedInto(), 1800); return { url: 'https://appu.bot/app/sign-in?mock=1', state: 'mock-state' }; },
     'cloudAccount.finishSignIn': () => { state = signedInto(); view = mockCloudView(state); return view; },
     'cloudAccount.signOut': () => { move('signed-out'); return { ok: true as const }; },
+    'cloudAccount.deleteAccount': async () => { await new Promise((r) => setTimeout(r, 900)); move('signed-out'); return { ok: true as const }; },
     'cloudAccount.checkout': (p) => {
       // Work plans aren't sold any more: the backend refuses their checkout (apps/cloud `workNotSold`)
       if (workPlan(p.plan)) throw new GatewayError('conflict', 'Work plans aren’t sold any more. Pro takes 2 people and Ultra 5; for more, write to sarthak@appubot.com.');

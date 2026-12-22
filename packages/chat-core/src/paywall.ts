@@ -14,7 +14,7 @@
  */
 import type { CloudCatalog, CloudInterval, CloudPlanId, CloudPrice, CloudShape, CloudWorkCatalogPlan } from '@appubot/protocol';
 import { CLOUD_CREDIT_BOOST, CLOUD_INCLUDED_MEMBERS, CLOUD_SEATS_MAX, CLOUD_TEAM_MEMBERS, cloudCreditIncludedUsd, cloudPlanSeats } from '@appubot/protocol';
-import { fitsMembers, moneyText, upToMembersText, workPrice, YEARLY_SAVING } from './cloud';
+import { fitsMembers, moneyText, planStorageGb, upToMembersText, workPrice, YEARLY_SAVING } from './cloud';
 import { joinList } from './format';
 import { t, tn } from './i18n';
 import { PROVIDER_MARKS } from './providers';
@@ -189,9 +189,9 @@ export const planBotsAtOnce = (id: CloudPlanId): string => (AT_ONCE[id] ? t(`sha
 /** "Unlimited bots, about 8 working at once" (a team's: "…, shared by the team") */
 const botsRow = (id: CloudPlanId, team = false): PlanRow[] => AT_ONCE[id] ? [{ icon: 'bolt', text: t(team ? 'shared.plan.botsTeam' : 'shared.plan.bots', { atOnce: planBotsAtOnce(id) }) }] : [];
 /** the computer's rows, RAM first; the first card of a row adds what every cloud computer does */
-const computerRows = (s: CloudShape, first: boolean): PlanRow[] => [
+const computerRows = (s: CloudShape, first: boolean, quotaBytes?: number): PlanRow[] => [
   { icon: 'chip', text: t('shared.plan.memoryCpu', { memory: s.memory, cpu: s.cpu }) },
-  { icon: 'storage', text: t('shared.plan.storage', { disk: s.disk }) },
+  { icon: 'storage', text: t('shared.plan.storage', { disk: planStorageGb(s, quotaBytes) }) },
   ...(first ? [{ icon: 'moonSleep' as const, text: t('shared.plan.sleeps') }, { icon: 'infinity' as const, text: t('shared.plan.noHourLimits') }] : []),
 ];
 /** "1 user" / "Up to 5 users": the people a plan's workspace takes, its owner included */
@@ -231,7 +231,7 @@ export function personalPaywall(catalog: CloudCatalog | null | undefined, interv
       ...(stat ? { stat } : {}),
       after: afterText(plans[i - 1]?.name ?? FREE_CARD.name),
       groups: [
-        { title: t('shared.plan.group.computer'), rows: [...(seats ? [{ icon: 'users' as const, text: planSeatsText(p.seats ?? cloudPlanSeats(p.id)) }] : []), ...computerRows(p.shape, i === 0)] },
+        { title: t('shared.plan.group.computer'), rows: [...(seats ? [{ icon: 'users' as const, text: planSeatsText(p.seats ?? cloudPlanSeats(p.id)) }] : []), ...computerRows(p.shape, i === 0, p.storageQuotaBytes)] },
         {
           title: t('shared.plan.group.ai'),
           rows: [

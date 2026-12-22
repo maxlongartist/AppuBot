@@ -920,6 +920,7 @@ export default {
   'shared.app.noBots': '没有机器人',
   'shared.app.someBots': '{count}/{total} 个机器人',
   'shared.cloud.shape': '{memory} GB 内存 · {cpu} vCPU · {disk} GB 磁盘',
+  'shared.cloud.shapeStorage': '{memory} GB 内存 · {cpu} vCPU · {disk} GB 存储空间',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': '每月',
   'shared.cloud.aYear': '每年',

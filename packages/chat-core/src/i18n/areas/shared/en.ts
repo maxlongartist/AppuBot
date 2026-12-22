@@ -1150,6 +1150,7 @@ export const en = {
   // "ChatGPT", "Claude Code", "Codex", "Vault", "Sonnet", "Haiku" are names: keep them. {price} and {budget} are amounts
   // with their currency ("$49"); {date} is a short date ("3 Dec"); {plan} is a plan's name and interval ("Pro · Monthly").
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · {disk} GB disk',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · {disk} GB storage',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'a month',
   'shared.cloud.aYear': 'a year',

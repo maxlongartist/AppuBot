@@ -1,10 +1,15 @@
 // The page of the menu bar's voice call window (`?view=voicebar&bot=<id>`, electron/voiceBar.ts): it connects to the
 // gateway like the main window, then talks with the bot in its current thread (voice mode, `startVoice`) through the
-// call card (CallBar). The window fits the page (`voiceBarSize`, bottom edge kept) and lets clicks through around
+// call card (CallBar); a call with one of the account's brain's bots (`cloud`) talks to the brain's gateway instead
+// (features/brain/brainWire.ts), hearing and speaking on this Mac as with any computer on screen that has no voice of
+// its own (voiceRoute.ts). The window fits the page (`voiceBarSize`, bottom edge kept) and lets clicks through around
 // the card (`voiceBarIgnore`). An approval for the call's thread can't be answered here: a line above it opens AppuBot.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useGatewayBoot } from '../../../lib/boot';
+import { applyEvent } from '../../../lib/events';
+import { setActiveComputer, setCloudGateway } from '../../../lib/gateway';
+import { brainWireClient } from '../../brain/brainWire';
 import { native } from '../../../lib/native';
 import { chatThreadFor, setState, useStore } from '../../../lib/store';
 import { useThemeSync } from '../../../lib/theme';
@@ -14,9 +19,30 @@ import { CallBar } from './CallBar';
 import s from './CallBar.module.css';
 import { t, useT } from '../../../lib/i18n';
 
-export function VoiceBarApp({ botId }: { botId: string }) {
+/**
+ * The call's computer is the account's brain: its gateway client is this window's computer for the call (this Mac's
+ * own events wait meanwhile, lib/boot.ts), and goes with the window.
+ */
+function useCloudCall(cloud: boolean): void {
+  useEffect(() => {
+    if (!cloud) return;
+    const client = brainWireClient();
+    setCloudGateway(client);
+    setActiveComputer('cloud');
+    const offs = [
+      client.onAny((event, payload) => applyEvent(event, payload)),
+      client.onState((state, err) => setState({ conn: state, connError: err })),
+    ];
+    setState({ conn: 'connecting' });
+    client.connect();
+    return () => { offs.forEach((f) => f()); client.close(); setCloudGateway(null); };
+  }, [cloud]);
+}
+
+export function VoiceBarApp({ botId, cloud = false }: { botId: string; cloud?: boolean }) {
   useT();
   const { error: bootError } = useGatewayBoot();
+  useCloudCall(cloud);
   useThemeSync();
   const hydrated = useStore((st) => st.hydrated);
   const connected = useStore((st) => st.conn === 'connected');

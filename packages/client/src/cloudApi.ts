@@ -120,6 +120,8 @@ export class CloudApi {
   }
   session(): Promise<CloudSession> { return this.call('GET', '/auth/session', CloudSessionSchema); }
   async signOut(): Promise<void> { try { await this.call('POST', '/auth/signout', okSchema, {}); } finally { this.token = null; } }
+  /** the account deleted for good (only where it says `canDelete`); the session goes with it */
+  async deleteAccount(): Promise<void> { await this.call('POST', '/account/delete', okSchema, { confirm: 'delete' }); this.token = null; }
 
   // --- the account and the computer ---
   // Every computer and billing call takes an optional `team`: absent, the person's own cloud computer; a team's id,
@@ -168,6 +170,8 @@ export class CloudApi {
   desktopLink(team?: CloudScope): Promise<CloudDesktopLink> { return this.call('POST', `${computerPath(team)}/desktop`, CloudDesktopLinkSchema, {}); }
   notices(after: number, team?: CloudScope): Promise<CloudNotices> { return this.call('GET', `${computerPath(team)}/notices?after=${after}`, CloudNoticesSchema); }
   accessLog(team?: CloudScope): Promise<CloudAccessLog> { return this.call('GET', `${computerPath(team)}/access-log`, CloudAccessLogSchema); }
+  /** `GET /v1/brain/access-log`: the account's cloud brain's log, in the computer's shape (its vault's releases and refusals too) */
+  brainAccessLog(): Promise<CloudAccessLog> { return this.call('GET', '/brain/access-log', CloudAccessLogSchema); }
   /** wakes a live computer for "Download my bots" (refused on hold or after the plan ended) */
   exportStart(team?: CloudScope): Promise<CloudComputer> { return this.call('POST', `${computerPath(team)}/export-start`, CloudComputerSchema, {}); }
   /** Fix your computer (owners; a team's admins): its saved copies, newest first (an Agent37 read: never wakes it) */

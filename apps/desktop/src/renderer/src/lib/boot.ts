@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { applyEvent } from './events';
 import { activeComputer, errorMessage, initGateway } from './gateway';
 import { watchCloud } from '../features/cloud/cloudAccount';
+import { watchBrain } from '../features/brain/brainStore';
+import { watchBrainToasts } from '../features/brain/BrainChatNotice';
+import { watchPlanNotices } from '../features/brain/planStore';
 import { macAway, noticeAway } from '../features/cloud/rosters';
 import type { EventPayload } from '@appubot/protocol';
 import { getState, isSideView, setState } from './store';
@@ -60,7 +63,7 @@ export function useGatewayBoot(): { error?: string } {
           });
         }
         // the cloud account lives on this Mac (`cloudAccount.*`, whichever computer is on screen)
-        if (!isSideView()) offs.push(watchCloud());
+        if (!isSideView()) offs.push(watchCloud(), watchBrain(), watchBrainToasts(), watchPlanNotices());
         if (client.snapshot) applyEvent('hello', client.snapshot);
         if (client.state === 'idle' || client.state === 'closed') client.connect();
       })

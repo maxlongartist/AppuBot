@@ -18,6 +18,8 @@ import { useUsageFocus } from './usageFocus';
 import { useElsewhere } from './useElsewhere';
 import { MachineMeter } from './MachineMeter';
 import { PlanLimits } from './PlanLimits';
+import { CloudLimits } from '../brain/CloudLimits';
+import { useBrainOnScreen } from '../brain/BrainChatNotice';
 import { UsagePicker } from './UsagePicker';
 import { UsageReport } from './UsageReport';
 import { USAGE_PERIODS, folderName, tooOld, type UsageMetric, type UsagePeriod } from './usageView';
@@ -150,6 +152,8 @@ export function UsagePage() {
   const width = useWindowWidth();
   const narrow = IS_WEB || width <= NARROW_PX;
   const now = useNow(60_000);
+  // the cloud brain on screen keeps no usage report of its own: its card above says what its plan allows
+  const brainScreen = useBrainOnScreen();
 
   const periods: Record<UsagePeriod, string> = {
     '7d': t('shared.usage.range.7d'), '30d': t('shared.usage.range.30d'), '90d': t('prefs.usage.period.90d'), '1y': t('prefs.usage.period.1y'),
@@ -184,8 +188,9 @@ export function UsagePage() {
               ))}
             </div>
           ) : null}
+          <CloudLimits compact={narrow} />
           <PlanLimits compact={narrow} />
-          {!data ? (
+          {brainScreen ? null : !data ? (
             failed || error ? (
               <UsageNotice>
                 <p>{t('prefs.usage.failed')}</p>

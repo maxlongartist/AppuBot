@@ -173,6 +173,8 @@ describe('Hey Appu hands over', () => {
         send: (p: Record<string, unknown>, via: string, o: Record<string, unknown>) => { sent.push({ p, via, o }); return { userMessage: { threadId: `t-${String(p.botId)}` }, agentMessageId: 'a1' }; },
         warm: (botId: string) => warmed.push(botId),
       },
+      // no cloud bots: the account's brain isn't linked
+      cloudAccount: { link: { bots: () => [], has: () => false } },
     });
     (ctx.s.computer as unknown as { stayBehind: (id: string) => void }).stayBehind = (id) => behind.push(id);
     const pipe = fakePipe();

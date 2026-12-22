@@ -28,6 +28,7 @@ export const en = {
   'tray.status': 'AppuBot: {status}',
   'tray.onCall': 'On a Call:',
   'tray.talkTo': 'Talk to:',
+  'tray.inCloud': 'In the Cloud:',
   'tray.open': 'Open AppuBot',
   'tray.quickSettings': 'Quick Settings',
   'tray.settings': 'Settings…',

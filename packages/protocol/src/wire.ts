@@ -15,7 +15,9 @@ import { BotExportIncludeSchema, BotExportIncludedSchema, ExportableSchema, Shar
 import { DashboardParamsSchema, DataQueryParamsSchema, DocumentParamsSchema } from './documents';
 import { PasswordManagerId, PasswordManagerStateSchema, VAULT_SAVE_MANY_MAX, VaultItemFieldsSchema, VaultItemSchema, VaultKind, VaultSecretField } from './vault';
 import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
+import { BrainGatewayEvents, BrainGatewayMethods } from './brainGateway';
 import { BrowserEvents, BrowserMethods } from './browser';
+import { SandboxEvents } from './sandbox';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
 import { DashboardEvents, DashboardMethods } from './dashboard';
@@ -1357,6 +1359,8 @@ export const Methods = {
 
   /* AppuBot Cloud: the Mac's account (`cloudAccount.*`, owner only) and the cloud computer's export (cloud.ts) */
   ...CloudGatewayMethods,
+  /* the cloud brain, through the Mac's core (brainGateway.ts) */
+  ...BrainGatewayMethods,
   ...BrowserMethods,
 
   /* Hey Appu, the notch's voice and screen mode: this computer's own windows only (heyAppu.ts) */
@@ -1474,6 +1478,7 @@ export const Events = {
   'notification': z.object({ id: Id, title: z.string(), body: z.string(), threadId: Id.optional(), groupId: Id.optional(), workflowId: Id.optional(), workflowStep: z.string().max(80).optional(), level: z.enum(['info', 'success', 'warning', 'error']).default('info'), kind: z.enum(['question', 'approval']).optional(), ts: Timestamp }),
   /* AppuBot Cloud: the Mac's account view changed, a cloud notice came (cloud.ts) */
   ...CloudGatewayEvents,
+  ...BrainGatewayEvents,
   ...BrowserEvents,
   /* Hey Appu (heyAppu.ts) */
   ...HeyAppuEvents,
@@ -1484,6 +1489,8 @@ export const Events = {
   /* Workflows (workflows.ts) */
   ...WorkflowEvents,
   ...WorkflowChatEvents,
+  /* the computer on demand (sandbox.ts) */
+  ...SandboxEvents,
 } as const;
 
 export type EventName = keyof typeof Events;

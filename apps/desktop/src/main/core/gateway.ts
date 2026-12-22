@@ -1124,6 +1124,8 @@ export class Gateway {
   private shows(conn: Conn, e: Pick<BusEvent, 'event' | 'payload'>): boolean {
     if (conn.watch && !WATCH_EVENTS.includes(e.event)) return false;
     if (conn.isPairedDevice) {
+      // the account's cloud brain is this Mac's window's own: a phone talks to the brain itself
+      if (e.event.startsWith('brain.')) return false;
       const caller = this.callerOfConn(conn);
       if (checked(caller) && !seesEvent(this.ctx, e.event, e.payload, caller)) return false;
     }

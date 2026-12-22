@@ -31,6 +31,7 @@ import { createHeyAppuRecordHandlers } from './mockHeyAppuRecords';
 import { createLiveCallHandlers } from './mockLiveCall';
 import { createCharacterHandlers } from './mockCharacters';
 import { createCloudHandlers, createDeviceLoginHandlers, mockHostOf } from './mockCloud';
+import { createBrainHandlers } from './mockBrain';
 import { mockUsageSummary } from './mockUsage';
 import { mockLimitHistory, mockLimits } from './mockLimits';
 import { mockCatalogs } from './mockCatalog';
@@ -980,6 +981,7 @@ export function createHandlers(g: MockGateway): Handlers {
     ...createLiveCallHandlers(g),
     ...createCharacterHandlers(g),
     ...createCloudHandlers(g),
+    ...createBrainHandlers(g),
     ...createDeviceLoginHandlers(g, signedIn),
     ...createBackupHandlers(g),
     ...createDashboardHandlers(g),

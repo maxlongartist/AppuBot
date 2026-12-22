@@ -124,6 +124,17 @@ export async function signOutOfCloud(): Promise<boolean> {
 }
 
 /**
+ * Deletes the account for good (Settings › Account › Delete account, asked first); true once done and signed out here.
+ * The caller drops the cloud computers only then, as after a sign-out.
+ */
+export async function deleteCloudAccount(): Promise<boolean> {
+  const ok = await act('deleteAccount', t('cloud.account.err.delete'), () => cloudCall('cloudAccount.deleteAccount', {}));
+  if (!ok) return false;
+  await loadCloud();
+  return true;
+}
+
+/**
  * Opens Dodo's checkout for a plan in the browser; the return link (`appubot://cloud/checkout-done`) reads the view
  * again. A Work plan takes the team's size (`members`): the buyer becomes the team's first admin.
  */

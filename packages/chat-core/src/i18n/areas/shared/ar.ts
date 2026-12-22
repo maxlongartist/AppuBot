@@ -1210,6 +1210,7 @@ export default {
   'shared.app.noBots': 'لا بوتات',
   'shared.app.someBots': '{count} من {total} بوت',
   'shared.cloud.shape': '{memory} GB RAM · {cpu} vCPU · قرص {disk} GB',
+  'shared.cloud.shapeStorage': '{memory} GB RAM · {cpu} vCPU · تخزين {disk} GB',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'شهريًا',
   'shared.cloud.aYear': 'سنويًا',

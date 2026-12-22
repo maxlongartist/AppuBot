@@ -47,7 +47,7 @@ interface AnthropicEvent {
   message?: { usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } };
   content_block?: { type?: string; id?: string; name?: string; text?: string };
   delta?: { type?: string; text?: string; thinking?: string; partial_json?: string; stop_reason?: string | null };
-  usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number };
+  usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
   error?: { message?: string };
 }
 
@@ -57,6 +57,7 @@ export async function* streamAnthropic(c: Connection, req: ModelRequest, o: Call
   let input = 0;
   let output = 0;
   let cached = 0;
+  let written = 0;
   let finish: FinishReason | undefined;
   let calls = 0;
   for await (const e of readSse(res.body!, o.signal)) {
@@ -68,7 +69,7 @@ export async function* streamAnthropic(c: Connection, req: ModelRequest, o: Call
         input = u?.input_tokens ?? 0;
         output = u?.output_tokens ?? 0;
         cached = u?.cache_read_input_tokens ?? 0;
-        input += u?.cache_creation_input_tokens ?? 0;
+        written = u?.cache_creation_input_tokens ?? 0;
         break;
       }
       case 'content_block_start':
@@ -89,6 +90,8 @@ export async function* streamAnthropic(c: Connection, req: ModelRequest, o: Call
         if (j.delta?.stop_reason) finish = STOP[j.delta.stop_reason] ?? 'other';
         if (j.usage?.output_tokens !== undefined) output = j.usage.output_tokens;
         if (j.usage?.input_tokens) input = j.usage.input_tokens;
+        if (j.usage?.cache_read_input_tokens !== undefined) cached = j.usage.cache_read_input_tokens;
+        if (j.usage?.cache_creation_input_tokens !== undefined) written = j.usage.cache_creation_input_tokens;
         break;
       case 'error':
         throw new Error(j.error?.message ?? 'The model failed');
@@ -96,6 +99,6 @@ export async function* streamAnthropic(c: Connection, req: ModelRequest, o: Call
         break;
     }
   }
-  yield { type: 'usage', usage: { inputTokens: input + cached, outputTokens: output, ...(cached ? { cachedTokens: cached } : {}) } };
+  yield { type: 'usage', usage: { inputTokens: input + cached + written, outputTokens: output, ...(cached ? { cachedTokens: cached } : {}), ...(written ? { cacheWriteTokens: written } : {}) } };
   yield { type: 'finish', reason: finish ?? (calls ? 'tool-calls' : 'stop') };
 }

@@ -37,12 +37,14 @@ const DrawApp = lazy(() => import('./features/floating/draw/DrawApp').then((m) =
 // other apps: `?view=talk`, `?view=glance`, `?view=dock`
 const view = new URLSearchParams(window.location.search);
 const bar = view.get('view') === 'voicebar' ? view.get('bot') : null;
+// a call with one of the account's brain's bots (`&cloud=1`): the page talks to the brain's gateway, not this Mac
+const barCloud = view.get('cloud') === '1';
 const SIDE_VIEWS = { talk: TalkApp, glance: GlanceApp, dock: DockApp, draw: DrawApp } as const;
 const Side = SIDE_VIEWS[view.get('view') as keyof typeof SIDE_VIEWS] ?? null;
 
 const render = () => createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {bar ? <Suspense fallback={null}><VoiceBarApp botId={bar} /></Suspense>
+    {bar ? <Suspense fallback={null}><VoiceBarApp botId={bar} cloud={barCloud} /></Suspense>
       : view.get('view') === 'controlbar' ? <Suspense fallback={null}><ControlBarApp /></Suspense>
       : view.get('view') === 'dashboard' ? <Suspense fallback={null}><DashboardWindowApp /></Suspense>
       : view.get('view') === 'avatars' && AvatarGallery ? <Suspense fallback={null}><AvatarGallery /></Suspense>

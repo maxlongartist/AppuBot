@@ -5,7 +5,7 @@
  * built-ins from the agents list, the providers from @appubot/connections' presets.
  */
 import { PROVIDER_PRESETS, type ProviderPreset } from '@appubot/connections';
-import type { Provider, RegistryAgent, RegistryUnavailableAgent } from '@appubot/protocol';
+import type { PlanId, Provider, RegistryAgent, RegistryUnavailableAgent } from '@appubot/protocol';
 
 /** An agent: one built into AppuBot (`provider`), one from the registry to add, or one that can't run here. */
 export interface AgentWay {
@@ -21,6 +21,8 @@ export interface AgentWay {
 export type Way =
   | AgentWay
   | { kind: 'key'; preset: ProviderPreset }
+  /** the person's own plan, signed in for the cloud computers (only while the account's brain is on) */
+  | { kind: 'plan'; plan: PlanId }
   | { kind: 'local'; type: 'ollama' | 'lmstudio' }
   | { kind: 'server' }
   | { kind: 'command' };
@@ -52,7 +54,17 @@ const FIRST = ['claude', 'openai', 'grok', 'copilot', 'gemini', 'openrouter', 'c
 /** The registry ids of the built-ins (their row is the built-in's). */
 const BUILTIN_OF_REGISTRY: Record<string, string> = { 'claude-acp': 'claude-code', 'codex-acp': 'codex', cursor: 'cursor', 'github-copilot-cli': 'copilot', 'grok-build': 'grok', opencode: 'opencode' };
 
-export function buildAddCatalog(input: { providers: readonly Provider[]; agents: readonly RegistryAgent[]; unavailable: readonly RegistryUnavailableAgent[] }): AddItem[] {
+/** Each cloud plan's row: the brand it belongs to, and the row it makes when that brand isn't listed. */
+const PLAN_ROWS: readonly { plan: PlanId; key: string; name: string; agentId: string }[] = [
+  { plan: 'claude', key: 'claude', name: 'Claude', agentId: 'claude-code' },
+  { plan: 'chatgpt', key: 'openai', name: 'OpenAI', agentId: 'codex' },
+  { plan: 'grok', key: 'grok', name: 'Grok', agentId: 'grok' },
+  { plan: 'copilot', key: 'copilot', name: 'GitHub Copilot', agentId: 'copilot' },
+];
+const PLAN_TERMS: Record<PlanId, string> = { chatgpt: 'chatgpt plus pro codex', claude: 'claude pro max', copilot: 'github copilot', grok: 'grok supergrok' };
+
+/** `plans`: the cloud plans the account's brain offers (`brain.plans`): each brand's row offers its plan for the cloud computers too. */
+export function buildAddCatalog(input: { providers: readonly Provider[]; agents: readonly RegistryAgent[]; unavailable: readonly RegistryUnavailableAgent[]; plans?: readonly PlanId[] }): AddItem[] {
   const items: AddItem[] = [];
   const builtins = new Map(input.providers.filter((p) => p.builtin && !p.profile).map((p) => [p.id, p]));
   const usedAgents = new Set<string>();
@@ -106,6 +118,17 @@ export function buildAddCatalog(input: { providers: readonly Provider[]; agents:
   }
   items.push({ key: 'lmstudio', name: 'LM Studio', mark: { connection: 'lmstudio' }, ways: [{ kind: 'local', type: 'lmstudio' }], terms: 'lm studio lmstudio local' });
 
+  if (input.plans?.length) {
+    for (const r of PLAN_ROWS) {
+      if (!input.plans.includes(r.plan)) continue;
+      const way: Way = { kind: 'plan', plan: r.plan };
+      const terms = `cloud plan ${PLAN_TERMS[r.plan]}`;
+      const at = items.find((i) => i.key === r.key);
+      if (at) { at.ways.push(way); at.terms = `${at.terms} ${terms}`; }
+      else items.push({ key: r.key, name: r.name, mark: { agentId: r.agentId }, ways: [way], terms: `${r.name} ${terms}`.toLowerCase() });
+    }
+  }
+
   const rank = (i: AddItem) => { const n = FIRST.indexOf(i.key); return n < 0 ? FIRST.length : n; };
   items.sort((a, b) => rank(a) - rank(b) || Number(isUnavailable(a)) - Number(isUnavailable(b)) || a.name.localeCompare(b.name));
   items.push(
@@ -119,7 +142,17 @@ function wayTerms(w: Way): string {
   if (w.kind === 'agent') return `${w.name} ${w.registry?.id ?? w.provider?.id ?? ''}`;
   if (w.kind === 'key') return `${w.preset.name} ${w.preset.id}`;
   if (w.kind === 'local') return w.type;
+  if (w.kind === 'plan') return w.plan;
   return '';
+}
+
+/** The row of a cloud plan, and where its way is. */
+export function planItem(items: readonly AddItem[], plan: PlanId): { item: AddItem; way: number } | null {
+  for (const item of items) {
+    const way = item.ways.findIndex((w) => w.kind === 'plan' && w.plan === plan);
+    if (way >= 0) return { item, way };
+  }
+  return null;
 }
 
 export function isUnavailable(i: AddItem): boolean {

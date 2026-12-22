@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROVIDER_PRESETS } from '@appubot/connections';
 import type { Provider } from '@appubot/protocol';
 import { MOCK_REGISTRY, MOCK_UNAVAILABLE } from '../../dev/mockRegistry';
-import { buildAddCatalog, isUnavailable, searchAdd } from './addCatalog';
+import { buildAddCatalog, isUnavailable, planItem, searchAdd } from './addCatalog';
 
 const builtin = (id: string, name: string): Provider => ({ id, name, builtin: true, enabled: id !== 'grok' } as Provider);
 const PROVIDERS = [builtin('claude-code', 'Claude Code'), builtin('codex', 'Codex'), builtin('grok', 'Grok'), builtin('copilot', 'GitHub Copilot'), builtin('cursor', 'Cursor'), builtin('opencode', 'OpenCode')];
@@ -43,5 +43,22 @@ describe('the Add list', () => {
     expect(searchAdd(items, 'coding plan glm').map((i) => i.key)).toEqual(['agent:glm-acp-agent', 'zai']);
     expect(searchAdd(items, 'OPENROUTER').map((i) => i.key)).toEqual(['openrouter']);
     expect(searchAdd(items, 'nothing like this')).toEqual([]);
+  });
+
+  it('offers each plan for the cloud computers on its brand\'s row only while the account\'s brain is on', () => {
+    expect(items.flatMap((i) => i.ways).some((w) => w.kind === 'plan')).toBe(false);
+    const withPlans = buildAddCatalog({ providers: PROVIDERS, agents: MOCK_REGISTRY, unavailable: MOCK_UNAVAILABLE, plans: ['chatgpt', 'claude', 'copilot', 'grok'] });
+    expect(withPlans.length).toBe(items.length);
+    expect(withPlans.find((i) => i.key === 'claude')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
+    expect(withPlans.find((i) => i.key === 'openai')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
+    expect(withPlans.find((i) => i.key === 'grok')!.ways.map((w) => w.kind)).toEqual(['agent', 'key', 'plan']);
+    expect(withPlans.find((i) => i.key === 'copilot')!.ways.map((w) => w.kind)).toEqual(['agent', 'plan']);
+    expect(planItem(withPlans, 'chatgpt')).toMatchObject({ item: { key: 'openai' }, way: 2 });
+    expect(searchAdd(withPlans, 'chatgpt').map((i) => i.key)).toEqual(['openai']);
+    // a brand not on this computer still gets its plan's row
+    const bare = buildAddCatalog({ providers: [], agents: [], unavailable: [], plans: ['copilot'] });
+    expect(planItem(bare, 'copilot')).toMatchObject({ item: { key: 'copilot', name: 'GitHub Copilot' }, way: 0 });
+    // a plan the backend doesn't offer (Claude until its switch is on) isn't listed
+    expect(planItem(bare, 'claude')).toBeNull();
   });
 });

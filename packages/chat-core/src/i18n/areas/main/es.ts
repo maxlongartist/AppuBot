@@ -27,6 +27,7 @@ export default {
   'tray.status': 'AppuBot: {status}',
   'tray.onCall': 'En una llamada:',
   'tray.talkTo': 'Hablar con:',
+  'tray.inCloud': 'En la nube:',
   'tray.open': 'Abrir AppuBot',
   'tray.quickSettings': 'Ajustes rápidos',
   'tray.settings': 'Ajustes…',

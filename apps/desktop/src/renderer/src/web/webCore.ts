@@ -15,9 +15,10 @@ import {
   type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
   type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Settings, type Snapshot,
 } from '@appubot/protocol';
-import { computerOfSlot, computerSlot, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
+import { computerOfSlot, computerSlot, hasComputer, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
+import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
 
 /** where the app and the backend live: `/app` on this host (the dev server proxies it) */
 export const WEB_BASE = (import.meta.env.BASE_URL || '/app/').replace(/\/+$/, '');
@@ -34,6 +35,8 @@ const SETTINGS_KEY = 'appubot:web:settings';
 const DEVICE_KEY = 'appubot:web:deviceId';
 const SIGN_IN_AT_KEY = 'appubot:web:signInAt';
 const PAIR_TIMEOUT_MS = 240_000;
+/** how long the brain's gateway's answer (whether it is on for this account) holds */
+const WIRE_CHECK_MS = 10 * 60_000;
 
 interface Pairing { publicUrl: string; key: string; token: string; deviceId: string; hostName: string; role: 'owner' | 'full'; pairedAt: number; team?: string; computer?: string }
 
@@ -92,12 +95,26 @@ export class WebCore implements GatewayLike {
   private push: WebSocket | null = null;
   private pushRetry: ReturnType<typeof setTimeout> | null = null;
   private signedOut = false;
+  /** whether the brain's gateway answers for this account, and when that was asked */
+  private wire: { on: boolean | undefined; at: number } = { on: undefined, at: 0 };
 
   constructor(private origin = location.origin) {
     const c = webCryptoChannelCipher();
     if (c) setChannelCipher(c);
     this.settings = this.loadSettings();
     this.api = new CloudApi({ baseUrl: `${origin}${WEB_BASE}`, token: null, fetch: webFetch(), onUnauthorized: () => this.toSignIn() });
+    // the brain's gateway on this origin: its ticket and files with the page's own cookie (features/brain/brainWire.ts)
+    setWebBrainTransport(() => webTransport({ origin, base: WEB_BASE, header: WEB_HEADER, deviceId: () => this.pairId(), deviceName: this.device().name }));
+  }
+
+  /** Asks the brain's gateway whether it answers for this account, while the account's brain is on (then every WIRE_CHECK_MS). */
+  private async wireFor(brain: boolean): Promise<boolean | undefined> {
+    if (!brain) { this.wire = { on: undefined, at: 0 }; return undefined; }
+    if (this.wire.at && Date.now() - this.wire.at < WIRE_CHECK_MS) return this.wire.on;
+    const on = await webWireAnswers({ origin: this.origin, base: WEB_BASE, header: WEB_HEADER });
+    // no answer: asked again with the next read a minute on, keeping what was known
+    this.wire = on === undefined ? { on: this.wire.on, at: Date.now() - WIRE_CHECK_MS + 60_000 } : { on, at: Date.now() };
+    return this.wire.on;
   }
 
   /* ---------- GatewayLike ---------- */
@@ -230,7 +247,12 @@ export class WebCore implements GatewayLike {
         const o = await this.api.overview();
         await this.loadPairings(o.account.id);
         const catalog = this.view.catalog ?? (await this.api.catalog().catch(() => undefined));
-        return this.publish({ account: o.account, computer: o.computer, teams: this.takeTeams(o), computers: this.takeComputers(o.computers), servers: o.servers, ...(catalog ? { catalog } : {}), error: undefined, readAt: Date.now() });
+        const brain = o.brain === true;
+        const wire = await this.wireFor(brain);
+        return this.publish({
+          account: o.account, computer: o.computer, teams: this.takeTeams(o), computers: this.takeComputers(o.computers), servers: o.servers, ...(catalog ? { catalog } : {}),
+          brain: brain ? true : undefined, brainWire: wire === true ? true : undefined, error: undefined, readAt: Date.now(),
+        });
       } catch (e) {
         if (e instanceof CloudApiError && e.status === 401) { this.toSignIn(); return this.view; }
         return this.publish({ error: e instanceof Error ? e.message : String(e) });
@@ -344,6 +366,7 @@ export class WebCore implements GatewayLike {
     'cloudAccount.status': (p) => this.status(p.refresh),
     'cloudAccount.signIn': () => { location.assign(signInUrl()); return { url: `${this.origin}${signInUrl()}`, state: '' }; },
     'cloudAccount.signOut': () => this.signOut(),
+    'cloudAccount.deleteAccount': async () => { await this.act(() => this.api.deleteAccount()); return this.signOut(); },
     'cloudAccount.checkout': (p) => this.act(() => this.api.checkout(p)),
     'cloudAccount.addComputer': (p) => this.act(() => this.api.addComputer(p)),
     'cloudAccount.renameComputer': (p) => this.act(() => this.api.renameComputer(p.computer, p.name), true),
@@ -367,7 +390,8 @@ export class WebCore implements GatewayLike {
     'cloudAccount.desktopLink': (p) => this.act(() => this.api.desktopLink(this.on(p.computer ? computerSlot(p.computer) : p.team))),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },
     'cloudAccount.notices': (p) => this.act(() => this.api.notices(p.after, this.on(p.computer ? computerSlot(p.computer) : p.team))),
-    'cloudAccount.accessLog': (p) => this.act(() => this.api.accessLog(this.on(p.computer ? computerSlot(p.computer) : p.team))),
+    // the account's own cloud is its brain (no computer of its own): the brain's log
+    'cloudAccount.accessLog': (p) => this.act(() => (!p.computer && !p.team && this.view.brain === true && !hasComputer(this.view) ? this.api.brainAccessLog() : this.api.accessLog(this.on(p.computer ? computerSlot(p.computer) : p.team)))),
     'cloudAccount.exportStart': (p) => this.act(() => this.api.exportStart(this.on(p.computer ? computerSlot(p.computer) : p.team)), true),
     'cloudAccount.backups': (p) => this.act(() => this.api.backups(this.on(p.computer ? computerSlot(p.computer) : p.team))),
     'cloudAccount.repair': (p) => { const { team, computer, ...b } = p; return this.act(() => this.api.repair(b, this.on(computer ? computerSlot(computer) : team)), true); },

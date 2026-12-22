@@ -489,6 +489,13 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     case 'cloudAccount.updated':
     case 'cloudAccount.notice':
       return;
+    /* the account's cloud brain, through the Mac: features/brain keeps it */
+    case 'brain.updated':
+    case 'brain.entry':
+    case 'brain.live':
+    case 'brain.notice':
+    case 'brain.resync':
+      return;
     /* a sign-in run on this computer for a device elsewhere: its dialog follows it (features/cloud/CloudAgentLogin) */
     case 'provider.login':
       return;
@@ -499,6 +506,10 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     case 'heyAppu.state':
     case 'heyAppu.safety':
     case 'heyAppu.draw':
+      return;
+    /* a cloud account's computer on demand: its own screen reads these */
+    case 'sandbox.status':
+    case 'sandbox.presence':
       return;
 
     default: {

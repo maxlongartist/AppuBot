@@ -920,6 +920,7 @@ export default {
   'shared.app.noBots': 'ไม่มีบอท',
   'shared.app.someBots': 'บอท {count} จาก {total}',
   'shared.cloud.shape': 'RAM {memory} GB · {cpu} vCPU · ดิสก์ {disk} GB',
+  'shared.cloud.shapeStorage': 'RAM {memory} GB · {cpu} vCPU · พื้นที่เก็บข้อมูล {disk} GB',
   'shared.cloud.shapeShort': '{memory} GB / {cpu} vCPU',
   'shared.cloud.aMonth': 'ต่อเดือน',
   'shared.cloud.aYear': 'ต่อปี',

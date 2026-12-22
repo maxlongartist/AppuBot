@@ -139,6 +139,19 @@ describe('streaming', () => {
     expect(seen[0]!.headers.authorization).toBeUndefined();
   });
 
+  it('tells Anthropic\'s cache writes apart from its reads, both counted in the input', async () => {
+    const { fetch } = fakeFetch(() => sse([
+      { type: 'message_start', message: { usage: { input_tokens: 5, output_tokens: 1, cache_read_input_tokens: 100, cache_creation_input_tokens: 40 } } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'Hi' } },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 3, input_tokens: 5 } },
+      { type: 'message_stop' },
+    ], true));
+    const c: Connection = { api: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-ant' };
+    const out = await collect(streamModel(c, { model: 'm', messages: [{ role: 'user', content: 'hi' }] }, { fetch }));
+    expect(out.find((e) => e.type === 'usage')).toEqual({ type: 'usage', usage: { inputTokens: 145, outputTokens: 3, cachedTokens: 100, cacheWriteTokens: 40 } });
+  });
+
   it('turns a refusal into a ModelApiError with the server\'s own message', async () => {
     const { fetch } = fakeFetch(() => Response.json({ error: { message: 'Invalid API key' } }, { status: 401 }));
     await expect(completeModel({ api: 'chat', baseUrl: 'https://x.test/v1', apiKey: 'bad' }, { model: 'm', messages: [] }, { fetch }))

@@ -9,6 +9,7 @@ import { getState, setState } from '../../lib/store';
 import { signInToCloud, useCloud } from '../cloud/cloudAccount';
 import { switchComputer } from '../cloud/cloudClient';
 import { markCloudWelcomed } from '../cloud/CloudWelcome';
+import { useBrainOffer } from '../brain/BrainChatNotice';
 import { markWhatsNewSeen } from '../whatsNew/WhatsNew';
 import { AgentsStep } from './AgentsStep';
 import { CloudSetupStep } from './CloudSetupStep';
@@ -69,7 +70,9 @@ export function Onboarding() {
   useT();
   const view = useCloud((s) => s.view);
   const supported = useCloud((s) => s.supported);
-  const stage = cloudStage(view);
+  // the account's cloud brain: its free week over shows the plans in place of trying it
+  const brainEnded = useBrainOffer()?.kind === 'ended';
+  const stage = cloudStage(view, Date.now(), { freeEnded: brainEnded });
   const [step, setStep] = useState<OnboardingStep>(() => knownStep(savedStep(), { offer: true, permissions: COMPUTER_USE }));
   const [dir, setDir] = useState(1);
   const [finishing, setFinishing] = useState(false);

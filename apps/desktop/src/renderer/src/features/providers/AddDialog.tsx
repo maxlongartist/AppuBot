@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CUSTOM_PRESET_ID, presetApis, presetBaseUrl, type PresetNote, type ProviderPreset } from '@appubot/connections';
-import { ENDPOINT_PRESETS, USAGE_COMMAND_MAX, type EndpointApi, type EndpointKind, type ModelEndpoint } from '@appubot/protocol';
+import { ENDPOINT_PRESETS, USAGE_COMMAND_MAX, type EndpointApi, type EndpointKind, type ModelEndpoint, type PlanId } from '@appubot/protocol';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, Search } from '../../components/ui/icons';
 import { Badge, Button, Dialog, FIELD_LABEL, Field, Icon, Input, SETTINGS_CARD, SETTINGS_ROW_DESCRIPTION, SettingsSegmented, Switch, Textarea, cn } from '../../components/ui';
 import { call } from '../../lib/actions';
@@ -11,7 +11,10 @@ import { byId, pushToast, setState, upsertBy, useStore } from '../../lib/store';
 import { ProviderActions, ProviderStatusBadge, refreshProviders } from './ProviderRow';
 import { reloadEndpoints, useEndpoints } from './endpoints';
 import { AddMark } from './providerLogos';
-import { buildAddCatalog, isAdded, isUnavailable, searchAdd, type AddItem, type AgentWay, type Way } from './addCatalog';
+import { buildAddCatalog, isAdded, isUnavailable, planItem, searchAdd, type AddItem, type AgentWay, type Way } from './addCatalog';
+import { useBrainOn } from '../brain/brainStore';
+import { PlanPane } from '../brain/PlanPane';
+import { loadPlans, usePlans } from '../brain/planStore';
 import type { Registry } from './RegistryCatalog';
 import { machineParams, t, tn, useT } from '../../lib/i18n';
 
@@ -22,7 +25,7 @@ import { machineParams, t, tn, useT } from '../../lib/i18n';
  * computer, a server of the person's own, or an agent command of their own (`providers.upsert`).
  */
 
-type Step = { kind: 'list' } | { kind: 'item'; item: AddItem } | { kind: 'edit'; endpoint: ModelEndpoint };
+type Step = { kind: 'list' } | { kind: 'item'; item: AddItem; way?: number } | { kind: 'edit'; endpoint: ModelEndpoint };
 
 /** Where a form puts its buttons: the dialog's footer (`at`), submitting the form by its id like every dialog's. */
 interface Actions { at: HTMLElement | null; formId: string; onCancel: () => void }
@@ -42,6 +45,7 @@ function wayLabel(w: Way): string {
   if (w.kind === 'agent') return t('agents.add.agent');
   if (w.kind === 'key') return w.preset.kind === 'plan' ? t('agents.add.plan') : t('agents.add.key');
   if (w.kind === 'local') return t('agents.add.local');
+  if (w.kind === 'plan') return t('brain.plan.way');
   return '';
 }
 const NOTE_KEY: Record<PresetNote, Parameters<typeof t>[0]> = {
@@ -431,8 +435,8 @@ function AgentForm({ onDone, actions }: { onDone: () => void; actions: Actions }
 }
 
 /** The way picker for a brand with several (Agent · Key), then that way's pane. */
-function ItemPane({ item, registry, onDone, actions }: { item: AddItem; registry: Registry; onDone: () => void; actions: Actions }) {
-  const [at, setAt] = useState(0);
+function ItemPane({ item, registry, onDone, actions, way: first = 0 }: { item: AddItem; registry: Registry; onDone: () => void; actions: Actions; way?: number }) {
+  const [at, setAt] = useState(first);
   const way = item.ways[at] ?? item.ways[0]!;
   return (
     <div className="flex flex-col gap-4">
@@ -448,16 +452,34 @@ function WayPane({ way, registry, onDone, actions }: { way: Way; registry: Regis
   if (way.kind === 'agent') return <AgentPane way={way} registry={registry} actions={actions} />;
   if (way.kind === 'key') return <EndpointForm type="openai" preset={way.preset} onDone={onDone} actions={actions} />;
   if (way.kind === 'local') return <EndpointForm type={way.type} onDone={onDone} actions={actions} />;
+  if (way.kind === 'plan') return <PlanPane plan={way.plan} actions={actions} />;
   if (way.kind === 'server') return <EndpointForm type="openai" onDone={onDone} actions={actions} />;
   return <AgentForm onDone={onDone} actions={actions} />;
 }
 
-/** `edit`: open straight at a saved model connection; else the list. */
-export function AddDialog({ registry, edit, onClose }: { registry: Registry; edit?: ModelEndpoint; onClose: () => void }) {
+/** `edit`: open straight at a saved model connection; `plan`: at a cloud plan's sign-in; else the list. */
+export function AddDialog({ registry, edit, plan, onClose }: { registry: Registry; edit?: ModelEndpoint; plan?: PlanId; onClose: () => void }) {
   const tr = useT();
   const providers = useStore((s) => s.providers);
-  const items = useMemo(() => buildAddCatalog({ providers, agents: registry.agents, unavailable: registry.unavailable }), [providers, registry.agents, registry.unavailable]);
-  const [step, setStep] = useState<Step>(edit ? { kind: 'edit', endpoint: edit } : { kind: 'list' });
+  const brainOn = useBrainOn();
+  const offered = usePlans((s) => s.view?.plans);
+  const plans = useMemo(() => (brainOn && offered ? offered.map((p) => p.plan) : undefined), [brainOn, offered]);
+  useEffect(() => { if (brainOn) void loadPlans(); }, [brainOn]);
+  const items = useMemo(() => buildAddCatalog({ providers, agents: registry.agents, unavailable: registry.unavailable, plans }), [providers, registry.agents, registry.unavailable, plans]);
+  const [step, setStep] = useState<Step>(() => {
+    if (edit) return { kind: 'edit', endpoint: edit };
+    const at = plan ? planItem(items, plan) : null;
+    return at ? { kind: 'item', item: at.item, way: at.way } : { kind: 'list' };
+  });
+  // a plan asked for before the plans were read: opened once they are
+  const waitingFor = useRef(step.kind === 'list' ? plan : undefined);
+  useEffect(() => {
+    if (!waitingFor.current) return;
+    const at = planItem(items, waitingFor.current);
+    if (!at) return;
+    waitingFor.current = undefined;
+    setStep({ kind: 'item', item: at.item, way: at.way });
+  }, [items]);
   // the forms put their buttons in the footer, like every other dialog's
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const actions: Actions = { at: footer, formId: useId(), onCancel: onClose };
@@ -483,7 +505,7 @@ export function AddDialog({ registry, edit, onClose }: { registry: Registry; edi
     >
       {step.kind === 'list' ? <List items={items} onOpen={(item) => setStep({ kind: 'item', item })} />
         : step.kind === 'edit' ? <EndpointForm type={step.endpoint.kind} {...(editPreset ? { preset: editPreset } : {})} edit={step.endpoint} onDone={onClose} actions={actions} />
-          : <ItemPane key={step.item.key} item={step.item} registry={registry} onDone={onClose} actions={actions} />}
+          : <ItemPane key={step.item.key} item={step.item} registry={registry} onDone={onClose} actions={actions} {...(step.way !== undefined ? { way: step.way } : {})} />}
     </Dialog>
   );
 }

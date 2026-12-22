@@ -10,6 +10,8 @@ import { SkillsPanel } from '../../features/skills/SkillsPanel';
 import { MemoryPanel } from '../../features/memory/MemoryPanel';
 import { RoutinesPanel } from '../../features/routines/RoutinesPanel';
 import { FilesPanel } from '../../features/files/FilesPanel';
+import { BrainFilesPanel } from '../../features/brain/BrainFiles';
+import { useBrainOnScreen } from '../../features/brain/BrainChatNotice';
 import { ComputerPanel } from '../../features/cloud/ComputerPanel';
 import { BrowserPanel } from '../../features/browser/BrowserPanel';
 import { useCloudLink } from '../../features/cloud/cloudClient';
@@ -53,7 +55,7 @@ function Body({ tab, remote }: { tab: RightTab; remote: boolean }) {
     case 'skills': return <SkillsPanel />;
     case 'memory': return <MemoryPanel />;
     case 'routines': return <RoutinesPanel />;
-    case 'files': return <FilesPanel />;
+    case 'files': return <FilesTab />;
     case 'computer': return <ComputerPanel />;
     case 'browser': return <BrowserPanel />;
   }
@@ -215,7 +217,7 @@ export function RightPanel() {
               <PanelBox section={t('nav.panel.skills')} icon={Blocks} tone="#f5a524" label={t('nav.panel.box.skills')} sub={t('nav.panel.box.skillsSub')} open={box === 'skills'} onToggle={() => toggle('skills')}><SkillsPanel /></PanelBox>
               <PanelBox section={t('nav.panel.memory')} icon={Brain} tone="#ec4899" label={t('nav.panel.box.memory')} sub={t('nav.panel.box.memorySub')} open={box === 'memory'} onToggle={() => toggle('memory')}><MemoryPanel /></PanelBox>
               <PanelBox section={t('nav.panel.routines')} icon={AlarmClock} tone="#22c55e" label={t('nav.panel.box.routines')} sub={t('nav.panel.box.routinesSub')} open={box === 'routines'} onToggle={() => toggle('routines')}><RoutinesPanel /></PanelBox>
-              <PanelBox section={t('nav.panel.files')} icon={Folder} tone="#fb8c3c" label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesPanel /></PanelBox>
+              <PanelBox section={t('nav.panel.files')} icon={Folder} tone="#fb8c3c" label={t('nav.panel.box.files')} sub={t('nav.panel.box.filesSub')} open={box === 'files'} onToggle={() => toggle('files')}><FilesTab /></PanelBox>
             </div>
           </div>
         ) : <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>}
@@ -223,4 +225,9 @@ export function RightPanel() {
       <ResizeHandle side="left" label={t('nav.panel.resize')} width={width} min={Math.min(320, maxWidth)} max={maxWidth} onWidth={(w) => setState({ rightWidth: w })} onReset={() => setState({ rightWidth: 380 })} />
     </aside>
   );
+}
+
+/** The Files tab: the bot's files, or with the cloud brain on screen the account's saved home on the cloud. */
+function FilesTab() {
+  return useBrainOnScreen() ? <BrainFilesPanel /> : <FilesPanel />;
 }

@@ -54,6 +54,7 @@ export * from './launchGift';
 export * from './releases';
 export * from './mathDelimiters';
 export * from './usage';
+export * from './usageSummary';
 export * from './limits';
 export * from './credits';
 export * from './images';

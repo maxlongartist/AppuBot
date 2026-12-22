@@ -510,6 +510,10 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     /* a cloud account's computer on demand: its own screen reads these */
     case 'sandbox.status':
     case 'sandbox.presence':
+    case 'sandbox.computers':
+      return;
+    /* a cloud account's Usage Credits: the pages that show them read these */
+    case 'credits.updated':
       return;
 
     default: {

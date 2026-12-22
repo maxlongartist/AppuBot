@@ -689,6 +689,7 @@ export default {
   'onboarding.cloud.ready': '{name} तैयार है',
   'onboarding.cloud.welcomeBack': 'फिर से स्वागत है',
   'onboarding.cloud.readyBody': 'आपके बॉट वहाँ दिन-रात काम करते हैं, Claude के साथ। आप कभी भी कंप्यूटर मेन्यू से {thisMachine} को भी सेट अप कर सकते हैं।',
+  'onboarding.cloud.readyBodyCredits': 'आपके बॉट वहाँ दिन-रात काम करते हैं। आप कभी भी कंप्यूटर मेन्यू से {thisMachine} को भी सेट अप कर सकते हैं।',
   'onboarding.cloud.open': 'इसे खोलें',
   'onboarding.cloud.heldNote': 'सेट अप पूरा होने पर सेटिंग्स में बिलिंग बताएगा कि क्या करना है।',
   'onboarding.cloud.ownForNow': 'अभी के लिए {thisMachine} को सेट अप करें',

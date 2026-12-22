@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { BRAIN_FREE_DAYS, setupComputer, setupTrialTerms, trialTry, withMachine } from '@appubot/chat-core';
+import { BRAIN_FREE_DAYS, plansGiveCredits, setupComputer, setupTrialTerms, trialTry, withMachine } from '@appubot/chat-core';
 import { Check, Cloud, ExternalLink, type IconComponent } from '../../components/ui/icons';
 import { Button, Icon, StatusOrb } from '../../components/ui';
 import { buyCloud, loadCloud, signInToCloud, useCloud } from '../cloud/cloudAccount';
@@ -52,6 +52,7 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
   const t = useT();
   const { thisMachine } = machineParams();
   const busy = useCloud((s) => s.busy);
+  const credits = useCloud((s) => plansGiveCredits(s.view?.catalog));
   const waiting = stage.kind === 'loading' || stage.kind === 'sign-in' || stage.kind === 'making' || (stage.kind === 'plans' && !!pick);
   useEffect(() => {
     if (!waiting) return;
@@ -124,7 +125,7 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
         return {
           mark: <Mark icon={Check} tone="success" />,
           title: t('onboarding.cloud.ready', { name: stage.name }),
-          body: t('onboarding.cloud.readyBody', { thisMachine }),
+          body: t(credits ? 'onboarding.cloud.readyBodyCredits' : 'onboarding.cloud.readyBody', { thisMachine }),
           primary: { title: t('onboarding.cloud.open'), loading: opening, onClick: () => onOpen(stage.team) },
           second: useOwn,
         };

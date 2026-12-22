@@ -75,6 +75,40 @@ describe('request bodies', () => {
     });
     expect(anthropicBody({ model: 'm', messages: [{ role: 'user', content: 'hi' }] }).max_tokens).toBe(8192);
   });
+
+  it('asks a Messages server to cache a conversation that goes on: its tools, its system prompt and what was said so far', () => {
+    const mark = { cache_control: { type: 'ephemeral' } };
+    const body = anthropicBody({ ...REQ, tools: [{ name: 'first', parameters: { type: 'object' } }, ...REQ.tools!], cache: true });
+    expect(body.system).toEqual([{ type: 'text', text: 'Be brief.', ...mark }]);
+    expect(body.tools).toMatchObject([{ name: 'first' }, { name: 'look', ...mark }]);
+    expect((body.messages as { content: unknown[] }[]).at(-1)!.content).toEqual([{ type: 'tool_result', tool_use_id: 't1', content: 'seen', ...mark }]);
+    expect(JSON.stringify(body).split('cache_control')).toHaveLength(4);
+    expect(JSON.stringify(anthropicBody(REQ))).not.toContain('cache_control');
+  });
+
+  it('gives a tool’s picture to the model in each shape', () => {
+    const req: ModelRequest = { model: 'm', messages: [
+      { role: 'user', content: 'Look' }, { role: 'assistant', content: [{ type: 'tool-call', id: 't1', name: 'shot', input: {} }, { type: 'tool-call', id: 't2', name: 'shot', input: {} }] },
+      { role: 'tool', toolCallId: 't1', content: [{ type: 'text', text: 'the page' }, { type: 'image', mediaType: 'image/png', data: 'AAAA' }] },
+      { role: 'tool', toolCallId: 't2', content: 'nothing' },
+    ] };
+    expect((anthropicBody(req).messages as { content: unknown[] }[]).at(-1)!.content).toEqual([
+      { type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'the page' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }] },
+      { type: 'tool_result', tool_use_id: 't2', content: 'nothing' },
+    ]);
+    expect((responsesBody(req).input as unknown[]).at(-2)).toEqual({ type: 'function_call_output', call_id: 't1', output: [{ type: 'input_text', text: 'the page' }, { type: 'input_image', image_url: 'data:image/png;base64,AAAA' }] });
+    // Chat Completions takes text alone from a tool: the picture follows every answer of the step
+    expect((chatBody(req).messages as unknown[]).slice(-3)).toEqual([
+      { role: 'tool', tool_call_id: 't1', content: 'the page' }, { role: 'tool', tool_call_id: 't2', content: 'nothing' },
+      { role: 'user', content: [{ type: 'text', text: 'The pictures the tools above gave:' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] },
+    ]);
+  });
+
+  it('sends reasoning back with the calls it led to, only where the server wants it', () => {
+    const req: ModelRequest = { model: 'm', messages: [{ role: 'user', content: 'q' }, { role: 'assistant', content: [{ type: 'reasoning', text: 'so' }, { type: 'tool-call', id: 't1', name: 'look', input: {} }] }, { role: 'tool', toolCallId: 't1', content: 'seen' }] };
+    expect((chatBody(req, { replayReasoning: true }).messages as unknown[])[1]).toMatchObject({ role: 'assistant', reasoning_content: 'so', tool_calls: [{ id: 't1' }] });
+    for (const body of [chatBody(req), responsesBody(req), anthropicBody(req)]) expect(JSON.stringify(body)).not.toContain('"so"');
+  });
 });
 
 describe('streaming', () => {
@@ -150,6 +184,22 @@ describe('streaming', () => {
     const c: Connection = { api: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-ant' };
     const out = await collect(streamModel(c, { model: 'm', messages: [{ role: 'user', content: 'hi' }] }, { fetch }));
     expect(out.find((e) => e.type === 'usage')).toEqual({ type: 'usage', usage: { inputTokens: 145, outputTokens: 3, cachedTokens: 100, cacheWriteTokens: 40 } });
+  });
+
+  it('a stream that drops before its end is a failure to try again, never a finished answer', async () => {
+    const dropped: [Connection['api'], object[], boolean][] = [
+      ['chat', [{ choices: [{ delta: { content: 'The answer is' } }] }], false],
+      ['chat', [{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c', function: { name: 'look', arguments: '{"at"' } }] } }] }], false],
+      ['responses', [{ type: 'response.output_text.delta', delta: 'The answer is' }], false],
+      ['anthropic', [{ type: 'message_start', message: { usage: { input_tokens: 3 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'The answer is' } }], true],
+    ];
+    for (const [api, events, named] of dropped) {
+      const { fetch } = fakeFetch(() => sse(events, named));
+      const out: ModelEvent[] = [];
+      await expect((async () => { for await (const e of streamModel({ api, baseUrl: 'https://x.test/v1' }, { model: 'm', messages: [{ role: 'user', content: 'hi' }] }, { fetch })) out.push(e); })())
+        .rejects.toMatchObject({ name: 'ModelApiError', status: 0, retryable: true, message: 'The answer was cut off before it finished.' });
+      expect(out.some((e) => e.type === 'tool-call' || e.type === 'finish')).toBe(false);
+    }
   });
 
   it('turns a refusal into a ModelApiError with the server\'s own message', async () => {

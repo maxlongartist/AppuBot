@@ -12,10 +12,9 @@ import { ProviderActions, ProviderStatusBadge, refreshProviders } from './Provid
 import { reloadEndpoints, useEndpoints } from './endpoints';
 import { AddMark } from './providerLogos';
 import { buildAddCatalog, isAdded, isLocked, isUnavailable, planItem, searchAdd, type AddItem, type AgentWay, type Way } from './addCatalog';
-import { useBrainOn } from '../brain/brainStore';
 import { LockedMark } from '../billing/Locked';
 import { PlanPane } from '../brain/PlanPane';
-import { loadPlans, usePlans } from '../brain/planStore';
+import { loadPlans, usePlans, usePlansHere } from '../brain/planStore';
 import type { Registry } from './RegistryCatalog';
 import { machineParams, t, tn, useT } from '../../lib/i18n';
 
@@ -463,10 +462,10 @@ function WayPane({ way, registry, onDone, actions }: { way: Way; registry: Regis
 export function AddDialog({ registry, edit, plan, onClose }: { registry: Registry; edit?: ModelEndpoint; plan?: PlanId; onClose: () => void }) {
   const tr = useT();
   const providers = useStore((s) => s.providers);
-  const brainOn = useBrainOn();
+  const plansHere = usePlansHere();
   const offered = usePlans((s) => s.view?.plans);
-  const plans = useMemo(() => (brainOn && offered ? offered.map((p) => p.plan) : undefined), [brainOn, offered]);
-  useEffect(() => { if (brainOn) void loadPlans(); }, [brainOn]);
+  const plans = useMemo(() => (plansHere && offered ? offered.map((p) => p.plan) : undefined), [plansHere, offered]);
+  useEffect(() => { if (plansHere) void loadPlans(); }, [plansHere]);
   const items = useMemo(() => buildAddCatalog({ providers, agents: registry.agents, unavailable: registry.unavailable, plans }), [providers, registry.agents, registry.unavailable, plans]);
   const [step, setStep] = useState<Step>(() => {
     if (edit) return { kind: 'edit', endpoint: edit };

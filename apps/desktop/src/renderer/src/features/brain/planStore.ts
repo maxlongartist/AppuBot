@@ -1,7 +1,8 @@
 /**
  * The person's own AI plans for the cloud computers (protocol `planSignIn.ts`), through the Mac's core
- * (`brain.plan*`): each plan and its connection, the sign-in in progress followed until it ends, the code a maker's
- * page shows sent back, a disconnect. Only while the account's brain is on; a sign-in keeps going with the Add dialog closed.
+ * (`brain.plan*`; in the web app the page itself, web/webCore.ts): each plan and its connection, the sign-in in
+ * progress followed until it ends, the code a maker's page shows sent back, a disconnect. Only while the account's
+ * brain is on; a sign-in keeps going with the Add dialog closed.
  */
 import { create } from 'zustand';
 import { PLAN_SIGN_IN_ENDED, type PlanId, type PlanSignIn, type PlansView } from '@appubot/protocol';
@@ -9,7 +10,8 @@ import { errorMessage } from '../../lib/gateway';
 import { pushToast, ui } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { openedPlans } from '../billing/Locked';
-import { brainCall, onBrainNotice, useBrain } from './brainStore';
+import { brainCall, onBrainNotice, useBrain, useBrainOn } from './brainStore';
+import { useWebBrainShown } from './webBrainStatus';
 
 export const PLAN_NAMES: Record<PlanId, string> = { chatgpt: 'ChatGPT', claude: 'Claude', copilot: 'GitHub Copilot', grok: 'Grok', cursor: 'Cursor' };
 
@@ -31,6 +33,13 @@ export interface PlanStore {
 }
 
 export const usePlans = create<PlanStore>()(() => ({ view: null, signIn: null, busy: {}, failed: {}, openAt: null }));
+
+/** The AI plans can be connected here: the account's brain is on, in the desktop app or a tab. */
+export function usePlansHere(): boolean {
+  const mac = useBrainOn();
+  const web = useWebBrainShown();
+  return mac || web;
+}
 
 /** Opens Settings › Agents › Add at a cloud plan. */
 export function openPlan(plan: PlanId): void {

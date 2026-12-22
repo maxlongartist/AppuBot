@@ -9,7 +9,7 @@
  * Each browser pairs once with each cloud computer as a device of its own ("Chrome on Mac"); the device token and the
  * pinned key are kept in this origin's IndexedDB under the account, and forgotten at sign-out.
  */
-import { BrainClient, CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, sandboxDesktopLink, type CloudScope } from '@appubot/client';
+import { BrainClient, CloudApi, CloudApiError, PlansApiError, PlansClient, cloudDirectUrl, directSession, relayFetch, sandboxDesktopLink, type CloudScope } from '@appubot/client';
 import {
   SettingsSchema, fromBase64Url, marketItemOf, newId, setChannelCipher, webCryptoChannelCipher,
   type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
@@ -88,6 +88,8 @@ export class WebCore implements GatewayLike {
   private seq = 0;
   private settings: Settings;
   private api: CloudApi;
+  /** the person's own AI plans for the cloud computers, with the page's own session */
+  private plans: PlansClient;
   private view: CloudAccountView = { signedIn: false, paired: false };
   private reading: Promise<CloudAccountView> | null = null;
   private pairings: Record<string, Pairing> = {};
@@ -110,6 +112,7 @@ export class WebCore implements GatewayLike {
     // (the cookie is the session: webFetch drops the bearer this placeholder makes)
     const brain = new BrainClient({ baseUrl: `${origin}${WEB_BASE}`, token: () => 'cookie', fetch: webFetch() });
     setWebBrainStatusSource(() => brain.status());
+    this.plans = new PlansClient({ baseUrl: `${origin}${WEB_BASE}`, token: () => 'cookie', fetch: webFetch() });
   }
 
   /** Asks the brain's gateway whether it answers for this account, while the account's brain is on (then every WIRE_CHECK_MS). */
@@ -295,6 +298,8 @@ export class WebCore implements GatewayLike {
       if (after) void this.refresh();
       return r;
     } catch (e) {
+      // a plan's refusal keeps its code: `plan_required` opens the plans (features/billing/Locked.tsx)
+      if (e instanceof PlansApiError) throw new GatewayError(e.code === 'unauthorized' ? 'signed_out' : e.code, e.message);
       if (e instanceof CloudApiError) throw new GatewayError(e.code === 'unauthorized' ? 'signed_out' : e.code === 'not_ready' ? e.code : 'cloud_error', e.message);
       throw e;
     }
@@ -409,6 +414,12 @@ export class WebCore implements GatewayLike {
     'cloudAccount.sandboxStart': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStart(p); }),
     'cloudAccount.sandboxStop': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxStop(p); }),
     'cloudAccount.sandboxScreen': (p) => this.act(() => { this.needBrainOwn(); return this.api.sandboxScreen(p); }),
+    'brain.plans': () => this.act(() => this.plans.list()),
+    'brain.planSignIn': (p) => this.act(() => this.plans.signIn(p.plan)),
+    'brain.planSignInGet': (p) => this.act(() => this.plans.signInGet(p.id)),
+    'brain.planSignInCode': (p) => this.act(() => this.plans.signInCode(p.id, p.code)),
+    'brain.planSignInCancel': (p) => this.act(() => this.plans.signInCancel(p.id)),
+    'brain.planDisconnect': (p) => this.act(() => this.plans.disconnect(p.plan)),
     'cloudAccount.credits': () => this.act(() => this.api.credits()),
     'cloudAccount.creditsHistory': (p) => this.act(() => this.api.creditsHistory(p.cursor)),
     'cloudAccount.start': async (p) => { const slot = p.computer ? computerSlot(p.computer) : p.team; const c = await this.act(() => this.api.start(this.on(slot))); this.publishComputer(slot, c); return c; },

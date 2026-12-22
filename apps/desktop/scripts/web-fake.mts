@@ -8,6 +8,8 @@
  * `FAKE_BRAIN=1` makes the account's cloud its brain, answering the computer's protocol at `/v1/brain/gw` (the plain
  * socket with a ticket, its files and uploads), relayed to the same core, so the web app's cloud slot runs on the brain.
  * `FAKE_SANDBOXES=1` with it: the account has several computers on demand, one for each bot.
+ * The person's AI plans (`/v1/plans`) connect there too, each sign-in done a few seconds after its link shows (Claude's
+ * once its code is sent); `FAKE_PLANS=locked`: as on Free.
  * Nothing here reaches a real service, and every file it writes is under a temporary folder.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -16,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { randomBytes } from 'node:crypto';
-import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer, type SandboxComputer } from '@appubot/protocol';
+import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer, type PlanId, type PlanOption, type PlanSignIn, type SandboxComputer } from '@appubot/protocol';
 import { createCore } from '../src/main/core/app';
 import type { CloudDeps } from '../src/main/core/context';
 import { FakeRuntime } from '../src/main/core/testing/fakeRuntime';
@@ -92,6 +94,25 @@ const server = createServer((req, res) => {
       { id: 'c2', type: 'use', kind: 'computer', credits: -0.38, at: Date.now() - 7_200_000, until: Date.now() - 5_300_000, botName: 'Scout', computer: { cpu: 2, memory: 4 } },
       { id: 'c1', type: 'free', credits: 1, at: Date.now() - 86_400_000 },
     ] });
+    if (BRAIN && path.startsWith('/v1/plans')) {
+      const at = path.slice('/v1/plans'.length).split('/').filter(Boolean);
+      const [a, b, c] = at;
+      if (!a) return json(res, 200, { plans, signIn: planSignIn });
+      if (a === 'sign-in' && b) {
+        if (planSignIn?.id !== b) return json(res, 404, { error: { code: 'not_found', message: 'No such sign-in.' } });
+        if (c === 'cancel') planSignIn = { ...planSignIn, state: 'cancelled' };
+        if (c === 'code') { planSignIn = { ...planSignIn, codeBack: undefined }; planDone(planSignIn, 2_000); }
+        return json(res, 200, planSignIn);
+      }
+      const plan = plans.find((p) => p.plan === a);
+      if (!plan) return json(res, 404, { error: { code: 'not_found', message: 'No such plan.' } });
+      if (b === 'disconnect') { plan.connection = null; return json(res, 200, { ok: true }); }
+      if (plan.locked) return json(res, 403, { error: { code: 'plan_required', message: 'AI plans come with a paid plan.' } });
+      const made: PlanSignIn = { id: `psi_${randomBytes(4).toString('hex')}`, plan: plan.plan, state: 'waiting', ...PLAN_LINKS[plan.plan], expiresAt: Date.now() + 15 * 60_000, message: null, startedAt: Date.now() };
+      planSignIn = made;
+      if (!made.codeBack) planDone(made, 8_000);
+      return json(res, 200, { signIn: made, connection: null });
+    }
     // the computer on demand (protocol sandbox.ts): made a while after a start, its screen `fakeScreen` below, its live socket nothing here
     if (BRAIN && path === '/v1/brain/sandbox' && req.method === 'GET') return json(res, 200, sandboxNow());
     if (SANDBOXES && path === '/v1/brain/sandbox/computers') return json(res, 200, { computers, max: 3 });
@@ -139,6 +160,21 @@ const server = createServer((req, res) => {
     return json(res, 404, { error: { code: 'not_found', message: `No fake for ${path}.` } });
   })().catch((e: unknown) => json(res, 500, { error: { code: 'internal', message: e instanceof Error ? e.message : String(e) } }));
 });
+
+/** the person's own AI plans (protocol planSignIn.ts) */
+const PLAN_LINKS: Record<PlanId, { url: string; code: string | null; codeBack?: true }> = {
+  chatgpt: { url: 'https://auth.openai.com/codex/device', code: 'WDJB-MJHT' }, copilot: { url: 'https://github.com/login/device', code: 'WDJB-MJHT' }, grok: { url: 'https://accounts.x.ai/device', code: 'WDJB-MJHT' },
+  claude: { url: 'https://claude.ai/oauth/authorize?code=true', code: null, codeBack: true }, cursor: { url: 'https://cursor.com/loginDeepControl?mode=login', code: null },
+};
+const plans: PlanOption[] = (Object.keys(PLAN_LINKS) as PlanId[]).map((plan) => ({ plan, signIn: 'device', available: true, ...(process.env.FAKE_PLANS === 'locked' ? { locked: true as const } : {}), connection: null }));
+let planSignIn: PlanSignIn | null = null;
+const planDone = (s: PlanSignIn, ms: number): void => {
+  setTimeout(() => {
+    if (planSignIn?.id !== s.id || planSignIn.state !== 'waiting') return;
+    planSignIn = { ...planSignIn, state: 'done' };
+    plans.find((p) => p.plan === s.plan)!.connection = { plan: s.plan, state: 'connected', account: 'y***@example.com', tier: null, connectedAt: Date.now(), lastUsedAt: null };
+  }, ms);
+};
 
 /** the brain's gateway, played by the core: its routes with the owner's token, as the brain answers with the session */
 const tickets = new Map<string, number>();

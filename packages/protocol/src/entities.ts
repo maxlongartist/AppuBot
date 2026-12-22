@@ -128,6 +128,8 @@ export const ProviderSchema = z.object({
   installing: z.boolean().optional(),
   /** what the agent's install needs that the computer doesn't have: Node.js, for an agent that only installs with npm */
   installNeeds: z.literal('node').optional(),
+  /** the account's plan doesn't have it (a cloud account on Free): shown as locked, and a tap shows the plans */
+  locked: z.literal(true).optional(),
   authStatus: ProviderAuthStatus.default('unknown'),
   /**
    * `kind`: `terminal` logins run in Terminal; `agent` ones the agent does by itself (usually in the browser), after

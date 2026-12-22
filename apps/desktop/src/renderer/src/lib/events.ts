@@ -511,6 +511,9 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     case 'sandbox.status':
     case 'sandbox.presence':
       return;
+    /* a cloud account's Usage Credits: the pages that show them read these */
+    case 'credits.updated':
+      return;
 
     default: {
       const exhaustive: never = event;

@@ -17,6 +17,7 @@ import { PasswordManagerId, PasswordManagerStateSchema, VAULT_SAVE_MANY_MAX, Vau
 import { CloudGatewayEvents, CloudGatewayMethods } from './cloud';
 import { BrainGatewayEvents, BrainGatewayMethods } from './brainGateway';
 import { BrowserEvents, BrowserMethods } from './browser';
+import { SandboxEvents } from './sandbox';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
 import { DashboardEvents, DashboardMethods } from './dashboard';
@@ -1488,6 +1489,8 @@ export const Events = {
   /* Workflows (workflows.ts) */
   ...WorkflowEvents,
   ...WorkflowChatEvents,
+  /* the computer on demand (sandbox.ts) */
+  ...SandboxEvents,
 } as const;
 
 export type EventName = keyof typeof Events;

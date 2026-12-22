@@ -106,6 +106,8 @@ describe('the cloud account', () => {
     const coded = await acc.checkout({ plan: 'pro', interval: 'monthly', code: 'FRIENDS' });
     expect(coded.checkoutUrl).toContain('/checkout/pro:monthly?code=FRIENDS');
     await expect(acc.portal()).rejects.toMatchObject({ code: 'no_subscription' });
+    // the checkout would put it back to being set up three seconds in, while a later test pairs with it
+    fake.settle();
     fake.set('running');
     const v = await acc.status(true);
     expect(v.computer).toMatchObject({ state: 'running', awake: { used: 37.5 }, plan: { id: 'pro', name: 'Pro', interval: 'monthly', shape: { cpu: 4, memory: 8, disk: 20 } }, computer: { hostName: 'AppuBot Cloud', shape: { memory: 8 }, recentWakes: expect.any(Array) } });

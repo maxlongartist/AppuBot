@@ -7,6 +7,7 @@
  * Then `APPUBOT_WEB_BACKEND=http://127.0.0.1:8799 pnpm dev:web` and open http://localhost:5199/app.
  * `FAKE_BRAIN=1` makes the account's cloud its brain, answering the computer's protocol at `/v1/brain/gw` (the plain
  * socket with a ticket, its files and uploads), relayed to the same core, so the web app's cloud slot runs on the brain.
+ * `FAKE_SANDBOXES=1` with it: the account has several computers on demand, one for each bot.
  * Nothing here reaches a real service, and every file it writes is under a temporary folder.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -15,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { randomBytes } from 'node:crypto';
-import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer } from '@appubot/protocol';
+import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer, type SandboxComputer } from '@appubot/protocol';
 import { createCore } from '../src/main/core/app';
 import type { CloudDeps } from '../src/main/core/context';
 import { FakeRuntime } from '../src/main/core/testing/fakeRuntime';
@@ -93,6 +94,23 @@ const server = createServer((req, res) => {
     ] });
     // the computer on demand (protocol sandbox.ts): made a while after a start, its screen `fakeScreen` below, its live socket nothing here
     if (BRAIN && path === '/v1/brain/sandbox' && req.method === 'GET') return json(res, 200, sandboxNow());
+    if (SANDBOXES && path === '/v1/brain/sandbox/computers') return json(res, 200, { computers, max: 3 });
+    if (SANDBOXES && path.startsWith('/v1/brain/sandbox/') && req.method === 'POST') {
+      const body = JSON.parse(await new Promise<string>((ok) => { let b = ''; req.on('data', (c: Buffer) => { b += c; }); req.on('end', () => ok(b)); }) || '{}') as { id?: string; botId?: string; size?: SandboxComputer['size'] };
+      const c = computers.find((x) => (body.id ? x.id === body.id : x.botId === body.botId));
+      if (path.endsWith('/start')) {
+        if (c && c.phase !== 'none') return json(res, 200, c);
+        const made: SandboxComputer = { id: `sbx_${randomBytes(4).toString('hex')}`, size: body.size ?? '2x4', phase: 'starting', startedAt: Date.now(), ...(body.botId ? { botId: body.botId, botName: s.bots.list().find((b) => b.id === body.botId)?.name ?? 'Bot' } : {}), credits: 0, creditsPerHour: 1.18 };
+        setComputers([...computers.filter((x) => x !== c), made]);
+        const at = (phase: SandboxComputer['phase'], ms: number) => setTimeout(() => setComputers(computers.map((x) => (x.id === made.id ? { ...x, phase } : x))), ms);
+        at('restoring', SANDBOX_MAKE_MS / 2);
+        at('ready', SANDBOX_MAKE_MS);
+        return json(res, 200, made);
+      }
+      if (path.endsWith('/stop')) { if (c) setComputers(computers.filter((x) => x !== c)); return json(res, 200, { phase: 'none' }); }
+      if (c?.phase !== 'ready') return json(res, 409, { error: { code: 'not_ready', message: 'The computer isn’t ready yet.' } });
+      return json(res, 200, { desktop: `ws://127.0.0.1:${PORT}/websockify?a37_token=fake`, live: 'ws://127.0.0.1:1/live', expiresAt: Date.now() + 60_000 });
+    }
     if (BRAIN && path === '/v1/brain/sandbox/start' && req.method === 'POST') { if (sandbox.phase === 'none') { sandboxFails = false; setSandbox('starting'); } return json(res, 200, sandboxNow()); }
     if (BRAIN && path === '/v1/brain/sandbox/stop' && req.method === 'POST') { sandboxFails = url.searchParams.has('fail'); setSandbox('none'); return json(res, 200, sandboxNow()); }
     if (BRAIN && path === '/v1/brain/sandbox/screen' && req.method === 'POST') {
@@ -124,6 +142,16 @@ const server = createServer((req, res) => {
 
 /** the brain's gateway, played by the core: its routes with the owner's token, as the brain answers with the session */
 const tickets = new Map<string, number>();
+const SANDBOXES = BRAIN && process.env.FAKE_SANDBOXES === '1';
+let computers: SandboxComputer[] = SANDBOXES ? [
+  { id: 'sbx_1', size: '2x4', phase: 'ready', startedAt: now - 72 * 60_000, botId: s.bots.list().find((b) => b.name === 'Scout')!.id, botName: 'Scout', busy: true, credits: 1.42, creditsPerHour: 1.18 },
+  { id: 'sbx_2', size: '4x16', phase: 'ready', startedAt: now - 9 * 60_000, credits: 0.62, creditsPerHour: 4.12 },
+] : [];
+/** a change of the list, told as the brain tells it (`sandbox.computers`) */
+function setComputers(next: SandboxComputer[]): void {
+  computers = next;
+  for (const ws of wire.clients) if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'event', event: 'sandbox.computers', payload: { computers, max: 3 }, seq: 0 }));
+}
 const SANDBOX_MAKE_MS = Number(process.env.FAKE_SANDBOX_MS ?? 20_000);
 let sandbox: { phase: 'none' | 'starting' | 'restoring' | 'ready' | 'saving'; since: number } = { phase: 'none', since: Date.now() };
 /** the last one ended with an error (`POST /v1/brain/sandbox/stop?fail=1`), as when a home didn't load */

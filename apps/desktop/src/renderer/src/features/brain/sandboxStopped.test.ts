@@ -18,6 +18,8 @@ vi.mock('../../lib/gateway', async (orig) => ({
     call: async (method: string) => {
       calls.push(method);
       if (method === 'cloudAccount.desktopLink') throw refusal;
+      // a backend that keeps only one
+      if (method === 'cloudAccount.sandboxComputers') return null;
       return status;
     },
   }),
@@ -39,7 +41,7 @@ describe('Open desktop on a computer on demand that can’t start', () => {
     wantScreen('viewer', { full: true });
     await vi.waitFor(() => expect(useScreen.getState()).toMatchObject({ phase: 'failed', why: words }));
     expect(getState().toasts).toEqual([]);
-    expect(calls).toEqual(['cloudAccount.desktopLink', 'cloudAccount.sandbox']);
+    expect(calls).toEqual(['cloudAccount.desktopLink', 'cloudAccount.sandbox', 'cloudAccount.sandboxComputers']);
 
     // the error is over, and the link fails for a reason of its own
     status = { phase: 'ready' };

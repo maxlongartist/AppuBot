@@ -60,6 +60,8 @@ export interface ScreenState {
   team?: string;
   /** a bot's own screen on the computer (its id; absent: the computer's own screen) */
   screen?: string;
+  /** one of the account's computers on demand (its id; absent: the computer itself) */
+  sandbox?: string;
   /** the last picture (a data URL) shown while reconnecting or paused */
   lastFrame?: string;
   /** the computer's screen size in pixels (its framebuffer), once known: the full viewer fits a box of its shape */
@@ -73,7 +75,7 @@ export const useScreen = create<ScreenState>()(() => ({ phase: 'idle', why: '', 
  * is taken as the screen opens, since its terminal or browser waits for you there). `control`: the id of the screen control this window
  * holds now (the chats say "Paused while you’re in control").
  */
-export const useCloudDesktop = create<{ open: boolean; team?: string; screen?: string; teach: boolean; signIn?: string; control?: string; from?: DOMRect }>()(() => ({ open: false, teach: false }));
+export const useCloudDesktop = create<{ open: boolean; team?: string; screen?: string; sandbox?: string; teach: boolean; signIn?: string; control?: string; from?: DOMRect }>()(() => ({ open: false, teach: false }));
 
 /** no mouse or keyboard in this window for this long: pause */
 const IDLE_PAUSE_MS = 15 * 60_000;
@@ -83,12 +85,13 @@ const WAKING_MS = 2500;
 const RATE_WINDOW_MS = 2000;
 const RATE_TICK_MS = 500;
 
-interface Want { full: boolean; team?: string; screen?: string; takeControl?: boolean }
+interface Want { full: boolean; team?: string; screen?: string; sandbox?: string; takeControl?: boolean }
 const wants = new ScreenWants<Want>({ change: (list) => reconcile(list), idle: () => stop() });
 
 let running = false;
 let runningTeam: string | undefined;
 let runningScreen: string | undefined;
+let runningSandbox: string | undefined;
 /** every link fetch and connection belongs to one generation; anything from an older one is ignored */
 let gen = 0;
 let client: RFB | null = null;
@@ -175,12 +178,12 @@ function reconcile(list: Want[]): void {
   }
   const fullWant = list.find((w) => w.full);
   const full = !!fullWant;
-  const { team, screen } = fullWant ?? list[0]!;
-  if (running && (runningTeam !== team || runningScreen !== screen)) stop();
+  const { team, screen, sandbox } = fullWant ?? list[0]!;
+  if (running && (runningTeam !== team || runningScreen !== screen || runningSandbox !== sandbox)) stop();
   if (list.some((w) => w.takeControl)) takeOnConnect = true;
   const wasFull = useScreen.getState().full;
-  set({ full, team, screen });
-  if (!running) { start(team, screen); return; }
+  set({ full, team, screen, sandbox });
+  if (!running) { start(team, screen, sandbox); return; }
   // opened again after it failed: asked for anew, not shown failed
   if (full && !wasFull && useScreen.getState().phase === 'failed') { retryScreen(); return; }
   applyMode(full);
@@ -188,10 +191,11 @@ function reconcile(list: Want[]): void {
   if (takeOnConnect && useScreen.getState().phase === 'connected') { takeOnConnect = false; takeControl(); }
 }
 
-function start(team: string | undefined, screen: string | undefined): void {
+function start(team: string | undefined, screen: string | undefined, sandbox: string | undefined): void {
   running = true;
   runningTeam = team;
   runningScreen = screen;
+  runningSandbox = sandbox;
   failures = 0;
   lastTouch = Date.now();
   window.addEventListener('pointermove', touch, LISTEN);
@@ -271,13 +275,13 @@ async function fetchLink(): Promise<void> {
   if (failures && !runningTeam && brainOwnView(useCloud.getState().view)) {
     await loadSandbox();
     if (my !== gen || !running) return;
-    if (sandboxGone()) { refuse(sandboxStopped() ?? t('cloud.screen.dropped')); return; }
+    if (sandboxGone(runningSandbox)) { refuse(sandboxStopped(runningSandbox) ?? t('cloud.screen.dropped')); return; }
   }
   if (!failures) set({ phase: 'linking', why: '' });
-  const l = (await desktopLink(runningTeam)) ?? null;
+  const l = (await desktopLink(runningTeam, runningSandbox)) ?? null;
   if (my !== gen || !running) return;
   if (!l) {
-    const stopped = runningTeam ? undefined : sandboxStopped();
+    const stopped = runningTeam ? undefined : sandboxStopped(runningSandbox);
     if (stopped) { refuse(stopped); return; }
     if (failures) { lost(t('cloud.screen.noLink')); return; }
     set({ phase: 'failed', why: t('cloud.screen.noLink') });

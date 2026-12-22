@@ -44,7 +44,7 @@ import { BrainGateway, isBrainClient } from '../brain/brainGateway';
 import { brainOn } from '../brain/brainStore';
 import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from '../brain/brainWire';
 import { withSandboxLive } from '../brain/sandboxLive';
-import { followSandbox, sandboxReady } from '../brain/brainSandbox';
+import { computerOfBot, followSandbox, sandboxReady, useSandbox } from '../brain/brainSandbox';
 import { followCredits } from '../brain/credits';
 import { loadWebBrainStatus } from '../brain/webBrainStatus';
 
@@ -350,7 +350,8 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
 function wireClient(): GatewayLike {
   // the bot browser on the account's computer on demand goes to that computer's own live socket (brain/sandboxLive.ts)
   const client = withSandboxLive(brainWireClient(), {
-    liveUrl: async () => (await cloudCall('cloudAccount.sandboxScreen', {})).live,
+    computerOf: (botId) => { const list = useSandbox.getState().computers; return list ? computerOfBot(list, botId)?.id ?? '' : undefined; },
+    liveUrl: async (id) => (await cloudCall('cloudAccount.sandboxScreen', id ? { id } : {})).live,
     on: sandboxReady,
     device: { id: IS_WEB ? brainTransport().deviceId() || 'web' : 'desktop', name: IS_WEB ? 'AppuBot on the web' : macName(), platform: IS_WEB ? 'web' : 'desktop' },
   });

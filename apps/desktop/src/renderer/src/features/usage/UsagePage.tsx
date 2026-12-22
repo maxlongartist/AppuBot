@@ -19,6 +19,7 @@ import { useElsewhere } from './useElsewhere';
 import { MachineMeter } from './MachineMeter';
 import { PlanLimits } from './PlanLimits';
 import { CloudLimits } from '../brain/CloudLimits';
+import { SandboxList } from '../brain/SandboxList';
 import { CreditsCard } from '../brain/CreditsCard';
 import { useBrainCloud, useBrainOnScreen } from '../brain/BrainChatNotice';
 import { UsagePicker } from './UsagePicker';
@@ -194,6 +195,7 @@ export function UsagePage() {
           ) : null}
           <CloudLimits compact={narrow} />
           <CreditsCard compact={narrow} />
+          <SandboxList className="usage-card" titleClass="usage-title" />
           <PlanLimits compact={narrow} />
           {brainScreen ? null : !data ? (
             failed || error ? (

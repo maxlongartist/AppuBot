@@ -10,7 +10,7 @@ import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
 import { RpcError } from '../util';
 import { t } from '../i18n';
-import { stepName } from './workflows';
+import { shapeOf, stepName } from './workflows';
 
 /** a step's text on the Allow card and in a run's account, at most */
 const CARD_TEXT = 140;
@@ -20,9 +20,6 @@ const GAP = { x: WORKFLOW_NODE_SIZE.w + 64, y: WORKFLOW_NODE_SIZE.h + 40 };
 const clip = (s: string, n: number): string => { const one = s.replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 const whenOf = (n: Extract<WorkflowNode, { kind: 'trigger' }>): string => (n.trigger.type === 'schedule' ? cronToHuman(n.trigger.cron) : n.trigger.type === 'manual' ? t('main.agentBridge.byHand') : n.trigger.type === 'message' ? t('main.agentBridge.onMessage') : t('main.agentBridge.onMessageIn', { service: n.trigger.type }));
 const took = (ms: number): string => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`);
-/** a board's steps and connections, places aside: what changes what a run does */
-const shapeOf = (nodes: readonly WorkflowNode[], edges: readonly Pick<WorkflowEdge, 'from' | 'to'>[]): string =>
-  JSON.stringify([nodes.map(({ x: _x, y: _y, w: _w, h: _h, ...n }) => n), edges.map((e) => [e.from, e.to, (e as { branch?: string }).branch ?? ''])]);
 
 /** steps in the order a run reaches them (those feeding nothing after the rest), for reading */
 function ordered(nodes: readonly WorkflowNode[], edges: readonly Pick<WorkflowEdge, 'from' | 'to'>[]): WorkflowNode[] {
@@ -37,6 +34,9 @@ function ordered(nodes: readonly WorkflowNode[], edges: readonly Pick<WorkflowEd
 
 export class WorkflowTools {
   constructor(private ctx: CoreCtx) {}
+
+  /** whose work a bot's own is: its person's, as `Bot.memberId` names them */
+  private personOf(a: AgentContext): string { return this.ctx.s.bots.require(a.botId).memberId ?? ''; }
 
   private botName = (id: string): string | undefined => this.ctx.s.bots.get(id)?.name;
 
@@ -140,7 +140,7 @@ export class WorkflowTools {
     const off = p.enabled === false;
     const me = this.ctx.s.bots.require(a.botId).name;
     await this.allow(a, [t('main.agentBridge.newWorkflow', { name: me, workflow: name }), '', ...this.lines(nodes, edges), ...(off ? ['', t('main.agentBridge.wfPaused')] : [])], `the workflow ${name} was not made`);
-    const w = this.ctx.s.workflows.create({ name, nodes, edges, ...(off ? { enabled: false } : {}) }, a.botId);
+    const w = this.ctx.s.workflows.create({ name, nodes, edges, ...(off ? { enabled: false } : {}) }, { madeBy: a.botId, person: this.personOf(a) });
     return { id: w.id, text: `Made:\n${this.line(w)}` };
   }
 
@@ -158,7 +158,7 @@ export class WorkflowTools {
     const next = this.ctx.s.workflows.update(id, {
       ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
       ...(board ? { nodes: board.nodes, edges: board.edges } : {}),
-    });
+    }, undefined, this.personOf(a));
     return { id: next.id, text: `Updated:\n${this.line(next)}` };
   }
 
@@ -177,7 +177,7 @@ export class WorkflowTools {
       ...(input ? [`${t('main.agentBridge.label.input')}: ${clip(input, CARD_TEXT)}`] : []),
       ...this.lines(w.nodes, w.edges),
     ], `the workflow ${w.name} did not run`);
-    const r = this.ctx.s.workflows.run(w.id, input ? { input } : {});
+    const r = this.ctx.s.workflows.run(w.id, { ...(input ? { input } : {}), person: this.personOf(a) });
     const ahead = this.ctx.s.workflows.runs(w.id).filter((x) => x.id !== r.id && x.number < r.number && (x.status === 'queued' || x.status === 'running' || x.status === 'waiting')).length;
     return { runId: r.id, text: `${r.status === 'queued' ? `Run #${r.number} of ${w.name} waits its turn (${ahead} ahead).` : `Run #${r.number} of ${w.name} started.`} list_workflow_runs shows how it goes.` };
   }

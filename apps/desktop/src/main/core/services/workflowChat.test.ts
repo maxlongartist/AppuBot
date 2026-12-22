@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { newId, WORKFLOW_CHAT_RUN, type Bot, type WorkflowNode } from '@appubot/protocol';
 import { createCore, type Core } from '../app';
 import { checkRole } from '../handlers';
@@ -132,6 +132,24 @@ describe('a workflow\'s chat', () => {
       const before = sent.length;
       await expect(core.services.workflowChat.send({ id: w.id, text: 'hi', steps: [], attachments: [] }, cy)).rejects.toThrow('Add a bot first');
       expect(sent).toHaveLength(before);
+    });
+
+    it('what its bot changes is the writer\'s, on a shared bot too: a model step it adds runs on theirs', async () => {
+      const w = board();
+      patch(elBot.id, { shared: true });
+      const cy = { role: 'full', member: 'acc_cy' };
+      let done = () => undefined as void;
+      runtime.reply = () => new Promise<string>((r) => { done = () => r('ok'); });
+      const { chat } = await core.services.workflowChat.send({ id: w.id, text: 'Add a step', steps: [], attachments: [] }, cy);
+      const update = vi.spyOn(core.services.workflows, 'update');
+      core.services.workflowChat.edit({ threadId: chat.threadId!, botId: elBot.id }, { id: w.id, edits: [{ op: 'add', node: { id: 'm', kind: 'llm', prompt: 'Sum up' } as never }] });
+      expect(update.mock.calls.at(-1)![3]).toBe('acc_cy');
+      update.mockRestore();
+      done();
+      runtime.reply = (text) => { sent.push(text); return 'Added it.'; };
+      await core.services.workflowChat.stopReply(w.id);
+      await until(() => !core.services.workflowChat.get(w.id).working);
+      patch(elBot.id, { shared: false });
     });
 
     it('takes a bot that reaches the ones on the board, where there is one', async () => {

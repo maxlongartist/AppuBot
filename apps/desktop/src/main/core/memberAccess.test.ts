@@ -399,6 +399,91 @@ describe('a notice reaches the people who may use the bot it is about', () => {
     });
   });
 
+  describe('a workflow’s step that names no bot (a model’s, a condition’s) runs on a bot of the person the run is for', () => {
+    const at = { x: 0, y: 0 };
+    const start = { ...at, id: 'start', kind: 'trigger', trigger: { type: 'schedule', cron: '0 0 1 1 *' } };
+    const board = (kind: 'llm' | 'condition' = 'llm', words = 'Sum it up') => ({
+      nodes: [start, { ...at, id: 'model', kind, ...(kind === 'llm' ? { prompt: words } : { rule: words }) }] as WorkflowNode[],
+      edges: [{ id: 'e', from: 'start', to: 'model' }],
+    });
+    const make = async (who: Person, b: { nodes: WorkflowNode[]; edges: unknown[] } = board()) => ((await who.call('workflows.create', { name: 'Model', ...b })).result as { id: string }).id;
+    const newest = (id: string) => core.services.workflows.runs(id, 1)[0]!;
+    /** whose bot the newest run's model step ran on (its error, when it ran on none), once the run ended */
+    const ranOn = async (id: string) => {
+      await until(() => !!newest(id).endedAt);
+      const s = newest(id).stepRuns.at(-1)!;
+      return s.threadId ? core.services.bots.require(core.services.threads.require(s.threadId).botId).memberId ?? 'account' : s.attempts.at(-1)?.error;
+    };
+    const pressed = async (who: Person, id: string) => { expect((await who.call('workflows.run', { id })).ok).toBe(true); return ranOn(id); };
+    const due = async (id: string) => { core.services.workflows.due(id, 'start'); return ranOn(id); };
+    const share = (who: Person, bot: Bot, shared: boolean) => who.call('bots.update', { id: bot.id, patch: { shared } });
+
+    it('started by hand: whoever started it', async () => {
+      for (const kind of ['llm', 'condition'] as const) {
+        const id = await make(di, board(kind));
+        expect(await pressed(di, id), kind).toBe('acc_di');
+        expect(await pressed(el, id), kind).toBe('acc_el');
+        expect(await pressed(account, id), kind).toBe('account');
+      }
+    });
+
+    it('tried again: whoever tries it again, in a chat on their own bot', async () => {
+      const id = await make(di);
+      let answer = () => undefined as void;
+      runtime.reply = () => new Promise<string>((r) => { answer = () => r('ok'); });
+      const runId = ((await di.call('workflows.run', { id })).result as { id: string }).id;
+      await until(() => !!newest(id).stepRuns.at(-1)!.threadId);
+      expect((await di.call('workflows.stop', { runId })).ok).toBe(true);
+      answer();
+      runtime.reply = () => 'ok';
+      expect(await ranOn(id)).toBe('acc_di');
+      expect((await el.call('workflows.retry', { runId })).ok).toBe(true);
+      expect(await ranOn(id)).toBe('acc_el');
+    });
+
+    it('started by its schedule: whoever made it, last changed what it does, or switched it on', async () => {
+      const id = await make(di);
+      expect(await due(id)).toBe('acc_di');
+      // a new name changes nothing it does
+      expect((await el.call('workflows.update', { id, patch: { name: 'Renamed' } })).ok).toBe(true);
+      expect(await due(id)).toBe('acc_di');
+      expect((await el.call('workflows.update', { id, patch: board('llm', 'Something else') })).ok).toBe(true);
+      expect(await due(id)).toBe('acc_el');
+      for (const enabled of [false, true]) expect((await di.call('workflows.update', { id, patch: { enabled } })).ok).toBe(true);
+      expect(await due(id)).toBe('acc_di');
+    });
+
+    it('nobody known to have made it: the person of the bots on it, else a shared bot, else none', async () => {
+      const { nodes, edges } = board();
+      const theirs = core.services.workflows.create({ name: 'From before', nodes: [{ ...at, id: 'bot', kind: 'agent', botId: elBot.id, task: 'Go' } as WorkflowNode, ...nodes], edges });
+      expect(await due(theirs.id)).toBe('acc_el');
+      const w = core.services.workflows.create({ name: 'From before', nodes, edges });
+      expect(await due(w.id)).toBe('Add a bot first');
+      expect(newest(w.id).status).toBe('failed');
+      await share(el, elBot, true);
+      expect(await due(w.id)).toBe('acc_el');
+      await share(el, elBot, false);
+    });
+
+    it('a member since removed: no longer their bot, though the workflow goes on', async () => {
+      const fi = await pairMember('acc_fi', 'full');
+      expect((await fi.call('bots.create', { name: 'Fi bot', providerId: 'claude-code' })).ok).toBe(true);
+      const id = await make(fi);
+      expect(await due(id)).toBe('acc_fi');
+      core.services.devices.revokeMember('acc_fi');
+      expect(await due(id)).toBe('Add a bot first');
+    });
+
+    it('someone with no bot of their own: a shared one, else none', async () => {
+      const cy = await pairMember('acc_cy2', 'full');
+      const id = await make(cy);
+      expect(await pressed(cy, id)).toBe('Add a bot first');
+      await share(di, diBot, true);
+      expect(await pressed(cy, id)).toBe('acc_di');
+      await share(di, diBot, false);
+    });
+  });
+
   it('a workflow’s chat runs on a bot of the person who writes, whoever’s bot has the picked agent', async () => {
     await di.call('bots.update', { id: diBot.id, patch: { providerId: 'codex' } });
     const w = core.services.workflows.create({ name: 'Built in chat', nodes: [{ x: 0, y: 0, id: 'text', kind: 'prompt', text: 'the numbers' }] as WorkflowNode[], edges: [] });

@@ -64,6 +64,7 @@ import { capturedUrl, quirksFor } from './quirks';
 import { elicitationFields } from './elicitation';
 import type {
   CreateSessionOptions,
+  Hands,
   McpServer,
   PermissionAsk,
   PromptBlock,
@@ -206,6 +207,8 @@ export class AgentSession {
   private child?: ChildProcess;
   private conn?: ClientSideConnection;
   private terminals: TerminalManager;
+  /** where its commands and files are, when not here */
+  private readonly hands?: Hands;
   private replaying = false;
   private closing = false;
   private exited = false;
@@ -277,11 +280,13 @@ export class AgentSession {
       state: 'starting',
     };
     this.exitPromise = new Promise((r) => (this.resolveExit = r));
+    this.hands = hooks.hands?.(opts);
     this.terminals = new TerminalManager({
       cwd: opts.cwd,
       env: spawnSpec.env,
       ...(spawnSpec.runAs ? { runAs: spawnSpec.runAs } : {}),
       ...(spawnSpec.launcher ? { launcher: spawnSpec.launcher } : {}),
+      ...(this.hands ? { hands: this.hands } : {}),
       onOutput: (terminalId, chunk) => {
         this.assembler.appendTerminalOutput(terminalId, chunk);
         this.emitOp({ op: 'terminal_output', terminalId, chunk });
@@ -921,7 +926,7 @@ export class AgentSession {
   }
 
   private async readTextFile(params: ReadTextFileRequest): Promise<ReadTextFileResponse> {
-    const text = await readFile(params.path, 'utf8');
+    const text = this.hands ? await this.hands.readText(params.path) : await readFile(params.path, 'utf8');
     if (params.line == null && params.limit == null) return { content: text };
     const lines = text.split('\n');
     const start = Math.max(0, (params.line ?? 1) - 1);
@@ -930,6 +935,7 @@ export class AgentSession {
   }
 
   private async writeTextFile(params: WriteTextFileRequest): Promise<WriteTextFileResponse> {
+    if (this.hands) { await this.hands.writeText(params.path, params.content); return {}; }
     await mkdir(dirname(params.path), { recursive: true });
     await writeFile(params.path, params.content, 'utf8');
     return {};

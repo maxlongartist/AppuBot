@@ -210,7 +210,28 @@ export interface PermissionAsk {
   options: PermissionOption[];
 }
 
+/** A command that runs somewhere else than here (`Hands.run`), as it goes on. */
+export interface HandsCommand {
+  onOutput(fn: (chunk: string) => void): void;
+  /** once: how it ended, or that it couldn't be run (127, after an output that says why) */
+  onExit(fn: (exitCode: number | null, signal: string | null) => void): void;
+  kill(): void;
+}
+/**
+ * Another computer that does what an agent asks its client to do (ACP `terminal/*` and `fs/*`): Grok has the client run
+ * every command and read and write every file. The agent itself runs here; paths are the other computer's.
+ */
+export interface Hands {
+  run(command: { command: string; args: string[]; cwd: string; env: Record<string, string> }): HandsCommand;
+  /** rejects when there is no such file */
+  readText(path: string): Promise<string>;
+  /** makes the folders it needs */
+  writeText(path: string, text: string): Promise<void>;
+}
+
 export interface RuntimeHooks {
+  /** The computer a new session's commands and files are on, when that isn't this one. */
+  hands?(session: CreateSessionOptions): Hands | undefined;
   /** Must resolve with the chosen optionId, or null if cancelled. Blocks the agent turn until resolved. */
   requestPermission(ask: PermissionAsk): Promise<string | null>;
   /**

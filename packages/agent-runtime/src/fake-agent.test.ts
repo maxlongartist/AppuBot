@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { APPUBOT_AI_PROVIDER_ID } from '@appubot/protocol';
-import { AgentAuthError, AgentBusyError, createAgentRuntime, type AgentRuntime, type ElicitationAnswer, type ElicitationAsk, type McpServer, type PermissionAsk, type SessionInfo, type TurnOp } from './index';
+import { AgentAuthError, AgentBusyError, createAgentRuntime, type AgentRuntime, type ElicitationAnswer, type ElicitationAsk, type Hands, type McpServer, type PermissionAsk, type SessionInfo, type TurnOp } from './index';
 
 const FAKE = resolve(fileURLToPath(new URL('.', import.meta.url)), '../test/fake-agent.mjs');
 
@@ -40,7 +40,7 @@ describe('runtime against fake ACP agent', () => {
   // retried: Windows may hold the folder of a process that just ended for a moment longer
   afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
-  function makeRuntime(env: Record<string, string> = {}, secrets?: Record<string, string>): AgentRuntime {
+  function makeRuntime(env: Record<string, string> = {}, secrets?: Record<string, string>, hands?: Hands): AgentRuntime {
     ops = [];
     states = [];
     asks = [];
@@ -55,6 +55,7 @@ describe('runtime against fake ACP agent', () => {
         onSessionState: (info) => states.push(info),
         log: (_level, msg) => logs.push(msg),
         ...(secrets ? { secretEnv: (id: string) => (id === 'fake' ? secrets : undefined) } : {}),
+        ...(hands ? { hands: (o) => (o.cwd === dir ? hands : undefined) } : {}),
       },
     });
     rt.setProviders([{ id: 'fake', name: 'Fake', command: '$node', args: [FAKE], env }]);
@@ -248,6 +249,42 @@ describe('runtime against fake ACP agent', () => {
     await runtime.prompt(info.id, [{ type: 'text', text: 'fs' }]);
     expect(readFileSync(join(dir, 'note.txt'), 'utf8')).toBe('line1\nline2\nline3');
     expect(ops.some((o) => o.op.op === 'delta' && o.op.delta === 'read:line2')).toBe(true);
+  }, 30000);
+
+  it('has the agent’s commands and files on another computer when the host says so', async () => {
+    const files = new Map<string, string>();
+    const ran: unknown[] = [];
+    let killed = 0;
+    const hands: Hands = {
+      run(c) {
+        ran.push(c);
+        let out: (chunk: string) => void = () => undefined;
+        let exit: (code: number | null, signal: string | null) => void = () => undefined;
+        // `wait` runs until it is stopped
+        if (c.command !== 'wait') setTimeout(() => { out('from '); out('afar\n'); exit(0, null); }, 5);
+        return { onOutput: (fn) => { out = fn; }, onExit: (fn) => { exit = fn; }, kill: () => { killed++; exit(null, 'SIGTERM'); } };
+      },
+      readText: async (path) => { const t = files.get(path); if (t === undefined) throw new Error('No such file.'); return t; },
+      writeText: async (path, text) => { files.set(path, text); },
+    };
+    runtime = makeRuntime({ OWN: 'the agent’s' }, undefined, hands);
+    const info = await runtime.createSession({ providerId: 'fake', cwd: dir });
+    ops = [];
+    await runtime.prompt(info.id, [{ type: 'text', text: 'terminal' }]);
+    // none of this process's variables go along
+    expect(ran).toEqual([{ command: 'echo hi', args: [], cwd: dir, env: {} }]);
+    expect(ops.some((o) => o.op.op === 'delta' && o.op.delta === 'exit=0 out=from afar')).toBe(true);
+    rmSync(join(dir, 'note.txt'), { force: true });
+    ops = [];
+    await runtime.prompt(info.id, [{ type: 'text', text: 'fs' }]);
+    expect([...files]).toEqual([[`${dir}/note.txt`, 'line1\nline2\nline3']]);
+    expect(existsSync(join(dir, 'note.txt'))).toBe(false);
+    expect(ops.some((o) => o.op.op === 'delta' && o.op.delta === 'read:line2')).toBe(true);
+    // one still running ends with its session
+    void runtime.prompt(info.id, [{ type: 'text', text: 'term:wait' }]).catch(() => undefined);
+    await waitFor(() => ran.length === 2);
+    await runtime.closeSession(info.id);
+    expect(killed).toBe(1);
   }, 30000);
 
   it('cancels an in-flight prompt and rejects concurrent prompts as busy', async () => {

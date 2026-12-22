@@ -339,6 +339,7 @@ export class MockGateway implements GatewayLike {
     if (this.opts.thread === 'media') void openThread(IDS.appuMedia);
     if (this.opts.thread === 'routines') void openThread(IDS.appuRoutines);
     if (this.opts.thread === 'work') void openThread(IDS.appuWork);
+    if (this.opts.thread === 'report') void openThread(IDS.appuReport);
     if (this.opts.thread === 'failed') void openThread(IDS.appuFailed);
     if (this.opts.thread === 'backup') void openThread(IDS.appuBackup);
     if (this.opts.thread === 'docs') void openThread(IDS.appuDocs);

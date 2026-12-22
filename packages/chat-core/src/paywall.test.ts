@@ -51,7 +51,7 @@ describe('the paywall', () => {
     expect(v.cells.map((c) => [c.stat, c.after])).toEqual([['1×', 'Everything in Free, and:'], ['2.5×', 'Everything in Starter, and:'], ['5.5×', 'Everything in Pro, and:']]);
     // what every cloud computer does is said once, on the first card
     expect(v.cells[0]!.groups.map((g) => [g.title, g.rows.map((r) => r.text)])).toEqual([
-      ['AppuBot computer', ['1 user', '4 GB memory · 2 vCPU', '12 GB storage', 'A computer whenever a bot needs one', 'No hour limits']],
+      ['AppuBot computer', ['1 user', '4 GB memory · 2 vCPU', '12 GB storage', 'Sleeps when idle, wakes in seconds', 'No hour limits']],
       ['AI', ['$10 of Claude a month included', 'Or use your ChatGPT, Claude, Google AI or SuperGrok plan', 'Unlimited bots, about 3–4 working at once']],
     ]);
     expect(texts(pro)).toEqual([

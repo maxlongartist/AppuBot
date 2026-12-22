@@ -898,7 +898,7 @@ export const en = {
   'shared.plan.botsTeam': 'Unlimited bots, {atOnce} working at once, shared by the team',
   'shared.plan.memoryCpu': '{memory} GB memory · {cpu} vCPU',
   'shared.plan.storage': '{disk} GB storage',
-  'shared.plan.sleeps': 'A computer whenever a bot needs one',
+  'shared.plan.sleeps': 'Sleeps when idle, wakes in seconds',
   'shared.plan.noHourLimits': 'No hour limits',
   'shared.plan.after': 'Everything in {name}, and:',
   'shared.plan.members_one': '{count} member',
@@ -1087,7 +1087,7 @@ export const en = {
   // The cloud card in the sidebar, the cloud step of setup and its terms (cloudPromo.ts). {machine}: "Mac", "PC" or "computer"
   'shared.promo.card.eyebrow': 'AppuBot Cloud',
   'shared.promo.card.title': 'Keep your bots working 24/7',
-  'shared.promo.card.line': 'A computer in the cloud for your bots, on even when this one sleeps.',
+  'shared.promo.card.line': 'Your bots in the cloud, at work even when this computer sleeps.',
   'shared.promo.card.cta': 'See plans',
   // {price}: the cheapest plan's monthly price, like "$19"
   'shared.promo.from': 'from {price}/mo',

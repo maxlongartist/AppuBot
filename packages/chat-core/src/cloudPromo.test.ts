@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CLOUD_PROMO_SNOOZE_MS, cloudOnboardingCta, cloudOnboardingNote, cloudPromoCta, cloudPromoShows, setupTrialTerms } from './cloudPromo';
+import { CLOUD_PROMO, CLOUD_PROMO_SNOOZE_MS, cloudPromo, cloudOnboardingCta, cloudOnboardingNote, cloudPromoCta, cloudPromoShows, setupTrialTerms } from './cloudPromo';
 
 describe('the sidebar’s cloud card', () => {
+  it('offers bots in the cloud, not a computer that is always on, and says the same as its English constant', () => {
+    expect(cloudPromo().line).toBe('Your bots in the cloud, at work even when this computer sleeps.');
+    expect(cloudPromo()).toEqual(CLOUD_PROMO);
+  });
   const on = { eligible: true, loaded: true };
   it('shows for someone without a cloud computer once the account is read', () => {
     expect(cloudPromoShows(on)).toBe(true);

@@ -124,7 +124,12 @@ final class LiveTests: XCTestCase {
         guard let after = event("frame", 3, after: changed, { (($0["meta"] as? [String: Any])?["changed_rect"]) != nil }) else {
             return XCTFail("no changed frame after typing")
         }
-        XCTAssertNotNil((after["meta"] as! [String: Any])["changed_rect"])
+        let place = after["meta"] as! [String: Any], rect = place["changed_rect"] as! [String: Int]
+        let origin = place["origin"] as! [String: Any], scale = place["scale"] as! Double
+        let typed = CGRect(x: origin["x"] as! Double + Double(rect["x"]!) * scale, y: origin["y"] as! Double + Double(rect["y"]!) * scale,
+                           width: Double(rect["w"]!) * scale, height: Double(rect["h"]!) * scale)
+        XCTAssertTrue(typed.intersects(c["search"]!), "\(typed)")
+        XCTAssertLessThan(typed.height, Self.place.h / 2, "only where they went, not the whole picture")
     }
 
     // MARK: - password fields

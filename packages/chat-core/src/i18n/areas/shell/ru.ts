@@ -945,6 +945,7 @@ export default {
   'agents.model.off': 'Выкл.',
   'agents.model.signedOut': 'Вход не выполнен',
   'agents.model.signIn': 'Войти в {agent}',
+  'agents.model.connectPlan': 'Подключить подписку на ИИ',
   'agents.model.fast': 'Быстрый режим',
   'agents.model.effort': 'Усилие',
   'agents.model.noLevels': 'Нет уровней усилия',

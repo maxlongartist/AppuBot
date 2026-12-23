@@ -983,6 +983,7 @@ export default {
   'agents.model.off': 'إيقاف',
   'agents.model.signedOut': 'تم تسجيل الخروج',
   'agents.model.signIn': 'تسجيل الدخول إلى {agent}',
+  'agents.model.connectPlan': 'ربط خطة ذكاء اصطناعي',
   'agents.model.fast': 'الوضع السريع',
   'agents.model.effort': 'الجهد',
   'agents.model.noLevels': 'لا مستويات للجهد',

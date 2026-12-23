@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowUp, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from '../../../components/ui/icons';
 import type { ModelEndpoint, PlanId, Provider, RegistryAgent } from '@appubot/protocol';
 import { intlLocale, providerLogin } from '@appubot/chat-core';
@@ -14,6 +14,7 @@ import { ProviderActions, ProviderMark, ProviderStatusBadge, refreshProviders } 
 import { LowUsageBadge } from '../../providers/LowUsageBadge';
 import { AddMark } from '../../providers/providerLogos';
 import { AddDialog } from '../../providers/AddDialog';
+import { useBrainCloud } from '../../brain/BrainChatNotice';
 import { usePlans } from '../../brain/planStore';
 import { DeleteButton } from '../../../components/rare/DeleteButton';
 import { reloadEndpoints, useEndpoints } from '../../providers/endpoints';
@@ -251,7 +252,10 @@ function EndpointItem({ endpoint: e, onEdit }: { endpoint: ModelEndpoint; onEdit
 
 export function ProvidersSection() {
   const t = useT();
-  const providers = useStore((s) => s.providers);
+  const every = useStore((s) => s.providers);
+  const brain = useBrainCloud();
+  // on the new cloud AppuBot AI has its own row, and its old profile of Claude Code has nothing to sign in to
+  const providers = useMemo(() => (brain ? every.filter((p) => p.profile?.source !== 'credit') : every), [every, brain]);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
   const [dialog, setDialog] = useState<{ edit?: ModelEndpoint; plan?: PlanId } | null>(null);

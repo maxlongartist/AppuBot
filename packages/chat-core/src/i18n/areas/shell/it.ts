@@ -907,6 +907,7 @@ export default {
   'agents.model.off': 'Disattivato',
   'agents.model.signedOut': 'Disconnesso',
   'agents.model.signIn': 'Accedi a {agent}',
+  'agents.model.connectPlan': 'Collega un piano IA',
   'agents.model.fast': 'Modalità veloce',
   'agents.model.effort': 'Impegno',
   'agents.model.noLevels': 'Nessun livello di impegno',

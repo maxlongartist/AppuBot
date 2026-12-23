@@ -888,6 +888,7 @@ export default {
   'agents.model.off': 'ปิด',
   'agents.model.signedOut': 'ออกจากระบบแล้ว',
   'agents.model.signIn': 'ลงชื่อเข้าใช้ {agent}',
+  'agents.model.connectPlan': 'เชื่อมต่อแพ็กเกจ AI',
   'agents.model.fast': 'โหมดเร็ว',
   'agents.model.effort': 'ระดับ',
   'agents.model.noLevels': 'ไม่มีระดับการคิด',

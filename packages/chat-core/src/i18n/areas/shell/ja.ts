@@ -888,6 +888,7 @@ export default {
   'agents.model.off': 'オフ',
   'agents.model.signedOut': 'サインアウト中',
   'agents.model.signIn': '{agent} にサインイン',
+  'agents.model.connectPlan': 'AIプランを接続',
   'agents.model.fast': '高速モード',
   'agents.model.effort': '推論量',
   'agents.model.noLevels': '推論量のレベルなし',

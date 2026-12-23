@@ -945,6 +945,7 @@ export default {
   'agents.model.off': 'Вимк.',
   'agents.model.signedOut': 'Не ввійшли',
   'agents.model.signIn': 'Увійти в {agent}',
+  'agents.model.connectPlan': 'Підключити підписку на ШІ',
   'agents.model.fast': 'Швидкий режим',
   'agents.model.effort': 'Зусилля',
   'agents.model.noLevels': 'Немає рівнів зусилля',

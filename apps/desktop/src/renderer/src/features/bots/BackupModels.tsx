@@ -16,6 +16,7 @@ import { getState, ui, useStore } from '../../lib/store';
 import { useT } from '../../lib/i18n';
 import { AgentGlyph, ModelPicker, type ModelPick } from '../providers/ModelPicker';
 import { refreshCatalog } from '../providers/useChoices';
+import { usePickerAgents } from '../providers/pickerAgents';
 
 /** a backup as a pick changes it: another agent starts on its own default model and effort */
 function picked(b: BackupModel, n: ModelPick): BackupModel {
@@ -79,7 +80,8 @@ export function BackupList({ list, own: ownModel, save, title, settings }: {
   const limits = useStore((s) => s.limits);
   const now = useNow();
   const own = { providerId: ownModel.providerId, ...(ownModel.modelId ? { modelId: ownModel.modelId } : {}) };
-  const suggested = useMemo(() => suggestBackups(own, providers, list), [own.providerId, own.modelId, providers, list]);
+  const offered = usePickerAgents();
+  const suggested = useMemo(() => suggestBackups(own, offered, list), [own.providerId, own.modelId, offered, list]);
   // the rows name their models from each agent's catalog, read here since no picker has been opened yet
   const agents = [...new Set(list.map((b) => b.providerId))].join('\n');
   useEffect(() => {

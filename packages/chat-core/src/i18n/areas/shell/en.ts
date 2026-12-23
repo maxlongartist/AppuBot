@@ -959,6 +959,7 @@ export const en = {
   'agents.model.off': 'Off',
   'agents.model.signedOut': 'Signed out',
   'agents.model.signIn': 'Sign in to {agent}',
+  'agents.model.connectPlan': 'Connect an AI plan',
   'agents.model.fast': 'Fast mode',
   'agents.model.effort': 'Effort',
   'agents.model.noLevels': 'No effort levels',

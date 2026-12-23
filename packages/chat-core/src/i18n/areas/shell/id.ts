@@ -888,6 +888,7 @@ export default {
   'agents.model.off': 'Mati',
   'agents.model.signedOut': 'Keluar',
   'agents.model.signIn': 'Masuk ke {agent}',
+  'agents.model.connectPlan': 'Hubungkan paket AI',
   'agents.model.fast': 'Mode cepat',
   'agents.model.effort': 'Tingkat',
   'agents.model.noLevels': 'Tidak ada tingkat penalaran',

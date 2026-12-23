@@ -888,6 +888,7 @@ export default {
   'agents.model.off': 'Tắt',
   'agents.model.signedOut': 'Đã đăng xuất',
   'agents.model.signIn': 'Đăng nhập vào {agent}',
+  'agents.model.connectPlan': 'Kết nối gói AI',
   'agents.model.fast': 'Chế độ nhanh',
   'agents.model.effort': 'Mức độ',
   'agents.model.noLevels': 'Không có mức suy luận',

@@ -35,7 +35,7 @@ function traits(m: ServerProviderModel, pick: Parameters<typeof pickSelections>[
 
 describe('options column', async () => {
   beforeAll(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {} }; });
-  const { OptionsColumn, OptionsFooter } = await import('./ModelPicker');
+  const { OptionsColumn, OptionsFooter, hasColumn } = await import('./ModelPicker');
   const render = (t: TraitsSelectionInput | null, reading = false) => renderToStaticMarkup(createElement(OptionsColumn, { traits: t, onSelect: () => undefined, onToggle: () => undefined, modelName: 'Sonnet 5.5', reading }));
   const foot = (t: TraitsSelectionInput | null) => renderToStaticMarkup(createElement(OptionsFooter, { traits: t, onSelect: () => undefined, onToggle: () => undefined }));
   const heading = (html: string) => /data-effort-heading[^>]*>([^<]*)</.exec(html)?.[1];
@@ -114,6 +114,13 @@ describe('options column', async () => {
     // a model with one window has no such row
     expect(choices(render(traits(model('claude-opus-5-5'))))).toEqual([]);
     expect(choices(render(traits(model('claude-opus-4-5'))))).toEqual([]);
+  });
+
+  it('has something to show for a model with levels, Thinking or a context window, and nothing for one without', () => {
+    expect(hasColumn(traits(model('claude-opus-5-5')))).toBe(true);
+    expect(hasColumn(traits(model('claude-haiku-4-5')))).toBe(true);
+    expect(hasColumn(traits(openCode('opencode/big-pickle'), {}, 'opencode'))).toBe(false);
+    expect(hasColumn(null)).toBe(false);
   });
 
   it('has no footer for a model with neither, or with no model', () => {

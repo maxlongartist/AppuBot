@@ -114,6 +114,13 @@ describe('a bot’s computer opened', () => {
     expect(seen).toEqual([['c1', 'scout'], ['c2', 'scout'], ['c3', undefined]]);
   });
 
+  it('the list says whose each is, never its time, credits or size', async () => {
+    has({ ...computer('c1', 'scout'), credits: 1.42 }, { ...computer('c2', 'ada'), phase: 'starting' }, { ...computer('c3'), phase: 'none', error: { code: 'failed', message: 'It didn’t start.' } });
+    const host = await draw(SandboxList);
+    expect([...host.querySelectorAll('button.flex-1')].map((r) => r.textContent)).toEqual(['scout', 'adaStarting', 'Cloud computerCouldn’t start']);
+    expect(host.querySelector('h2')!.parentElement!.textContent).not.toMatch(/credit|vCPU|of 3/);
+  });
+
   it('the panel’s preview and its full size show the screen of that computer’s own bot, whoever is selected', async () => {
     has(computer('c2', 'scout'));
     const host = await draw(ComputerPanel);

@@ -1,34 +1,29 @@
 /**
- * The computers the account has now (brainSandbox.ts), beside a group's room: whose each is, its time, credits
- * and size. A click opens its screen; Stop saves its files and stops it.
+ * The computers the account has now (brainSandbox.ts), beside a group's room: whose each is, and a word while it starts
+ * or where it couldn't (their time and credits are on the Usage page). A click opens its screen; Stop saves its files and
+ * stops it.
  */
 import { useState } from 'react';
-import { computerText } from '@appubot/chat-core';
+import { computerState, computerText } from '@appubot/chat-core';
 import type { SandboxComputer } from '@appubot/protocol';
 import { Cloud, Stop } from '../../components/ui/icons';
 import { BotAvatar, Button, Icon, ROW_HOVER, Tooltip, cn } from '../../components/ui';
 import { toastCallError } from '../../lib/actions';
-import { useNow } from '../../lib/hooks';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { openCloudDesktop } from '../cloud/DesktopView';
 import { computerOfBot, startSandbox, stopSandbox, useBrainComputer, useSandbox } from './brainSandbox';
 
-/** All of them, their count over how many the plan allows; nothing while there are none (or the backend keeps only one). */
+/** All of them; nothing while there are none (or the backend keeps only one). */
 export function SandboxList() {
   const t = useT();
-  const now = useNow(30_000);
   const list = useSandbox((s) => s.computers);
   if (!useBrainComputer(useSandbox((s) => s.team)) || !list?.computers.length) return null;
-  const on = list.computers.filter((c) => c.phase !== 'none').length;
   return (
     <section className="mt-5" aria-label={t('nav.computers')}>
-      <div className="flex items-baseline justify-between gap-3 px-2 pb-1">
-        <h2 className="text-ui font-medium text-fg-2">{t('nav.computers')}</h2>
-        <span className="text-note text-muted tabular-nums">{t('shared.server.places', { used: on, slots: list.max })}</span>
-      </div>
-      {list.computers.map((c) => <ComputerRow key={c.id} computer={c} now={now} />)}
+      <h2 className="px-2 pb-1 text-ui font-medium text-fg-2">{t('nav.computers')}</h2>
+      {list.computers.map((c) => <ComputerRow key={c.id} computer={c} />)}
     </section>
   );
 }
@@ -50,11 +45,12 @@ export async function openBotComputer(botId: string | null, o: { from?: DOMRect;
   return !!c;
 }
 
-function ComputerRow({ computer: c, now }: { computer: SandboxComputer; now: number }) {
+function ComputerRow({ computer: c }: { computer: SandboxComputer }) {
   const t = useT();
   const bot = useStore((s) => (c.botId ? s.bots.find((b) => b.id === c.botId) : undefined));
   const [stopping, setStopping] = useState(false);
-  const { title, detail, failed } = computerText(c, now);
+  const { title } = computerText(c);
+  const state = computerState(c);
   const ready = c.phase === 'ready';
   const stop = async (): Promise<void> => {
     setStopping(true);
@@ -70,7 +66,7 @@ function ComputerRow({ computer: c, now }: { computer: SandboxComputer; now: num
         {bot ? <BotAvatar bot={bot} size={32} still /> : <span className="ab-pill flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2 text-fg-2"><Icon icon={Cloud} size={16} /></span>}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-copy font-medium text-fg">{title}</span>
-          <span className={cn('block truncate text-note tabular-nums', failed ? 'text-danger' : 'text-muted')} title={detail}>{detail}</span>
+          {state ? <span className={cn('block truncate text-note', state.failed ? 'text-danger' : 'text-muted')} title={c.error?.message}>{state.text}</span> : null}
         </span>
       </button>
       {ready ? (

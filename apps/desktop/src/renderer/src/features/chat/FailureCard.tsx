@@ -53,14 +53,19 @@ export function FailureCard({ msg, botName }: { msg: Message; botName: string })
   return <FixCard f={f} fixes={fixes} thread={thread} provider={provider} busy={busy} onRetry={() => void retry()} />;
 }
 
+/** a model server the person added themselves: the one thing that answers without a plan */
+const OWN_MODEL = 'endpoint:';
+
 /**
  * The card itself, for a failed turn and for a chat whose agent couldn't start (StartProblem.tsx): what went wrong,
- * the fixes in `fixes` (Try again is `onRetry`'s), and the agent's own words.
+ * the fixes in `fixes` (Try again is `onRetry`'s), and the agent's own words. Where only a plan helps, no model picker,
+ * unless a model server of the person's own is there to pick.
  */
 export function FixCard({ f, fixes, thread, provider, busy, onRetry }: {
   f: TurnFailure; fixes: readonly FailureFix[]; thread: Thread | undefined; provider: Provider | undefined; busy: boolean; onRetry: () => void;
 }) {
   const t = useT();
+  const picks = useStore((s) => !!thread && fixes.includes('model') && (f.kind !== 'plan' || s.providers.some((p) => p.id.startsWith(OWN_MODEL))));
   const buttons = fixes.filter((x) => x !== 'model');
   const retry = onRetry;
   return (
@@ -82,7 +87,7 @@ export function FixCard({ f, fixes, thread, provider, busy, onRetry }: {
             {f.body ? <span className="text-ui leading-snug text-muted">{f.body}</span> : null}
           </div>
         </div>
-        {fixes.includes('model') && thread ? (
+        {picks && thread ? (
           // the chat's own picker, here: a pick goes to this chat at once, and Try again sends on it
           <div className="ab-pill squircle flex items-center justify-between gap-3 rounded-control bg-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)] py-1 pe-1.5 ps-3">
             <span className="shrink-0 text-ui text-muted">{t('chat.failure.model')}</span>

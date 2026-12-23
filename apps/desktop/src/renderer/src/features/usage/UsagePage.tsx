@@ -79,7 +79,7 @@ function CloudUsage() {
   const narrow = useNarrow();
   const { cards, asked, reload, openPlans } = useUsageCards(useSharedBrain());
   return (
-    <PageFrame title={<Title narrow={narrow} name={computer.name} />} bare titleHidden={!narrow} titleRef={title} className="usage-page">
+    <PageFrame title={<Title narrow={narrow} name={computer.cap} />} bare titleHidden={!narrow} titleRef={title} className="usage-page">
       <div className="usage-canvas min-h-0 flex-1 overflow-y-auto outline-none" aria-busy={!asked}>
         <div className="@container mx-auto flex w-full max-w-[960px] flex-col gap-3 p-4 @min-[850px]:p-6">
           {cards.map((c) => <UsageCardView key={c.id} card={c} onPlans={openPlans} />)}
@@ -198,7 +198,7 @@ function ComputerUsage() {
 
   return (
     <PageFrame
-      title={<Title narrow={narrow} name={computer.name} />}
+      title={<Title narrow={narrow} name={computer.cap} />}
       bare
       titleHidden={!narrow}
       titleRef={title}

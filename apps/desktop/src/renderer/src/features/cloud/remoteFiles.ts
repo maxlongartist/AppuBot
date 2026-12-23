@@ -10,7 +10,7 @@
  * engine save them.
  */
 import { create } from 'zustand';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GatewayClient, cloudDirectUrl, directSession, relaySession } from '@appubot/client';
 import { fromBase64Url, type CloudConnection, type CloudServerConnection, type FileAttachment } from '@appubot/protocol';
 import { onBrain } from '@appubot/chat-core';
@@ -215,6 +215,45 @@ export function useFileSrc(file: Partial<Pick<FileAttachment, 'id' | 'name' | 's
   }, [key, show, src, conn]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ref) return /^(data:|blob:|https?:)/.test(file.url) || computer === null || mock() ? fileUrl(file) : '';
   return src ?? '';
+}
+
+export interface OpenedFile { src: string; blob: Blob | null; failed: boolean }
+const NOT_HERE: OpenedFile = { src: '', blob: null, failed: false };
+
+/**
+ * An opened file in the viewer. The person asked for it, so a remote computer's is brought over whatever its kind or
+ * size (a sleeping computer is woken), unless the chat shows it already. `bytes`: the viewer reads it rather than plays
+ * it, and gets the `blob`, since the window's own rules don't let it fetch a blob: address. `failed`: it couldn't be
+ * brought; a new `attempt` tries again.
+ */
+export function useOpenedFile(file: FileAttachment, o: { on: boolean; bytes: boolean; attempt: number }): OpenedFile {
+  const shown = useFileSrc(file);
+  const computer = useRemoteComputer();
+  const [opened, setOpened] = useState(NOT_HERE);
+  const bringing = o.on && !!computer && !mock() && (o.bytes || !shown);
+  useEffect(() => {
+    if (!bringing) return;
+    let alive = true;
+    let made = '';
+    fileBytes(file).then(
+      (bytes) => {
+        if (!alive) return;
+        const blob = new Blob([new Uint8Array(bytes)], { type: file.mimeType });
+        made = URL.createObjectURL(blob);
+        setOpened({ src: made, blob, failed: false });
+      },
+      (e: unknown) => {
+        console.warn('[cloud] open', file.id, errorMessage(e));
+        if (alive) setOpened({ ...NOT_HERE, failed: true });
+      },
+    );
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+      setOpened(NOT_HERE);
+    };
+  }, [bringing, computer, file.id, o.attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  return bringing ? opened : { ...NOT_HERE, src: shown };
 }
 
 /** A file's progress while it comes over ("Waking…", "Downloading 45%"), for its card. */

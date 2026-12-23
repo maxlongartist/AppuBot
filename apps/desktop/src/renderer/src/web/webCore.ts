@@ -12,7 +12,7 @@
 import { BrainClient, CloudApi, CloudApiError, PlansApiError, PlansClient, cloudDirectUrl, directSession, relayFetch, sandboxDesktopLink, type CloudScope } from '@appubot/client';
 import {
   SettingsSchema, fromBase64Url, marketItemOf, newId, setChannelCipher, webCryptoChannelCipher,
-  type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
+  type CloudAccountView, type CloudComputer, type CloudConnection, type CloudDevice, type CloudOverview, type CloudSupportIdentity, type CloudTeamView, type CloudWorkspace, type CloudWorkspaceView,
   type EventName, type FileAttachment, type MethodName, type MethodParams, type MethodResult, type Settings, type Snapshot,
 } from '@appubot/protocol';
 import { computerOfSlot, computerSlot, hasComputer, onBrain, serverOfSlot, teamOfSlot } from '@appubot/chat-core';
@@ -71,6 +71,11 @@ function webFetch(): typeof fetch {
     headers.delete('authorization');
     return fetch(input, { ...init, headers, credentials: 'same-origin' });
   };
+}
+
+/** who the signed-in account is to the support chat, signed by the backend; null when it can't be read */
+export async function supportIdentity(): Promise<CloudSupportIdentity | null> {
+  return new CloudApi({ baseUrl: `${location.origin}${WEB_BASE}`, token: null, fetch: webFetch() }).supportIdentity().catch(() => null);
 }
 
 /**

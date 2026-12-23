@@ -117,7 +117,6 @@ export const en = {
   'nav.account.support': 'Support',
   'nav.account.chat': 'Chat with us',
   'nav.account.email': 'Email us',
-  'nav.help.report': 'Report a problem',
   'nav.account.logOut': 'Log out',
   // what the renderer’s lib shows: toasts, errors, confirmations
   'app.error.generic': 'Something went wrong',
@@ -1272,6 +1271,7 @@ export const en = {
   'dashboard.allowThere': 'Allow it in AppuBot on {name}',
   'dashboard.every': 'Every {time}',
   'dashboard.reload': 'Reload',
+  'app.partFailed': 'Part of AppuBot didn’t load',
   'dashboard.paused': 'Paused',
   'dashboard.size.wide': 'Wide',
   'dashboard.size.tile': 'Small',

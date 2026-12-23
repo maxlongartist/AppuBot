@@ -280,7 +280,7 @@ export interface AppState {
   quitPrompt: { id: number; working: number } | null;
   toasts: Toast[];
   nativeDark: boolean;
-  /** the support chat widget is open (features/support: its bubble at the bottom right expands into Chatwoot's chat) */
+  /** the support chat widget is open (features/support) */
   supportOpen: boolean;
   /** replies waiting in the collapsed support chat (main counts them from Chatwoot's page) */
   supportUnread: number;

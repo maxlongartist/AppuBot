@@ -11,6 +11,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, Download, MessageCircle, X } fr
 import { Icon, Tooltip, cn, useModalPresence } from '../../components/ui';
 import { closeGallery, goGallery, stepGallery, useGallery, type Gallery, type GalleryRect } from './imageGallery';
 import { FIT, PAN_STEP, ZOOM_TAP, clampView, swipeStep, wheelScale, zoomAt, type Point, type View } from './galleryZoom';
+import { readable } from '../../lib/blobUrl';
 import { copyImage } from './copyImage';
 import { browserSave } from '../cloud/remoteFiles';
 import { pushToast } from '../../lib/store';
@@ -83,6 +84,9 @@ function Viewer({ gallery }: { gallery: Gallery }) {
   const { images, index } = gallery;
   const item = images[index]!;
   const count = images.length;
+  // another website's picture, which a browser may only show: its address is copied, and there is nothing to save
+  const mayRead = readable(item.src);
+  const copyLabel = t(copied ? 'chat.gallery.copied' : mayRead ? 'chat.gallery.copy' : 'ctx.copyLink');
   const chat = parseChatAttr(item.chat ?? null);
 
   const fit = useCallback((v: View): View => {
@@ -111,11 +115,11 @@ function Viewer({ gallery }: { gallery: Gallery }) {
   }, [item.src]);
 
   const copy = useCallback(() => {
-    void copyImage(item.src).then(
+    void (mayRead ? copyImage(item.src) : navigator.clipboard.writeText(item.src)).then(
       () => { setCopied(true); setTimeout(() => setCopied(false), COPIED_MS); },
       () => pushToast({ title: tr('ctx.copyFailed'), level: 'error' }),
     );
-  }, [item.src]);
+  }, [item.src, mayRead]);
 
   // focus moves in, stays in, and goes back to where it was (the thumbnail) on close
   useEffect(() => {
@@ -240,9 +244,9 @@ function Viewer({ gallery }: { gallery: Gallery }) {
         </div>
         <div className="flex items-center justify-end gap-1">
           {chat ? <Tooltip label={t('library.goToChat')}><button type="button" aria-label={t('library.goToChat')} onClick={() => void goToChat(chat)} className={ROUND}><Icon icon={MessageCircle} size={18} /></button></Tooltip> : null}
-          <Tooltip label={t('chat.media.download')}><button type="button" aria-label={t('chat.media.download')} onClick={() => void savePicture(item.src, item.title)} className={ROUND}><Icon icon={Download} size={18} /></button></Tooltip>
-          <Tooltip label={copied ? t('chat.gallery.copied') : t('chat.gallery.copy')}>
-            <button type="button" aria-label={copied ? t('chat.gallery.copied') : t('chat.gallery.copy')} onClick={copy} className={ROUND}><Icon icon={copied ? Check : Copy} size={18} /></button>
+          {mayRead ? <Tooltip label={t('chat.media.download')}><button type="button" aria-label={t('chat.media.download')} onClick={() => void savePicture(item.src, item.title)} className={ROUND}><Icon icon={Download} size={18} /></button></Tooltip> : null}
+          <Tooltip label={copyLabel}>
+            <button type="button" aria-label={copyLabel} onClick={copy} className={ROUND}><Icon icon={copied ? Check : Copy} size={18} /></button>
           </Tooltip>
           <Tooltip label={t('common.close')}><button type="button" aria-label={t('common.close')} onClick={close} className={ROUND}><Icon icon={X} size={18} /></button></Tooltip>
         </div>

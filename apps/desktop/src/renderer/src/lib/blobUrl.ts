@@ -1,3 +1,5 @@
+import { IS_WEB } from './platform';
+
 /**
  * Addresses for bytes the window holds (a picture brought over from a computer), and their bytes again. The page's own
  * rules (its content policy's connect-src) let it show a blob: or data: address but not fetch one, so what is copied or
@@ -15,6 +17,11 @@ export function blobUrl(blob: Blob): string {
 export function dropBlobUrl(url: string): void {
   kept.delete(url);
   URL.revokeObjectURL(url);
+}
+
+/** Whether the page may read the bytes at an address: in a browser, not another website's (it may only show them). */
+export function readable(src: string): boolean {
+  return !IS_WEB || !/^https?:/i.test(src) || new URL(src).origin === location.origin;
 }
 
 /** The bytes at an address: one made here, a data: address, or one to fetch (this computer's own file). */

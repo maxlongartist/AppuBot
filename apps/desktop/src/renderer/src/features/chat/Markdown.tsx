@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { AlertCircle, AlertTriangle, Check, Code, Copy, Info, Lightbulb, ShieldAlert, WrapText, type IconComponent } from '../../components/ui/icons';
 import { CachedImg, Icon, addContextMenu, cn, contextMenu } from '../../components/ui';
 import { codeMenuItems, linkMenuItems, pictureMenuItems } from './chatMenus';
+import { readable } from '../../lib/blobUrl';
 import { copyImageOrSay, copyText } from './copyImage';
 import { blockDirection } from './textDirection';
 import { useAppearancePrefs } from '../../lib/appearance';
@@ -241,7 +242,7 @@ const components: Components = {
         src={src} alt={alt ?? ''} title={title} {...galleryProps(src, alt || title)} onClick={openGalleryAt}
         onContextMenu={(e: MouseEvent<HTMLImageElement>) => {
           const el = e.currentTarget;
-          addContextMenu(e, pictureMenuItems({ view: true, open: false, save: null, on: { view: () => openGalleryOn(el), open: () => {}, copy: () => copyImageOrSay(src), reveal: () => {}, download: () => {} } }));
+          addContextMenu(e, pictureMenuItems({ view: true, sealed: !readable(src), open: false, save: null, on: { view: () => openGalleryOn(el), open: () => {}, copy: () => copyImageOrSay(src), reveal: () => {}, download: () => {} } }));
           if (/^https?:/.test(src)) addContextMenu(e, linkMenuItems(src, { open: () => void native().openExternal(src), copy: () => copyText(src) }));
         }}
       />

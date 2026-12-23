@@ -20,6 +20,13 @@ import { FakeRuntime } from './testing/fakeRuntime';
 import { TestPhone } from './testing/channelPhone';
 import { silentLogger } from './util';
 
+/** what the disk says is free (as it is unless a test sets it) */
+const disk = vi.hoisted(() => ({ free: undefined as number | undefined }));
+vi.mock('node:fs/promises', async (real) => {
+  const fs = await real<typeof import('node:fs/promises')>();
+  return { ...fs, statfs: async (p: string) => (disk.free === undefined ? fs.statfs(p) : { blocks: 20 * 1024 ** 3, bavail: disk.free, bsize: 1 }) };
+});
+
 const CLOUD: CoreDeps['cloud'] = { publicUrl: 'https://ab12cd34ef.agent37.app', controlToken: 'ctl', backendUrl: 'https://cloud.test', backendToken: 'bk', maxLiveSessions: 6 };
 const until = async (test: () => boolean, ms = 15_000) => { const end = Date.now() + ms; while (!test()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 10)); } };
 const hasUnzip = (() => { try { execFileSync('unzip', ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } })();
@@ -325,6 +332,31 @@ describe('on a computer several people use', () => {
     }
     expect(existsSync(join(root, 'data', 'backup-copy'))).toBe(false);
     for (const b of [w.open, w.zed]) rmSync(join(b.workspace, 'big.bin'));
+  });
+
+  it('a download is never begun when what it unpacks would leave the disk nearly full', async () => {
+    const { backup, files } = core.services;
+    const film = join(w.zed.workspace, 'film.bin');
+    writeFileSync(film, Buffer.alloc(3_000_000));
+    await ada.call('backup.run');
+    await until(() => !backup.status().running);
+    const { id, size } = backup.status().backups[0]!;
+    rmSync(film);
+    expect(size).toBeLessThan(1_000_000);
+    const kept = readdirSync(core.ctx.paths.filesDir).length;
+    // room for the file it makes, not for all the backup holds
+    disk.free = 1024 ** 3 + 2_900_000;
+    const r = await ada.call('backup.download', { id });
+    expect(r.error).toEqual(expect.objectContaining({ code: 'no_space', message: 'Not enough free space: this needs 1.1 GB, and 1.0 GB is free.' }));
+    expect(files.list().filter((f) => f.name === id)).toEqual([]);
+    expect(readdirSync(core.ctx.paths.filesDir).length).toBeLessThanOrEqual(kept);
+    expect(existsSync(join(root, 'data', 'backup-copy'))).toBe(false);
+    disk.free = 1024 ** 3 + 8_000_000;
+    expect((await ada.call('backup.download', { id })).error).toBeUndefined();
+    disk.free = undefined;
+    await backup.delete(id);
+    await ada.call('backup.run');
+    await until(() => !backup.status().running);
   });
 
   it('a download whose unpacked files go missing fails, and what a crash left unpacked is cleared at the start', async () => {

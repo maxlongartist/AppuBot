@@ -700,6 +700,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect bu bilgisayarda başlatılamadı, bu yüzden AppuBot bilgisayarınızın buraya ulaşma yolu yok. Ayarlar › Cihazlar’ı kontrol edin.',
   'main.cloudExport.failed': 'Dışa aktarma oluşturulamadı: {error}',
   'main.backup.folder': 'Tam bir klasör yolu seçin.',
+  'main.diskRoom': 'Yeterli boş alan yok: {need} gerekiyor, {free} boş.',
   'main.backup.cantRestore': 'Bu bilgisayar henüz yedek geri yükleyemiyor.',
   'main.backup.failed': 'Yedekleme başarısız: {error}',
   'main.backup.damaged': 'Bu yedek hasarlı.',

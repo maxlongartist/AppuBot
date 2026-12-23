@@ -700,6 +700,7 @@ export default {
   'main.macLink.connectFailed': 'এই কম্পিউটারে AppuBot Connect চালু হতে পারেনি, তাই আপনার AppuBot কম্পিউটার এতে পৌঁছাতে পারছে না। সেটিংস › ডিভাইস দেখুন।',
   'main.cloudExport.failed': 'এক্সপোর্ট তৈরি ব্যর্থ হয়েছে: {error}',
   'main.backup.folder': 'পূর্ণ ফোল্ডার পাথ দিন।',
+  'main.diskRoom': 'যথেষ্ট ফাঁকা জায়গা নেই: এর জন্য {need} লাগবে, আছে {free}।',
   'main.backup.cantRestore': 'এই কম্পিউটার এখনো ব্যাকআপ পুনরুদ্ধার করতে পারে না।',
   'main.backup.failed': 'ব্যাকআপ ব্যর্থ: {error}',
   'main.backup.damaged': 'এই ব্যাকআপ ক্ষতিগ্রস্ত।',

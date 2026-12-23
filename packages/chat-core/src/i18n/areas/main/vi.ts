@@ -694,6 +694,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect không khởi động được trên máy tính này, nên máy tính AppuBot của bạn không thể truy cập nó. Hãy kiểm tra Cài đặt › Thiết bị.',
   'main.cloudExport.failed': 'Tạo bản xuất thất bại: {error}',
   'main.backup.folder': 'Chọn đường dẫn thư mục đầy đủ.',
+  'main.diskRoom': 'Không đủ dung lượng trống: cần {need}, hiện còn trống {free}.',
   'main.backup.cantRestore': 'Máy tính này chưa thể khôi phục bản sao lưu.',
   'main.backup.failed': 'Sao lưu thất bại: {error}',
   'main.backup.damaged': 'Bản sao lưu này bị hỏng.',

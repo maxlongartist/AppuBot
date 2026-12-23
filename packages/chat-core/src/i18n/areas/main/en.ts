@@ -708,6 +708,7 @@ export const en = {
   'main.backup.failed': 'Backup failed: {error}',
   'main.backup.cantRestore': 'This computer can’t restore backups yet.',
   'main.backup.folder': 'Choose a full folder path.',
+  'main.diskRoom': 'Not enough free space: this needs {need}, and {free} is free.',
   'main.cloudPages.tooBig': 'That page is too big to keep.',
   // moving a bot to another computer
   'main.botBundle.notYours': 'Only the person whose bot this is (or an admin) can move it.',

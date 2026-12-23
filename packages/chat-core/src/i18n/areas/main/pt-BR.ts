@@ -700,6 +700,7 @@ export default {
   'main.macLink.connectFailed': 'O AppuBot Connect não conseguiu iniciar neste computador, então seu computador AppuBot não tem como alcançá-lo. Confira Ajustes › Dispositivos.',
   'main.cloudExport.failed': 'Não foi possível gerar a exportação: {error}',
   'main.backup.folder': 'Escolha um caminho de pasta completo.',
+  'main.diskRoom': 'Espaço livre insuficiente: são necessários {need}, e há {free} livres.',
   'main.backup.cantRestore': 'Este computador ainda não consegue restaurar backups.',
   'main.backup.failed': 'Falha no backup: {error}',
   'main.backup.damaged': 'Este backup está danificado.',

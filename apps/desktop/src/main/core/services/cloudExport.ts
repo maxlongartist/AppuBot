@@ -18,6 +18,7 @@ import { NOBODY, onTeam, personFor, type Caller } from '../memberAccess';
 import { isStoreSidecar, type FileRecord } from '../store';
 import { errMsg, RpcError, todayStamp } from '../util';
 import { t } from '../i18n';
+import { withRoom } from './diskRoom';
 import { partialCopy } from './partialCopy';
 
 /** files of the data folder that never go in an export: secrets, this computer's own identity and pairings, scratch */
@@ -87,20 +88,20 @@ export class CloudExportService {
     mkdirSync(dir, { recursive: true });
     const storedPath = join(dir, name);
     const skipped: string[] = [];
-    const zip = new ZipWriter(createWriteStream(storedPath));
+    /** what goes in: a file as it is on disk, or `text` in its place */
+    const found: { rel: string; abs: string; st: Stats; text?: string }[] = [];
     let entries = 0;
     try {
       if (person !== undefined) { this.ctx.store.flush(); this.ctx.s.workflows.flush(); this.ctx.s.dashboard.flush(); }
       const part = person !== undefined ? partialCopy(this.ctx, paths.dataDir, caller) : undefined;
-      const add = async (abs: string, rel: string, st: Stats) => {
-        if (st.size >= ENTRY_MAX) { skipped.push(`${rel} (too large)`); return; }
-        await zip.file(rel, abs, st);
-        entries++;
+      const add = (abs: string, rel: string, st: Stats, text?: string) => {
+        if (text === undefined && st.size >= ENTRY_MAX) skipped.push(`${rel} (too large)`);
+        else found.push({ rel, abs, st, ...(text !== undefined ? { text } : {}) });
       };
       // the bots' folder: everything in it (their files, memory, skills, inboxes), except an export left there
       if (existsSync(paths.botsRoot)) {
         for (const f of walk(paths.botsRoot, (abs, _rel, isDir) => !isDir || !EXCLUDED_BOT_DIRS.has(basename(abs)) || abs.startsWith(EXPORT_PREFIX))) {
-          if (!part || part.bots(f.rel)) await add(f.abs, `AppuBot/${f.rel}`, f.st);
+          if (!part || part.bots(f.rel)) add(f.abs, `AppuBot/${f.rel}`, f.st);
         }
       }
       // the store: AppuBot's own files, minus the secrets and what it makes again
@@ -122,10 +123,8 @@ export class CloudExportService {
         const mine = part ? part.data(f.rel) : true;
         if (!mine) continue;
         const text = typeof mine === 'object' ? mine.text : undefined;
-        if (f.rel === 'channels.json') { await zip.bytes(`appubot-data/${f.rel}`, Buffer.from(redactChannels(text ?? readFileSync(f.abs, 'utf8')))); entries++; continue; }
-        if (f.rel === 'providers.json') { await zip.bytes(`appubot-data/${f.rel}`, Buffer.from(redactEnv(readFileSync(f.abs, 'utf8')))); entries++; continue; }
-        if (text !== undefined) { await zip.bytes(`appubot-data/${f.rel}`, Buffer.from(text)); entries++; continue; }
-        await add(f.abs, `appubot-data/${f.rel}`, f.st);
+        add(f.abs, `appubot-data/${f.rel}`, f.st, f.rel === 'channels.json' ? redactChannels(text ?? readFileSync(f.abs, 'utf8'))
+          : f.rel === 'providers.json' ? redactEnv(readFileSync(f.abs, 'utf8')) : text);
       }
       const notes = [
         `AppuBot Cloud export, ${new Date().toISOString()}`,
@@ -138,11 +137,16 @@ export class CloudExportService {
         ...(skipped.length ? ['', 'Too large for this zip:', ...skipped.map((s) => `  ${s}`)] : []),
         '',
       ].join('\n');
-      await zip.bytes('README.txt', Buffer.from(notes));
-      entries++;
-      await zip.finish();
+      await withRoom(dir, found.reduce((n, f) => n + (f.text !== undefined ? Buffer.byteLength(f.text) : f.st.size), 0), async () => {
+        const zip = new ZipWriter(createWriteStream(storedPath));
+        for (const f of found) await (f.text !== undefined ? zip.bytes(f.rel, Buffer.from(f.text)) : zip.file(f.rel, f.abs, f.st));
+        await zip.bytes('README.txt', Buffer.from(notes));
+        await zip.finish();
+      });
+      entries = found.length + 1;
     } catch (e) {
       try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+      if (e instanceof RpcError) throw e;
       throw new RpcError('internal', t('main.cloudExport.failed', { error: errMsg(e) }));
     }
     const rec: FileRecord = { id, name, mimeType: 'application/zip', size: statSync(storedPath).size, url: `/files/${id}`, storedPath, createdAt: Date.now(), ...(person !== undefined ? { person } : {}) };

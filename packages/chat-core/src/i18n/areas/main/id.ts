@@ -694,6 +694,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect tidak bisa dimulai di komputer ini, jadi komputer AppuBot Anda tidak bisa menjangkaunya. Periksa Pengaturan › Perangkat.',
   'main.cloudExport.failed': 'Gagal membuat ekspor: {error}',
   'main.backup.folder': 'Pilih jalur folder lengkap.',
+  'main.diskRoom': 'Ruang kosong tidak cukup: ini perlu {need}, yang kosong {free}.',
   'main.backup.cantRestore': 'Komputer ini belum bisa memulihkan cadangan.',
   'main.backup.failed': 'Pencadangan gagal: {error}',
   'main.backup.damaged': 'Cadangan ini rusak.',

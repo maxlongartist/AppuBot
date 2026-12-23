@@ -712,6 +712,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect не запустился на этом компьютере, поэтому ваш компьютер AppuBot не может до него достучаться. Проверьте Настройки › Устройства.',
   'main.cloudExport.failed': 'Не удалось создать экспорт: {error}',
   'main.backup.folder': 'Укажите полный путь к папке.',
+  'main.diskRoom': 'Недостаточно свободного места: нужно {need}, свободно {free}.',
   'main.backup.cantRestore': 'Этот компьютер пока не может восстанавливать копии.',
   'main.backup.failed': 'Не удалось создать копию: {error}',
   'main.backup.damaged': 'Эта копия повреждена.',

@@ -694,6 +694,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect เริ่มบนคอมพิวเตอร์เครื่องนี้ไม่ได้ คอมพิวเตอร์ AppuBot ของคุณจึงเข้าถึงเครื่องนี้ไม่ได้ ตรวจสอบ การตั้งค่า › อุปกรณ์',
   'main.cloudExport.failed': 'สร้างไฟล์ส่งออกไม่สำเร็จ: {error}',
   'main.backup.folder': 'เลือกพาธโฟลเดอร์แบบเต็ม',
+  'main.diskRoom': 'พื้นที่ว่างไม่พอ: ต้องใช้ {need} แต่ว่างอยู่ {free}',
   'main.backup.cantRestore': 'คอมพิวเตอร์เครื่องนี้ยังกู้คืนข้อมูลสำรองไม่ได้',
   'main.backup.failed': 'สำรองข้อมูลไม่สำเร็จ: {error}',
   'main.backup.damaged': 'ข้อมูลสำรองนี้เสียหาย',

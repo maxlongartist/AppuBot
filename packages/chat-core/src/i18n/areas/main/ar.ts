@@ -724,6 +724,7 @@ export default {
   'main.macLink.connectFailed': 'تعذّر تشغيل AppuBot Connect على هذا الكمبيوتر، لذا لا يستطيع كمبيوتر AppuBot الخاص بك الوصول إليه. تحقّق من الإعدادات › الأجهزة.',
   'main.cloudExport.failed': 'فشل إنشاء التصدير: {error}',
   'main.backup.folder': 'اختر مسار مجلد كاملًا.',
+  'main.diskRoom': 'المساحة الحرة لا تكفي: يحتاج هذا إلى {need}، والمتاح {free}.',
   'main.backup.cantRestore': 'لا يمكن لهذا الكمبيوتر استعادة النسخ الاحتياطية بعد.',
   'main.backup.failed': 'فشل النسخ الاحتياطي: {error}',
   'main.backup.damaged': 'هذه النسخة الاحتياطية تالفة.',

@@ -16,7 +16,7 @@
  */
 import { cpSync, createReadStream, createWriteStream, existsSync, linkSync, copyFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync, type Stats } from 'node:fs';
 import { basename, isAbsolute, join, sep } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import { BACKUP_EXT, BACKUP_KEEP_DEFAULT, newId, type BackupEvery, type BackupFile, type BackupStatus, type FileAttachment, type MethodParams } from '@appubot/protocol';
@@ -27,6 +27,7 @@ import { JsonFile, isStoreSidecar, type FileRecord } from '../store';
 import { errMsg, RpcError, type Logger } from '../util';
 import { t } from '../i18n';
 import { EXCLUDED_BOT_DIRS, EXCLUDED_DATA_DIRS, EXCLUDED_DATA_FILES, walk } from './cloudExport';
+import { withRoom } from './diskRoom';
 import { partialCopy } from './partialCopy';
 import { BackupFileError, END_RECORD, OpenStream, SealStream, UnpackStream, deriveKey, headBytes, newHead, readHead, recordHead } from './backupFile';
 
@@ -160,6 +161,7 @@ export class BackupService {
       }, (e) => {
         this.ctx.log.error('backup failed', errMsg(e));
         this.config.update((c) => ({ ...c, lastTryAt: Date.now(), lastError: errMsg(e) }));
+        if (e instanceof RpcError) throw e;
         throw new RpcError('internal', t('main.backup.failed', { error: errMsg(e) }));
       })
       .finally(() => { this.running = null; this.config.flush(); this.changed(); })
@@ -195,7 +197,9 @@ export class BackupService {
     if (person !== undefined) {
       try { await this.copyFor(caller, src, storedPath, fid); } catch (e) { rmSync(join(filesDir, fid), { recursive: true, force: true }); throw backupError(e); }
     } else {
-      try { linkSync(src, storedPath); } catch { copyFileSync(src, storedPath); }
+      try { linkSync(src, storedPath); } catch {
+        try { await withRoom(filesDir, statSync(src).size, async () => copyFileSync(src, storedPath)); } catch (e) { rmSync(join(filesDir, fid), { recursive: true, force: true }); throw backupError(e); }
+      }
     }
     const rec: FileRecord = { id: fid, name: id, mimeType: 'application/octet-stream', size: statSync(storedPath).size, url: `/files/${fid}`, storedPath, createdAt: Date.now(), ...(person !== undefined ? { person } : {}) };
     this.ctx.store.files.update((l) => [...l, rec]);
@@ -252,7 +256,8 @@ export class BackupService {
     mkdirSync(dir, { recursive: true });
     const name = this.freeName(createdAt);
     const files = this.collect().map((f): Packed => ({ abs: f.abs, rel: f.rel, mode: f.st.mode, size: f.st.size }));
-    await this.pack(password, join(dir, name), join(dir, `.${name}.tmp`), { createdAt, auto }, { v: 1, createdAt, dataDir: paths.dataDir, botsRoot: paths.botsRoot, filesDir: paths.filesDir, files: files.length }, files);
+    await withRoom(dir, files.reduce((n, f) => n + f.size, 0), () =>
+      this.pack(password, join(dir, name), join(dir, `.${name}.tmp`), { createdAt, auto }, { v: 1, createdAt, dataDir: paths.dataDir, botsRoot: paths.botsRoot, filesDir: paths.filesDir, files: files.length }, files));
     this.ctx.log.info(`backup: ${name} made, ${files.length} files`);
   }
 
@@ -261,6 +266,11 @@ export class BackupService {
     const kept = this.config.get().password;
     if (!kept) throw new RpcError('invalid_params', t('main.backup.noPassword'));
     const password = this.open(kept);
+    // all of it unpacked, and the part packed again, which is no larger than the backup
+    await withRoom(this.ctx.paths.dataDir, await unpackedSize(src, password) + statSync(src).size, () => this.copyPart(caller, password, src, to, id));
+  }
+
+  private async copyPart(caller: Caller, password: string, src: string, to: string, id: string): Promise<void> {
     const root = join(this.ctx.paths.dataDir, COPYING, id);
     rmSync(root, { recursive: true, force: true });
     mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -438,12 +448,23 @@ export class BackupService {
 
 /** Opens and unpacks a backup into `root`; how many files it held. */
 export async function unpack(src: string, password: string, root: string): Promise<number> {
-  const { head, aad, offset } = readHead(src);
-  const key = await deriveKey(password, head.kdf);
   mkdirSync(root, { recursive: true });
   const out = new UnpackStream(root);
-  await pipeline(createReadStream(src, { start: offset, highWaterMark: 1024 * 1024 }), new OpenStream(key, aad, head), createGunzip(), out);
+  await openInto(src, password, out);
   return out.files;
+}
+
+/** The room a backup takes unpacked, read through without writing any of it. */
+async function unpackedSize(src: string, password: string): Promise<number> {
+  let size = 0;
+  await openInto(src, password, new Writable({ write: (chunk: Buffer, _enc, cb) => { size += chunk.length; cb(); } }));
+  return size;
+}
+
+async function openInto(src: string, password: string, out: Writable): Promise<void> {
+  const { head, aad, offset } = readHead(src);
+  const key = await deriveKey(password, head.kdf);
+  await pipeline(createReadStream(src, { start: offset, highWaterMark: 1024 * 1024 }), new OpenStream(key, aad, head), createGunzip(), out);
 }
 
 function backupError(e: unknown): RpcError {

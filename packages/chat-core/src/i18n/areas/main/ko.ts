@@ -694,6 +694,7 @@ export default {
   'main.macLink.connectFailed': '이 컴퓨터에서 AppuBot Connect를 시작할 수 없어 AppuBot 컴퓨터가 접근할 방법이 없습니다. 설정 › 기기를 확인하세요.',
   'main.cloudExport.failed': '내보내기를 만들지 못했습니다: {error}',
   'main.backup.folder': '전체 폴더 경로를 입력하세요.',
+  'main.diskRoom': '여유 공간이 부족합니다. {need}가 필요하지만 {free}만 남아 있습니다.',
   'main.backup.cantRestore': '이 컴퓨터는 아직 백업을 복원할 수 없습니다.',
   'main.backup.failed': '백업 실패: {error}',
   'main.backup.damaged': '이 백업이 손상되었습니다.',

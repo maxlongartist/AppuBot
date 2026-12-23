@@ -700,6 +700,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect kon niet starten op deze computer, dus je AppuBot-computer kan hem niet bereiken. Controleer Instellingen › Apparaten.',
   'main.cloudExport.failed': 'De export maken is mislukt: {error}',
   'main.backup.folder': 'Kies een volledig mappad.',
+  'main.diskRoom': 'Niet genoeg vrije ruimte: dit heeft {need} nodig en er is {free} vrij.',
   'main.backup.cantRestore': 'Deze computer kan nog geen back-ups herstellen.',
   'main.backup.failed': 'Back-up mislukt: {error}',
   'main.backup.damaged': 'Deze back-up is beschadigd.',

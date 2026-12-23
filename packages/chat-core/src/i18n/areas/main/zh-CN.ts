@@ -694,6 +694,7 @@ export default {
   'main.macLink.connectFailed': 'AppuBot Connect 无法在这台电脑上启动，因此你的 AppuBot 电脑无法访问它。请检查“设置 › 设备”。',
   'main.cloudExport.failed': '导出失败：{error}',
   'main.backup.folder': '请选择完整的文件夹路径。',
+  'main.diskRoom': '可用空间不足：需要 {need}，目前可用 {free}。',
   'main.backup.cantRestore': '这台电脑暂时无法恢复备份。',
   'main.backup.failed': '备份失败：{error}',
   'main.backup.damaged': '此备份已损坏。',

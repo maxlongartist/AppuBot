@@ -15,13 +15,13 @@ export function useDevicesCloud(): boolean {
   return useBrainComputer(useCloudLink((s) => s.team)) && onCloud;
 }
 
-/** It has the page until it says it doesn't know devices. */
+/** It says it has devices (`WORK_DEVICES_FEATURE`): until then nothing of the page shows. */
 export function useDevicesPage(): boolean {
   const cloud = useDevicesCloud();
-  return useWorkDevices((s) => s.supported !== false) && cloud;
+  return useWorkDevices((s) => s.supported) && cloud;
 }
 
 setDevicesPage(() => {
   const { computer, team } = useCloudLink.getState();
-  return computer === 'cloud' && brainComputerView(useCloud.getState().view, team) && useWorkDevices.getState().supported !== false;
+  return computer === 'cloud' && brainComputerView(useCloud.getState().view, team) && useWorkDevices.getState().supported;
 });

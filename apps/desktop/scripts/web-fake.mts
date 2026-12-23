@@ -9,7 +9,7 @@
  * socket with a ticket, its files and uploads), relayed to the same core, so the web app's cloud slot runs on the brain.
  * `FAKE_SANDBOXES=1` with it: the account has several computers on demand, one for each bot.
  * `FAKE_DEVICES=<n>` with it: the account's bots can work on n devices (Settings › Devices; 0: none yet, `FAKE_DEVICES_PLAN=free`:
- * none can be made), made, woken and deleted here. The rates are made up (`FAKE_DEVICE_RATES=cpu,memory,disk` for others).
+ * none can be made; not given: the cloud doesn't name them), made, woken and deleted here. The rates are made up (`FAKE_DEVICE_RATES=cpu,memory,disk` for others).
  * `FAKE_SHARED=1`: the person is on Sam's plan, whose bots run in the cloud, and has none of their own (with
  * `FAKE_BRAIN=1`, theirs too, played by the same core). Only asks that name Sam's account reach Sam's;
  * `POST /v1/fake/unshare` takes the person off it, their connections to it ended.
@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { randomBytes } from 'node:crypto';
-import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, type CloudComputer, type PlanId, type PlanOption, type PlanSignIn, type SandboxComputer, type WorkDevice, type WorkDevices } from '@appubot/protocol';
+import { CloudComputerSchema, CloudOverviewSchema, CloudPairedDevicesSchema, CloudPairResponseSchema, PAIRED_DEVICES_MAX, WORK_DEVICES_FEATURE, type CloudComputer, type PlanId, type PlanOption, type PlanSignIn, type SandboxComputer, type WorkDevice, type WorkDevices } from '@appubot/protocol';
 import { createCore } from '../src/main/core/app';
 import type { CloudDeps } from '../src/main/core/context';
 import { FakeRuntime } from '../src/main/core/testing/fakeRuntime';
@@ -286,6 +286,12 @@ function deviceCall(method: string, p: Record<string, unknown>): unknown {
   if (method === 'workDevices.sleep') return change(id, { state: 'asleep' });
   return change(id, { ...(p.name ? { name: String(p.name) } : {}), ...(p.asks ? { asks: p.asks as WorkDevice['asks'] } : {}) });
 }
+/** the hello of a cloud that keeps devices names them */
+function withDevices(text: string): string {
+  if (!text.startsWith('{"type":"hello"')) return text;
+  const f = JSON.parse(text) as { ok?: boolean; features?: string[] };
+  return f.ok ? JSON.stringify({ ...f, features: [...(f.features ?? []), WORK_DEVICES_FEATURE] }) : text;
+}
 const wire = new WebSocketServer({ noServer: true });
 function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer): void {
   const ticket = new URL(req.url ?? '/', 'http://x').searchParams.get('ticket') ?? '';
@@ -297,7 +303,7 @@ function brainSocket(req: IncomingMessage, socket: import('node:stream').Duplex,
     const upstream = new WebSocket(`ws://127.0.0.1:${core.gateway.port}/ws`);
     const early: string[] = [];
     upstream.on('open', () => { for (const m of early.splice(0)) upstream.send(m); });
-    upstream.on('message', (m) => ws.send(String(m)));
+    upstream.on('message', (m) => ws.send(DEVICES ? withDevices(String(m)) : String(m)));
     upstream.on('close', (code, reason) => ws.close(code === 1005 ? 1000 : code, String(reason)));
     ws.on('message', (m) => {
       let text = String(m);

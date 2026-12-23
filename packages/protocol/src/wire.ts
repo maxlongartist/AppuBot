@@ -121,6 +121,11 @@ export const DELETE_MESSAGE_FEATURE = 'delete-message';
  * `providers.renameProfile`); an app offers profiles only on the others.
  */
 export const ONE_ACCOUNT_FEATURE = 'one-account';
+/**
+ * `work-devices`: a cloud that names it keeps the devices its bots can work on (`workDevices.*`, workDevices.ts); an app
+ * asks for them, and has a place to add one, only there.
+ */
+export const WORK_DEVICES_FEATURE = 'work-devices';
 /** a batch carries at most this many frames (the server reads no more of a client's) */
 export const BATCH_ITEMS_MAX = 256;
 const Features = z.array(z.string().max(40)).max(32);

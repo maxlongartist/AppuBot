@@ -1,15 +1,15 @@
 /**
  * The devices the person's bots can work on (protocol `workDevices.ts`), in the window: read once Settings › Devices
- * asks, then kept by the cloud's `workDevices.updated`. Asked over the cloud's own connection (`followWorkDevices`).
- * `list` is null where the cloud has none to show (`supported` false: it doesn't know them).
+ * asks, then kept by the cloud's `workDevices.updated`. Asked over the cloud's own connection (`followWorkDevices`), and
+ * only of a cloud whose hello names them (`supported`, `WORK_DEVICES_FEATURE`), which a dropped connection doesn't change.
  */
 import { create } from 'zustand';
-import type { MethodParams, SandboxStatus, WorkDevice, WorkDevices } from '@appubot/protocol';
+import { WORK_DEVICES_FEATURE, type MethodParams, type SandboxStatus, type WorkDevice, type WorkDevices } from '@appubot/protocol';
 import { GatewayError, type GatewayLike } from '../../lib/gateway';
 
-export const useWorkDevices = create<{ list: WorkDevices | null; supported: boolean | null; failed: boolean }>()(() => ({ list: null, supported: null, failed: false }));
+export const useWorkDevices = create<{ list: WorkDevices | null; supported: boolean; failed: boolean }>()(() => ({ list: null, supported: false, failed: false }));
 
-type Client = Pick<GatewayLike, 'call' | 'onAny' | 'onState'>;
+type Client = Pick<GatewayLike, 'call' | 'onAny' | 'onState' | 'state' | 'serverFeatures'>;
 let from: Client | null = null;
 /** Settings › Devices was opened on this connection: a reconnect reads the list again */
 let wanted = false;
@@ -23,15 +23,13 @@ const client = (): Client => { if (!from) throw new GatewayError('not_connected'
 
 export async function loadWorkDevices(): Promise<void> {
   const c = from;
-  if (!c) return;
   wanted = true;
+  if (!c || !useWorkDevices.getState().supported) return;
   try {
     const list = await c.call('workDevices.list', {});
-    if (from === c) useWorkDevices.setState({ list, supported: true, failed: false });
-  } catch (e) {
-    if (from !== c) return;
-    if (e instanceof GatewayError && e.code === 'unknown_method') useWorkDevices.setState({ list: null, supported: false, failed: false });
-    else useWorkDevices.setState({ failed: true });
+    if (from === c) useWorkDevices.setState({ list, failed: false });
+  } catch {
+    if (from === c) useWorkDevices.setState({ failed: true });
   }
 }
 
@@ -62,16 +60,22 @@ export function deviceStatus(id: string | undefined): SandboxStatus | undefined 
 export function followWorkDevices(c: Client): () => void {
   from = c;
   wanted = false;
-  useWorkDevices.setState({ list: null, supported: null, failed: false });
+  useWorkDevices.setState({ list: null, supported: false, failed: false });
+  const hello = (): void => {
+    const supported = !!c.serverFeatures?.includes(WORK_DEVICES_FEATURE);
+    useWorkDevices.setState(supported ? { supported } : { list: null, supported, failed: false });
+    if (wanted) void loadWorkDevices();
+  };
+  if (c.state === 'connected') hello();
   const offs = [
     c.onAny((event, payload) => { if (event === 'workDevices.updated') setDevices((payload as { devices: WorkDevice[] }).devices); }),
-    c.onState((s) => { if (s === 'connected' && wanted) void loadWorkDevices(); }),
+    c.onState((s) => { if (s === 'connected') hello(); }),
   ];
   return () => {
     for (const off of offs) off();
     if (from !== c) return;
     from = null;
     wanted = false;
-    useWorkDevices.setState({ list: null, supported: null, failed: false });
+    useWorkDevices.setState({ list: null, supported: false, failed: false });
   };
 }

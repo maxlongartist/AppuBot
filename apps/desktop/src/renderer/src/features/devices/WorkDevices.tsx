@@ -16,14 +16,14 @@ import { openCloudDesktop } from '../cloud/DesktopView';
 import { InfoRow, SectionLoading, SettingRow, SettingsEmptyState, SettingsError, SettingsGroup } from '../settings/sections/shared';
 import { AddDeviceDialog } from './AddDevice';
 import { LaptopFolders, controlThisLaptop, loadThisLaptop, revokeThisLaptop, useThisLaptop } from './ThisLaptop';
-import { useDevicesCloud } from './devicesPage';
+import { useDevicesPage } from './devicesPage';
 import { deleteDevice, loadWorkDevices, sleepDevice, updateDevice, useWorkDevices, wakeDevice } from './deviceStore';
 
-/** Reads the list as Settings opens. */
+/** Reads the list as Settings opens, or once the cloud says it has devices. */
 export function useLoadDevices(open: boolean): void {
-  const cloud = useDevicesCloud();
+  const page = useDevicesPage();
   const team = useCloudLink((s) => s.team);
-  useEffect(() => { if (open && cloud) { void loadWorkDevices(); void loadThisLaptop(); } }, [open, cloud, team]);
+  useEffect(() => { if (open && page) { void loadWorkDevices(); void loadThisLaptop(); } }, [open, page, team]);
 }
 
 export function DeviceTile({ kind }: { kind: string }) {

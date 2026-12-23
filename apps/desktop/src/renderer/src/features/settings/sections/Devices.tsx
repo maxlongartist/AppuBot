@@ -15,7 +15,7 @@ import { TailscaleGuide } from '../TailscaleGuide';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { settingAnchorId } from '../nav';
 import { DeviceDetail, WorkDevicesGroup } from '../../devices/WorkDevices';
-import { useDevicesPage } from '../../devices/devicesPage';
+import { useDevicesCloud, useDevicesPage } from '../../devices/devicesPage';
 
 const PLATFORM_ICON: Partial<Record<Device['platform'], LucideIcon>> = {
   ios: Smartphone, android: Smartphone, desktop: Laptop, web: Globe, cli: Terminal,
@@ -205,6 +205,7 @@ export function DevicesSection() {
   const [selfId, setSelfId] = useState<string | null>(null);
   // the devices bots work on, above the places signed in
   const forBots = useDevicesPage();
+  const cloudItself = useDevicesCloud();
   const [opened, setOpened] = useState<string | null>(null);
   const back = useCallback(() => setOpened(null), []);
   useSolo(!!opened);
@@ -235,7 +236,7 @@ export function DevicesSection() {
           <EmptyState
             icon={Smartphone}
             title={t('prefs.devices.none')}
-            body={computer.remote ? t('prefs.devices.none.remote', { name: computer.name }) : t('prefs.devices.none.body')}
+            body={cloudItself ? t('devices.signedIn.none') : computer.remote ? t('prefs.devices.none.remote', { name: computer.name }) : t('prefs.devices.none.body')}
             action={computer.remote ? undefined : <Button size="sm" variant="secondary" icon={QrCode} onClick={() => ui.openModal({ kind: 'pair' })}>{t('prefs.pair.title')}</Button>}
           />
         ) : null}

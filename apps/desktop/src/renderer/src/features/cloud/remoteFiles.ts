@@ -9,6 +9,7 @@
  * A main older than this window (a dev reload) has no cache: the bytes stay here and Open/Download let the browser
  * engine save them.
  */
+import { blobUrl, dropBlobUrl } from '../../lib/blobUrl';
 import { create } from 'zustand';
 import { useEffect, useMemo, useState } from 'react';
 import { GatewayClient, cloudDirectUrl, directSession, relaySession } from '@appubot/client';
@@ -169,13 +170,13 @@ const failedAt = new Map<string, number>();
 const RETRY_MS = 30_000;
 
 function showBytes(key: string, bytes: Uint8Array, mimeType: string): void {
-  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType }));
+  const url = blobUrl(new Blob([new Uint8Array(bytes)], { type: mimeType }));
   useRemoteFiles.setState((s) => {
     const srcs = { ...s.srcs, [key]: url };
     const keys = Object.keys(srcs);
     const dropped = new Set<string>();
     for (const k of keys.slice(0, Math.max(0, keys.length - SRCS_MAX))) {
-      URL.revokeObjectURL(srcs[k]!);
+      dropBlobUrl(srcs[k]!);
       dropped.add(srcs[k]!);
       delete srcs[k];
     }
@@ -239,7 +240,7 @@ export function useOpenedFile(file: FileAttachment, o: { on: boolean; bytes: boo
       (bytes) => {
         if (!alive) return;
         const blob = new Blob([new Uint8Array(bytes)], { type: file.mimeType });
-        made = URL.createObjectURL(blob);
+        made = blobUrl(blob);
         setOpened({ src: made, blob, failed: false });
       },
       (e: unknown) => {
@@ -249,7 +250,7 @@ export function useOpenedFile(file: FileAttachment, o: { on: boolean; bytes: boo
     );
     return () => {
       alive = false;
-      if (made) URL.revokeObjectURL(made);
+      if (made) dropBlobUrl(made);
       setOpened(NOT_HERE);
     };
   }, [bringing, computer, file.id, o.attempt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -360,7 +361,7 @@ useCloud.subscribe((s, prev) => {
   useRemoteFiles.setState((st) => {
     const srcs = { ...st.srcs };
     for (const k of Object.keys(srcs)) {
-      if (lost === 'all' || lost.some((c) => k.startsWith(`${c}:`))) { URL.revokeObjectURL(srcs[k]!); const gone = srcs[k]!; forgetShown((src) => src === gone); delete srcs[k]; }
+      if (lost === 'all' || lost.some((c) => k.startsWith(`${c}:`))) { dropBlobUrl(srcs[k]!); const gone = srcs[k]!; forgetShown((src) => src === gone); delete srcs[k]; }
     }
     return { srcs };
   });

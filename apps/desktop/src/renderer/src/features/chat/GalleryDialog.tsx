@@ -14,6 +14,7 @@ import { FIT, PAN_STEP, ZOOM_TAP, clampView, swipeStep, wheelScale, zoomAt, type
 import { copyImage } from './copyImage';
 import { browserSave } from '../cloud/remoteFiles';
 import { pushToast } from '../../lib/store';
+import { bytesAt } from '../../lib/blobUrl';
 import { EASE_OUT } from '../../lib/motion';
 import { useT, t as tr } from '../../lib/i18n';
 import { goToChat, parseChatAttr } from '../library/library';
@@ -37,7 +38,7 @@ const saveName = (title: string | undefined, type: string): string => {
 
 async function savePicture(src: string, title?: string): Promise<void> {
   try {
-    const blob = await (await fetch(src)).blob();
+    const blob = await bytesAt(src);
     browserSave(new Uint8Array(await blob.arrayBuffer()), saveName(title, blob.type), blob.type || undefined);
   } catch {
     pushToast({ level: 'error', title: tr('chat.gallery.saveFailed') });

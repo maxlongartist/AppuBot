@@ -106,7 +106,7 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
       <div ref={roomRef} className="flex min-h-0 flex-1 flex-col items-center justify-center" style={{ padding: `0 ${side}px ${foot}px` }} {...roomProps}>
         <div
           ref={boxRef}
-          className={cn('relative shrink-0 overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_16px_48px_rgba(0,0,0,0.5)]', boxClassName)}
+          className={cn('relative shrink-0 overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgba(255,255,255,0.08)]', boxClassName)}
           style={{ width: box.w, height: box.h }}
         >
           {surface}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudAccountView, CloudComputer, CloudSubscription, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import {
-  EXTRA_COMPUTERS_MAX, cloudPhase, computerAsView, extraComputers, firstComputerName, heldComputers, launchCloud, launchComputer, mayAddComputer,
-  savedCloudComputer, viewOfSlot, workingClouds,
+  EXTRA_COMPUTERS_MAX, cloudPhase, computerAsView, extraComputers, firstComputerName, hasComputer, heldComputers, launchCloud, launchComputer, mayAddComputer,
+  savedCloudComputer, teamAsView, viewOfSlot, workingClouds,
 } from './cloudPhase';
 
 const NOW = Date.UTC(2026, 10, 15);
@@ -61,6 +61,24 @@ describe('workingClouds', () => {
     expect(workingClouds(null)).toEqual([]);
     expect(workingClouds(teamOnly(team('acme', 'none')))).toEqual([]);
   });
+});
+
+describe('a plan with no computer', () => {
+  const on = (s: Partial<CloudSubscription> = {}, more: object = {}) => cloudPhase({ ...view({ state: 'none', sub: s }), brain: true, ...more }, NOW);
+  it('is the plan it is while its bots run in the cloud itself', () => {
+    expect(on()).toBe('running');
+    expect(on({ cancelAtPeriodEnd: true })).toBe('ending');
+    expect(on({ status: 'past_due' })).toBe('past-due');
+    expect(cloudPhase({ ...view({ state: 'none', sub: null }), brain: true }, NOW)).toBe('no-plan');
+    expect(cloudPhase(teamAsView(view(), { ...team('acme', 'none'), brain: true }), NOW)).toBe('running');
+  });
+  it('says a payment on hold, which stops them, and has no computer to open', () => {
+    const held = view({ state: 'none', sub: { status: 'on_hold' } });
+    expect(cloudPhase(held, NOW)).toBe('on-hold');
+    expect(workingClouds(held)).toEqual([]);
+    expect(hasComputer(held)).toBe(false);
+  });
+  it('is none yet where a computer is still to be made', () => { expect(cloudPhase(view({ state: 'none' }), NOW)).toBe('no-plan'); });
 });
 
 describe('launchCloud, with the person’s own cloud and a shared plan’s both the brain', () => {

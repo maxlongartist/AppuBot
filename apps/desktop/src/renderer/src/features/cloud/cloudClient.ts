@@ -33,7 +33,7 @@ import { busyKey, cloudCall, cloudConnection, loadCloud, pairCloud, useCloud } f
 import { canWork, cloudPhase } from './cloudView';
 import { forgetCommands } from '../chat/threadCommands';
 import { IDLE_CLOSE_MS, holdLeftMs, holdsCloud, type HoldState } from './cloudHold';
-import { cloudCacheKey, computerDisplayName, computerOfSlot, extraComputers, launchCloud, lostCloudCaches, onBrain, ownPlanWorks, ownServers, savedCloudComputer, serverOf, serverOfSlot, serverState, slotTarget, teamOfCacheKey, teamOfSlot, viewOfSlot, workingClouds } from '@appubot/chat-core';
+import { cloudCacheKey, computerDisplayName, computerOfSlot, extraComputers, hasComputer, launchCloud, lostCloudCaches, onBrain, ownPlanWorks, ownServers, savedCloudComputer, serverOf, serverOfSlot, serverState, slotTarget, teamOfCacheKey, teamOfSlot, viewOfSlot, workingClouds } from '@appubot/chat-core';
 import { MAC, dropRosters, followRoster, keepRoster, stopFollowing, useRosters } from './rosters';
 import { keepInMemory, restoreComputer, serializeComputer, type RestoredComputer } from './cloudCacheData';
 import { loadMacRemembered, readRemembered, type RememberedMap } from '../../lib/rememberedData';
@@ -653,7 +653,7 @@ export async function switchComputer(to: ComputerId, team?: string): Promise<voi
     const server = serverOfSlot(team) ? serverOf(view, team) : undefined;
     const phase = server ? 'running' : cloudPhase(team && view && (teamView || extra) ? viewOfSlot(view, team) : team ? null : view);
     if (serverOfSlot(team) && !server) { setState({ settingsSection: 'account', settingsTarget: null }); return; }
-    if (!canWork(phase) && phase !== 'on-hold') {
+    if (!canWork(phase) && !(phase === 'on-hold' && view && hasComputer(team ? viewOfSlot(view, team) : view))) {
       // export-only, suspended, being set up: Settings › Account says what to do
       setState({ settingsSection: 'account', settingsTarget: null });
       return;

@@ -3,7 +3,7 @@
  * work on, read the same way by the Mac's core and its window; the desktop's `features/cloud/cloudView.ts` re-exports
  * it.
  */
-import type { CloudAccountView, CloudServerSpecs, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
+import type { CloudAccountView, CloudServerSpecs, CloudSubscription, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { computerOfSlot, computerSlot, serverOfSlot, serverSlot } from './cloudCache';
 import { computerDisplayName } from './cloud';
 import { t } from './i18n';
@@ -35,6 +35,10 @@ export function cloudPhase(v: CloudAccountView | null | undefined, now = Date.no
   if (state === 'none' || !a?.subscription) {
     if (state === 'provisioning') return 'provisioning';
     if (a?.status === 'ended' || a?.status === 'deleted') return a.exportUntil && a.exportUntil > now ? 'export-only' : 'no-plan';
+    // a plan with no computer: its bots run in the cloud itself, or its payment stopped them
+    if (a?.subscription && a.status === 'suspended') return 'suspended';
+    const plan = a?.subscription && planPhase(a.subscription);
+    if (plan || (a?.subscription && v.brain === true)) return plan || 'running';
     return a && !a.signupsOpen ? 'sold-out' : 'no-plan';
   }
   switch (state) {
@@ -42,10 +46,14 @@ export function cloudPhase(v: CloudAccountView | null | undefined, now = Date.no
       return state;
     default: break;
   }
-  if (a.subscription.status === 'past_due') return 'past-due';
-  if (a.subscription.status === 'on_hold') return 'on-hold';
-  if (a.subscription.cancelAtPeriodEnd) return 'ending';
-  return state; // running / asleep / waking / stopped
+  return planPhase(a.subscription) ?? state; // running / asleep / waking / stopped
+}
+
+/** what the plan itself says that a computer's state doesn't: a payment that failed, or an end the person asked for */
+function planPhase(s: CloudSubscription): CloudPhase | null {
+  if (s.status === 'past_due') return 'past-due';
+  if (s.status === 'on_hold') return 'on-hold';
+  return s.cancelAtPeriodEnd ? 'ending' : null;
 }
 
 /** The computer exists (paid for and set up, in any state but gone): the switcher shows. */
@@ -70,6 +78,7 @@ export function teamAsView(v: CloudAccountView, t: CloudTeamView): CloudAccountV
       ...(team.subscription ? { subscription: team.subscription } : {}),
     },
     ...(t.computer ? { computer: t.computer } : {}),
+    ...(t.brain ? { brain: true } : {}),
     ...(v.catalog ? { catalog: v.catalog } : {}),
   };
 }

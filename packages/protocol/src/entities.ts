@@ -1511,7 +1511,7 @@ export const SettingsSchema = z.object({
    * its voices (`voice`, one of `VoiceModelInfo.voices`), and whether a Telegram voice message is answered with a
    * voice note too (`telegramVoiceReplies`; the text always goes). Absent `ttsModel`: Supertonic, from before.
    * `live` (absent: on): voice mode talks in real time through the Codex CLI's own sign-in where it can (`liveCall.*`), else on this
-   * computer as above; `liveVoice` is the voice it speaks in (one of `LiveCallStatus.voices`; unsent: Codex's own).
+   * computer as above; `liveVoice` is the voice it speaks in (one of `LiveCallStatus.voices`, else Codex's own).
    * `callWith` (absent: from `live`, `callWithOf`) picks between the two in Settings › Voice; `live` is written with it
    * (off for `device`), so a computer from before reads the same choice where it can.
    * `hearWith` / `readWith` (absent: `device`): a speech service hears you or reads replies instead, with the person's
@@ -1706,7 +1706,7 @@ export type VoiceStatus = z.infer<typeof VoiceStatusSchema>;
  * voice; what you say goes to the bot as a message, and the bot's reply is spoken by that voice. Needs Codex
  * `LIVE_CALL_MIN_CODEX` or newer.
  */
-export const LIVE_CALL_MIN_CODEX = '0.142.0';
+export const LIVE_CALL_MIN_CODEX = '0.154.0';
 /** The longest WebRTC offer or answer a live call passes along. */
 export const LIVE_CALL_SDP_MAX = 64 * 1024;
 export const LiveCallStatusSchema = z.object({
@@ -1716,7 +1716,7 @@ export const LiveCallStatusSchema = z.object({
   reason: z.string().optional(),
   /** the Codex CLI's version, when one was found */
   codexVersion: z.string().optional(),
-  /** the voices it can speak in */
+  /** the voices it can be given (none: it speaks in Codex's own, and there is nothing to pick) */
   voices: z.array(z.string()).default([]),
 });
 export type LiveCallStatus = z.infer<typeof LiveCallStatusSchema>;

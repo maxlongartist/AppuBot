@@ -20,7 +20,7 @@ import { reloadEndpoints, useEndpoints } from '../../providers/endpoints';
 import { useRegistry, type Registry } from '../../providers/RegistryCatalog';
 import { AccountPools } from '../../providers/AccountPools';
 import { AddProfileRow, FoundProfileRow, PROFILE_ROW, shortPath, useFoundProfiles } from '../../providers/ProfilesGroup';
-import { PROFILE_HOME_ENV } from '@appubot/protocol';
+import { takesProfiles } from '../../providers/profiles';
 import { TailscaleSettingRow } from '../TailscaleSettingRow';
 import { MORE_AGENTS_TITLE, settingAnchorId } from '../nav';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, SettingsEmptyState, SettingsGroup } from './shared';
@@ -139,7 +139,7 @@ function ProviderItem({ provider: p, registry }: { provider: Provider; registry:
   const [renaming, setRenaming] = useState(false);
   const newer = p.profile ? undefined : newerVersion(p, registry);
   // an agent with profiles names its own, default one too ("Claude Code · Default")
-  const hasProfiles = !p.profile && !!PROFILE_HOME_ENV[p.id];
+  const hasProfiles = takesProfiles(p);
   const [updating, setUpdating] = useState(false);
   const canUpdate = !!newer && (!!p.registry || !!p.update?.via);
   const [showCommand, setShowCommand] = useState(false);
@@ -310,7 +310,7 @@ export function ProvidersSection() {
                 <ProviderItem provider={p} registry={registry} />
                 {/* under an agent that has profiles: its profiles, the ones found on this Mac, then a new one */}
                 {profilesOf(p.id).map((x) => <ProviderItem key={x.id} provider={x} registry={registry} />)}
-                {!p.profile && PROFILE_HOME_ENV[p.id] ? (
+                {takesProfiles(p) ? (
                   <>
                     {found.filter((f) => f.of === p.id).map((f) => <FoundProfileRow key={f.home} found={f} base={p} />)}
                     <AddProfileRow base={p} />

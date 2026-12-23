@@ -115,6 +115,11 @@ export const DUPLICATE_FEATURE = 'duplicate';
  * room (`groups.deleteMessage`); an app offers Delete on a message only there.
  */
 export const DELETE_MESSAGE_FEATURE = 'delete-message';
+/**
+ * `one-account`: a computer that names it has one account of each agent and refuses another (`providers.addProfile`,
+ * `providers.renameProfile`); an app offers profiles only on the others.
+ */
+export const ONE_ACCOUNT_FEATURE = 'one-account';
 /** a batch carries at most this many frames (the server reads no more of a client's) */
 export const BATCH_ITEMS_MAX = 256;
 const Features = z.array(z.string().max(40)).max(32);

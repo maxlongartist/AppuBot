@@ -1204,6 +1204,8 @@ export function createHandlers(g: MockGateway): Handlers {
     'agent.mac.fetch': () => { throw new GatewayError('forbidden', 'Not in the mock'); },
     'agent.mac.put': () => { throw new GatewayError('forbidden', 'Not in the mock'); },
     'agent.desktop.control': () => { throw new GatewayError('forbidden', 'Not in the mock'); },
+    'agent.devices.list': () => { throw new GatewayError('forbidden', 'Not in the mock'); },
+    'agent.devices.use': () => { throw new GatewayError('forbidden', 'Not in the mock'); },
     'macLink.setControl': (p) => {
       const rest = mockControl.bots.filter((b) => !(b.linkId === p.linkId && b.botId === p.botId));
       mockControl = { ...mockControl, bots: [...rest, { linkId: p.linkId, botId: p.botId, name: p.name, level: p.level }] };

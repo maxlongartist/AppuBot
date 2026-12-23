@@ -25,7 +25,7 @@
 /* a limit's card: its words, and at the other side a short bar of what is used with the percent (under them on a narrow page) */
 .usage-limit { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
 .usage-computer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
-.usage-line { font-size: var(--page-text-md); line-height: 1.45; text-wrap: pretty; }
+.usage-line { font-size: var(--page-text-md); line-height: 1.45; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
 .usage-limit-used { display: flex; align-items: center; gap: 12px; }
 .usage-bar { flex: 1; height: 8px; overflow: hidden; border-radius: 9999px; background: color-mix(in srgb, var(--page-fg) 12%, transparent); }
 .usage-pct { min-width: 2.75em; text-align: end; font-size: var(--page-text-md); font-variant-numeric: tabular-nums; }

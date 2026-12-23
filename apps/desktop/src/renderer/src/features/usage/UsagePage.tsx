@@ -13,7 +13,6 @@ import { useThisComputer } from '../cloud/thisComputer';
 import { ComputerIcon } from '../cloud/ComputerMenu';
 import { useNow } from '../providers/useLimits';
 import { addUpUsage } from './usageAll';
-import { useUsageFocus } from './usageFocus';
 import { useElsewhere } from './useElsewhere';
 import { MachineMeter } from './MachineMeter';
 import { ComputerCards, UsageCardView, useUsageCards } from './UsageCards';
@@ -27,8 +26,6 @@ import './usage.css';
 const TARGET_WAIT_MS = 3_000;
 /** a reply finishing or the window coming back to the front reads the numbers again, at most this often */
 const QUIET_EVERY_MS = 15_000;
-/** an open from a bot's panel counts this long (never again on a later visit) */
-const FOCUS_FRESH_MS = 3_000;
 /** at this window width and under, the page's slim row names it and the computer it reads */
 const NARROW_PX = 720;
 
@@ -107,14 +104,11 @@ function ComputerUsage() {
   const computer = useThisComputer();
   const bots = useStore((s) => s.bots);
   const target = useStore((s) => s.settingsTarget);
-  const focus = useUsageFocus();
-  const fresh = (f: typeof focus) => (f.botId && Date.now() - f.at <= FOCUS_FRESH_MS ? f.botId : '');
-  const [botId, setBotId] = useState<string>(() => fresh(focus));
+  const [botId, setBotId] = useState('');
   const [metric, setMetric] = useState<UsageMetric>('cost');
   const { cards, openPlans } = useUsageCards(undefined);
   const [period, setPeriod] = useState<UsagePeriod>('30d');
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { const b = fresh(focus); if (b) setBotId(b); }, [focus]);
   const bot = bots.find((b) => b.id === botId);
   // the bot picked was deleted (or isn't on this computer): back to All bots
   const hydrated = useStore((s) => s.hydrated);

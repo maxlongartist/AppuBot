@@ -816,12 +816,6 @@ export const en = {
   'agents.keys.optional': '{label} (optional)',
   'agents.keys.savedPlaceholder': 'Saved: enter a new one to replace it',
   // plan limits
-  'agents.limits.untilReset': 'Until the soonest reset',
-  'agents.limits.tightest': 'tightest',
-  'agents.limits.extra': 'Extra usage',
-  'agents.limits.usedUp': 'Used up',
-  'agents.limits.low': 'Low',
-  'agents.limits.billed': 'Billed',
   // permissions
   'agents.mode.auto': 'Auto',
   'agents.mode.bypass': 'Bypass',
@@ -964,7 +958,6 @@ export const en = {
   'agents.model.label': 'Model',
   'agents.model.fastShort': 'Fast',
   'agents.model.extraUsage': 'extra usage',
-  'agents.model.left': '{percent}% left',
   'agents.model.favourites': 'Favourites',
   'agents.model.search': 'Search models…',
   'agents.model.unfav': 'Remove {name} from favourites',

@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'सालाना बिल',
   'billing.fact.billedMonthly': 'मासिक बिल',
   'billing.fact.saveYearly': 'सालाना {amount} बचाएँ',
-  'billing.fact.launchBonus': 'Claude शामिल',
   'billing.manage': 'बिलिंग प्रबंधित करें',
   'billing.switchYearlySave': 'सालाना पर जाएँ ({amount} की बचत)',
   'billing.cancelPlan': 'प्लान रद्द करें',

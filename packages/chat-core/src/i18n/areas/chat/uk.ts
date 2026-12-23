@@ -346,7 +346,7 @@ export default {
   'files.kind.documents': 'Документи',
   'files.loadFailed': 'Не вдалося завантажити файли',
   'files.empty.title': 'Файлів ще немає',
-  'files.empty.body': 'Тут з’являться файли, які надсилають ваші боти, і файли, які ви прикріплюєте в чатах.',
+  'files.empty.body': 'Тут з’являться файли, які боти надсилають або створюють.',
   'toast.notifications.askFailed': 'Не вдалося запитати сповіщення',
   'toast.notifications.openFailed': 'Не вдалося відкрити налаштування сповіщень',
   'memory.loadFailed': 'Не вдалося завантажити пам’ять',

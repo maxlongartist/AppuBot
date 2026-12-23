@@ -85,6 +85,9 @@ export async function kvKeys(): Promise<string[]> {
   });
 }
 
+/** the system's Reduce transparency, in the browsers that pass it on */
+const LESS_CLEAR = '(prefers-reduced-transparency: reduce)';
+
 /** the Marketplace's lists are read once in this long, however often its page opens */
 const LIST_KEPT_MS = 30 * 60_000;
 /** a list this host doesn't have (one with no site beside the app) isn't asked for again for this long */
@@ -193,7 +196,16 @@ export function createWebNative(version: string): AppuBotDesktopApi {
     windowControl: noop,
     // a browser tab has its own zoom (Interface size isn't offered there)
     zoom: { get: () => 1, set: noop },
-    windowChrome: { place: noop, tint: noop, onFullScreen: () => noop },
+    windowChrome: {
+      place: noop, tint: noop, onFullScreen: () => noop,
+      reducedTransparency: async () => window.matchMedia(LESS_CLEAR).matches,
+      onReducedTransparency: (cb) => {
+        const mq = window.matchMedia(LESS_CLEAR);
+        const h = (e: MediaQueryListEvent) => cb(e.matches);
+        mq.addEventListener('change', h);
+        return () => mq.removeEventListener('change', h);
+      },
+    },
     openTerminal: async () => undefined,
     openSystemSettings: async () => undefined,
     requestMicrophone: async () => {

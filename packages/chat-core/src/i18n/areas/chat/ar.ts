@@ -356,7 +356,7 @@ export default {
   'files.kind.documents': 'المستندات',
   'files.loadFailed': 'تعذّر تحميل الملفات',
   'files.empty.title': 'لا ملفات بعد',
-  'files.empty.body': 'تظهر هنا الملفات التي ترسلها لك روبوتاتك والملفات التي ترفقها في أي محادثة.',
+  'files.empty.body': 'تظهر هنا الملفات التي ترسلها بوتاتك أو تنشئها.',
   'toast.notifications.askFailed': 'تعذّر طلب الإشعارات',
   'toast.notifications.openFailed': 'تعذّر فتح إعدادات الإشعارات',
   'memory.loadFailed': 'تعذّر تحميل الذاكرة',

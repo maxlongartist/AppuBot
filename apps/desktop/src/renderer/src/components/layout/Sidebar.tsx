@@ -10,7 +10,7 @@ import { botMenuItems, groupMenuItems, newMenuItems, type FolderMove } from './r
 import { exportBot } from '../../features/bots/botFileActions';
 import { call, deleteBot, duplicateBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
 import { localGateway, serverHas } from '../../lib/gateway';
-import { shortcut } from '../../lib/platform';
+import { IS_WEB, shortcut } from '../../lib/platform';
 import { useOffscreenPause } from '../../lib/away';
 import { commandLabel } from '../../lib/keys';
 import { SIDEBAR_WIDTH, getState, pushToast, setState, threadFor, ui, useStore } from '../../lib/store';
@@ -706,7 +706,7 @@ function StripGroup({ g, selected, where }: { g: GroupListing; selected: boolean
 /**
  * The sidebar folded: a strip of the bots' avatars beside the rail, the pinned ones first, then every other bot, then
  * the groups, each with its presence and unread dot; the one on screen sits on the rail's darker square. The button
- * at its foot (or ⌘B) opens the sidebar again. The top is the window's drag area, clear of macOS's window buttons.
+ * at its foot (or ⌘B) opens the sidebar again. The top is the window's drag area, clear of macOS's window buttons (a browser tab has neither).
  */
 function FoldedStrip({ rows, groups, selected, wheres }: {
   rows: { pinned: BotListing[]; listed: BotListing[] };
@@ -719,7 +719,7 @@ function FoldedStrip({ rows, groups, selected, wheres }: {
   const rule = (show: boolean) => (show ? <li aria-hidden className={STRIP_RULE} /> : null);
   return (
     <aside className="relative flex h-full shrink-0 flex-col" style={{ width: FOLDED_WIDTH }}>
-      <div className="drag h-16 shrink-0" />
+      <div className={cn('drag shrink-0', IS_WEB ? 'h-0.5' : 'h-16')} />
       <nav ref={scroller} data-drag-scroll className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2 [scrollbar-width:none]" style={fadeStyle(edges)} aria-label={t('sidebar.bots')}>
         <ul className="flex flex-col items-center gap-1">
           {rows.pinned.map((r) => <li key={`${r.key}/${r.bot.id}`}><StripBot r={r} selected={r.here && selected.groupId === null && r.bot.id === selected.botId} where={wheres[r.key]} /></li>)}

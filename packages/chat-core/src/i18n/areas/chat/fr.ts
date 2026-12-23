@@ -336,7 +336,7 @@ export default {
   'files.kind.documents': 'Documents',
   'files.loadFailed': 'Impossible de charger les fichiers',
   'files.empty.title': 'Pas encore de fichiers',
-  'files.empty.body': 'Les fichiers que vos bots vous envoient et ceux que vous joignez dans une discussion apparaissent ici.',
+  'files.empty.body': 'Les fichiers que vos bots envoient ou créent apparaissent ici.',
   'toast.notifications.askFailed': 'Impossible de demander les notifications',
   'toast.notifications.openFailed': 'Impossible d’ouvrir les réglages des notifications',
   'memory.loadFailed': 'Impossible de charger la mémoire',

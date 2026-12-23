@@ -49,10 +49,12 @@ export function useThemeSync(): void {
     if (old && !palette) void updateMacSettings({ palette: old }).catch(() => undefined);
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // glass needs the native vibrancy that only the macOS Electron window has; data-platform places the window chrome
+  // the glass frame: the macOS window, whose vibrancy shows the desktop behind it, and the web app in any browser,
+  // over a ground of its own (index.css); data-platform places the window chrome
   useEffect(() => {
-    document.documentElement.dataset.platform = import.meta.env.VITE_APPUBOT_WEB === '1' ? 'web' : native().platform;
-    const glass = !!(window as Partial<Window>).appubot && native().platform === 'darwin' && import.meta.env.VITE_APPUBOT_WEB !== '1';
+    const web = import.meta.env.VITE_APPUBOT_WEB === '1';
+    document.documentElement.dataset.platform = web ? 'web' : native().platform;
+    const glass = web || (!!(window as Partial<Window>).appubot && native().platform === 'darwin');
     document.documentElement.dataset.glass = glass ? 'on' : 'off';
   }, []);
 }

@@ -87,3 +87,17 @@ html:is([data-platform='win32'], [data-platform='linux']) .chat-frame-edge > .ch
 /* the header's circle casts no shadow: only its edge */
 .chat-identity .chat-identity-orb { --lg-shadow: 0 0 0 .5px rgba(0, 0, 0, .06); --float-shadow: none; }
 html.dark .chat-identity .chat-identity-orb { --lg-shadow: 0 0 0 .5px rgba(0, 0, 0, .45); }
+/* The web app: the messages stay in sight under the header, eased rather than faded out, so its glass has something to
+   bend. Its rim is brighter and its lower edge a little shaded, and the name's is tinted with the chat's own colour,
+   most where the words are, so they read over a white picture in dark and a black one in light. */
+html[data-platform='web'][data-glass='on'] .chat-identity-frame .chat-top-fade {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ab-content) 74%, transparent) 0, color-mix(in srgb, var(--ab-content) 36%, transparent) 40px, transparent 100%);
+}
+html[data-platform='web'][data-glass='on'] .chat-identity { --glass-edge: 0 0 0 .5px rgba(0, 0, 0, .12), inset 0 -2px 5px -1px rgba(0, 0, 0, .09), inset 0 0 3px rgba(0, 0, 0, .06); }
+html[data-platform='web'][data-glass='on'].dark .chat-identity { --lg-rim-opacity: .62; --glass-edge: 0 0 0 .5px rgba(0, 0, 0, .45), inset 0 0 5px rgba(255, 255, 255, .05); }
+html[data-platform='web'][data-glass='on'] .chat-identity .chat-identity-orb { --lg-blur: .6px; --lg-shadow: var(--glass-edge); }
+html[data-platform='web'][data-glass='on'] .chat-identity .chat-identity-name {
+  --lg-blur: 1.5px; --lg-shadow: var(--glass-edge), 0 8px 20px -10px rgba(0, 0, 0, .28);
+  --lg-tint: radial-gradient(farthest-side, color-mix(in srgb, var(--ab-tone-raised) 56%, transparent) 45%, color-mix(in srgb, var(--ab-tone-raised) 32%, transparent) 100%);
+}
+html[data-platform='web'][data-glass='on'].dark .chat-identity .chat-identity-name { --lg-bright: .9; --lg-shadow: var(--glass-edge), 0 10px 24px -10px rgba(0, 0, 0, .7); }

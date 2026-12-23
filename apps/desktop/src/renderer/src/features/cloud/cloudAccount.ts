@@ -236,7 +236,7 @@ function takeComputer(computer: CloudAccountView['computer'], team?: string): vo
 /** Wakes the computer now (refused on hold or after the plan ended: the toast says why). */
 export async function startCloud(team?: string): Promise<void> {
   // a cloud that is its account's brain: its computer is the one on demand
-  if (brainComputerView(useCloud.getState().view, team)) { await act(busyKey('start', team), t('cloud.account.err.start'), () => startSandbox({}, { ...(team ? { team } : {}) })); return; }
+  if (brainComputerView(useCloud.getState().view, team)) { await act(busyKey('start', team), t('cloud.itself.startFailed'), () => startSandbox({}, { ...(team ? { team } : {}) })); return; }
   takeComputer(await act(busyKey('start', team), t('cloud.account.err.start'), () => cloudCall('cloudAccount.start', target(team))), team);
 }
 

@@ -12,6 +12,7 @@ import { openBotComputer } from '../brain/SandboxList';
 import { setState, ui, useStore } from '../../lib/store';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../settings/nav';
 import { t, useT } from '../../lib/i18n';
+import { cloudWords } from '../cloud/cloudWords';
 
 /** the three steps, worded for the bot being taught (`Who`: its name at the start of a sentence) */
 const steps = (who: string, Who: string) => [
@@ -114,7 +115,7 @@ export function TeachDialog({ open, onClose }: { open: boolean; onClose: () => v
       onClose={onClose}
       size="md"
       title={tr('nav.palette.action.teach')}
-      description={manual ? tr('skills.teach.desc.manual', { name: who }) : throughScreen ? tr('skills.teach.desc.screen', { name: who }) : tr('skills.teach.desc', { name: who })}
+      description={manual ? tr('skills.teach.desc.manual', { name: who }) : throughScreen ? cloudWords('skills.teach.desc.screen', { name: who }) : tr('skills.teach.desc', { name: who })}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>{tr('common.cancel')}</Button>

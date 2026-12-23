@@ -13,10 +13,10 @@ import { InviteCard, SeatsDialog } from '../cloud/CloudTeams';
 import { Band, CloudTile, LinkRow, MacTile, PlanCardBox, QuietLink, RowIcon, ServerTile, TeamTile, type Fact } from '../cloud/PlanParts';
 import { RemoveServerDialog } from '../cloud/RemoveServer';
 import {
-  cloudPhase, computerAsView, extraComputers, hasPersonalPlan, mayAddComputer, perText, phaseWords, planCard, planName, planStatus, seatsBreakdown, seatsFree,
+  brainOwnView, cloudPhase, computerAsView, extraComputers, hasPersonalPlan, mayAddComputer, perText, phaseWords, planCard, planName, planStatus, seatsBreakdown, seatsFree,
   teamAsView, teamCard, yearlySaving, type CloudPhase,
 } from '../cloud/cloudView';
-import { exportOnlyText, teamComputerLong, yourComputerCap } from '../cloud/names';
+import { exportOnlyText, onHoldText, teamComputerLong, yourComputerCap } from '../cloud/names';
 import { ownCloudName } from '../cloud/thisComputer';
 import { useCloudRefresh } from '../cloud/useCloudRefresh';
 import { BILLING_PLAN_TITLE, BILLING_PLANS_TITLE, planCardTarget, settingAnchorId } from '../settings/nav';
@@ -59,18 +59,19 @@ function MoreMenu({ items, label }: { items: (MenuItem | 'separator')[]; label: 
 }
 
 /** The band, the badge and the second fact for a computer's phase (the person's own or a team's). */
-function phaseParts(phase: CloudPhase, opts: { plan: string; periodEnd?: number; /** on its trial until then */ trialEndsAt?: number; /** what the trial's days cost ("$1"), absent while they are free */ trialPrice?: string; pastDueEndsAt?: number; exportUntil?: number; team?: string; /** one more computer of the person's own: its slot (its billing page, the person's own words) */ slot?: string; scheduled?: string[]; onKeep?: () => void; keepLoading?: boolean; portalLoading: boolean }, now: number) {
+function phaseParts(phase: CloudPhase, opts: { plan: string; periodEnd?: number; /** on its trial until then */ trialEndsAt?: number; /** what the trial's days cost ("$1"), absent while they are free */ trialPrice?: string; pastDueEndsAt?: number; exportUntil?: number; team?: string; /** one more computer of the person's own: its slot (its billing page, the person's own words) */ slot?: string; /** the person's bots run in the cloud itself: no computer is named */ itself?: boolean; scheduled?: string[]; onKeep?: () => void; keepLoading?: boolean; portalLoading: boolean }, now: number) {
   const own = opts.team ? 'team' : 'own';
+  const pastDue = opts.itself ? 'cloud.itself.pastDue' as const : `billing.pastDue.${own}` as const;
   const fix = (label: string) => <Button size="xs" variant="primary" loading={opts.portalLoading} onClick={() => void openBilling(opts.team ?? opts.slot)}>{label}</Button>;
   let band: ReactNode = null;
   let fact: Fact | null = null;
   switch (phase) {
     case 'past-due':
-      band = <Band tone="danger" action={fix(t('billing.updateCard'))}>{opts.pastDueEndsAt ? t(`billing.pastDue.${own}.by`, { date: shortDate(opts.pastDueEndsAt, now) }) : t(`billing.pastDue.${own}`)}</Band>;
+      band = <Band tone="danger" action={fix(t('billing.updateCard'))}>{opts.pastDueEndsAt ? t(`${pastDue}.by`, { date: shortDate(opts.pastDueEndsAt, now) }) : t(pastDue)}</Band>;
       fact = { label: t('billing.fact.payment'), value: t('billing.fact.paymentFailed'), tone: 'danger', sub: opts.pastDueEndsAt ? t('billing.fact.pausesOn', { date: shortDate(opts.pastDueEndsAt, now) }) : t('billing.fact.retrying') };
       break;
     case 'on-hold':
-      band = <Band tone="danger" action={fix(t('billing.updateCard'))}>{opts.exportUntil ? t(`billing.onHold.${own}.until`, { date: shortDate(opts.exportUntil, now) }) : t(`billing.onHold.${own}.for`, { days: keepDaysText(CLOUD_KEEP_DAYS) })}</Band>;
+      band = <Band tone="danger" action={fix(t('billing.updateCard'))}>{opts.itself ? onHoldText(opts.exportUntil, now, true) : opts.exportUntil ? t(`billing.onHold.${own}.until`, { date: shortDate(opts.exportUntil, now) }) : t(`billing.onHold.${own}.for`, { days: keepDaysText(CLOUD_KEEP_DAYS) })}</Band>;
       fact = { label: t('billing.fact.payment'), value: t('billing.fact.onHold'), tone: 'danger', sub: t('billing.fact.onHoldSub') };
       break;
     case 'ending':
@@ -78,7 +79,7 @@ function phaseParts(phase: CloudPhase, opts: { plan: string; periodEnd?: number;
       fact = { label: t('billing.fact.endsOn'), value: opts.periodEnd ? shortDate(opts.periodEnd, now) : t('billing.fact.atRenewal'), tone: 'warning', sub: t('billing.fact.noMoreCharges') };
       break;
     case 'export-only': case 'suspended':
-      band = <Band tone="neutral">{phase === 'export-only' ? exportOnlyText(opts.plan, opts.exportUntil, now) : phaseWords(phase).line}</Band>;
+      band = <Band tone="neutral">{phase === 'export-only' ? exportOnlyText(opts.plan, opts.exportUntil, now) : opts.itself ? t('cloud.itself.suspended') : phaseWords(phase).line}</Band>;
       break;
     default:
       if (opts.scheduled?.length) {
@@ -105,7 +106,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const trialPrice = trialPriceOf(view.catalog);
   const status = planStatus(phase, !!sub.trialEndsAt, trialPrice);
   const { band, fact } = phaseParts(phase, {
-    plan: name, periodEnd: sub.periodEnd, ...(sub.trialEndsAt ? { trialEndsAt: sub.trialEndsAt } : {}), ...(trialPrice ? { trialPrice } : {}), ...(sub.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}), ...(view.account?.exportUntil ? { exportUntil: view.account.exportUntil } : {}),
+    plan: name, itself: brainOwnView(view), periodEnd: sub.periodEnd, ...(sub.trialEndsAt ? { trialEndsAt: sub.trialEndsAt } : {}), ...(trialPrice ? { trialPrice } : {}), ...(sub.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}), ...(view.account?.exportUntil ? { exportUntil: view.account.exportUntil } : {}),
     scheduled: card.scheduled ? [card.scheduled] : [], onKeep: () => void cancelPlanChange(), keepLoading: !!busy.cancelPlanChange, portalLoading: !!busy.portal,
   }, now);
   const facts: Fact[] = ended ? [] : [

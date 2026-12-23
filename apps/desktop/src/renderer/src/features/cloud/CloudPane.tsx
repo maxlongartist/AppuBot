@@ -7,11 +7,12 @@ import { machineParams, useT } from '../../lib/i18n';
 import { ui } from '../../lib/store';
 import { openBilling, useCloud } from './cloudAccount';
 import { switchComputer, useCloudLink } from './cloudClient';
-import { cloudPhase, phaseWords, viewOfSlot } from './cloudView';
+import { brainOwnView, cloudPhase, phaseWords, viewOfSlot } from './cloudView';
 import { RepairDialog, RepairProgress } from './FixComputer';
 import { useHeldFor } from '../../lib/connectionQuiet';
 import { IS_WEB } from '../../lib/platform';
 import { exportOnlyText, onHoldText } from './names';
+import { cloudWords } from './cloudWords';
 
 /**
  * The chat's place while the cloud is on screen with no saved copy to show yet (the first visit): quiet while it
@@ -52,7 +53,7 @@ export function CloudPane() {
         </span>
         <div className="flex max-w-[420px] flex-col gap-1.5">
           <h2 className="text-[18px] leading-tight font-semibold tracking-[-0.01em] text-fg">
-            {failed ? t('cloud.pane.unreachable') : t('cloud.pane.moment')}
+            {failed ? cloudWords('cloud.pane.unreachable') : t('cloud.pane.moment')}
           </h2>
           <p className="text-copy leading-relaxed text-muted">
             {failed
@@ -95,6 +96,7 @@ export function PausedCloud() {
   const t = useT();
   const kind = usePausedCloud();
   const until = useCloud((s) => s.view?.computer?.exportUntil ?? s.view?.account?.exportUntil);
+  const itself = useCloud((s) => brainOwnView(s.view));
   const opening = useCloud((s) => !!s.busy.portal);
   if (!kind) return null;
   const hold = kind === 'on-hold';
@@ -103,7 +105,7 @@ export function PausedCloud() {
       <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-fg-2"><Icon icon={CreditCard} size={22} /></span>
       <div className="flex max-w-[420px] flex-col gap-1.5">
         <h2 className="text-[18px] leading-tight font-semibold tracking-[-0.01em] text-fg">{t(hold ? 'cloud.stateNotice.onHold' : 'cloud.stateNotice.ended')}</h2>
-        <p className="text-copy leading-relaxed text-muted">{hold ? onHoldText(until) : exportOnlyText(undefined, until)}</p>
+        <p className="text-copy leading-relaxed text-muted">{hold ? onHoldText(until, undefined, itself) : exportOnlyText(undefined, until)}</p>
       </div>
       <div className="flex items-center gap-2">
         {IS_WEB ? null : <Button variant="secondary" icon={Laptop} onClick={() => void switchComputer('local')}>{t('cloud.pane.back', machineParams())}</Button>}

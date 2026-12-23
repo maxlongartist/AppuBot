@@ -24,6 +24,7 @@ import { cloudConnection, useCloud } from './cloudAccount';
 import { forgetLegacyPages } from './remotePages';
 import { RemoteFileLoader, THUMB_EDGE, computerKey, lostComputers, previewable, refKey, remoteRef, type RemoteFileDeps, type RemoteProgress, type RemoteRef } from './remoteFileCore';
 import { forgetShown } from '../../lib/imageCache';
+import { cloudWords } from './cloudWords';
 
 export { progressLabel } from './remoteFileCore';
 
@@ -88,7 +89,7 @@ const deps: Omit<RemoteFileDeps, 'disk'> = {
   fetchBytes: async (ref, onProgress) => {
     const client = cloudGateway();
     if (mock() || (client && !(client instanceof GatewayClient))) {
-      if (!client) throw new Error(t('cloud.files.notConnected'));
+      if (!client) throw new Error(cloudWords('cloud.files.notConnected'));
       return new Uint8Array(await (await cloudFileBlob(client, ref)).arrayBuffer());
     }
     const team = teamOf(ref);

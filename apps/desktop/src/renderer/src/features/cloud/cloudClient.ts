@@ -44,10 +44,11 @@ import { BrainGateway, isBrainClient } from '../brain/brainGateway';
 import { brainOn } from '../brain/brainStore';
 import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from '../brain/brainWire';
 import { withSandboxLive } from '../brain/sandboxLive';
-import { computerOfBot, followSandbox, sandboxReady, useSandbox } from '../brain/brainSandbox';
+import { brainComputerView, computerOfBot, followSandbox, sandboxReady, useSandbox } from '../brain/brainSandbox';
 import { followCredits } from '../brain/credits';
 import { followWorkDevices } from '../devices/deviceStore';
 import { loadWebBrainStatus } from '../brain/webBrainStatus';
+import { cloudWords, setCloudItself } from './cloudWords';
 
 export { IDLE_CLOSE_MS };
 
@@ -338,7 +339,7 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
       if (state !== 'connected' && activeComputer() !== 'cloud') stopFollowing(key);
       if (activeComputer() === 'cloud') setState({ conn: state, connError: err });
       // a computer that refuses this Mac (or speaks another version) takes nothing: what waits shows "Not sent"
-      if (state === 'unauthorized' || state === 'incompatible') failWaiting(err ?? t('cloud.view.refusedMessage'), cloudCacheKey(team));
+      if (state === 'unauthorized' || state === 'incompatible') failWaiting(err ?? cloudWords('cloud.view.refusedMessage', undefined, team ?? null), cloudCacheKey(team));
       // a computer coming up reads as waking in Settings and the switcher meanwhile: once it answers, its state is read
       // again (a few seconds' old view will do); a drop asks only for a view over a minute old, so a socket retrying
       // doesn't read the backend on every try. The brain has no computer whose state changes with its connection, so the
@@ -635,6 +636,13 @@ export function watchCloudCopies(): () => void {
   return () => { offStore(); offSends(); offView(); };
 }
 
+// nothing of the cloud on screen yet: the person's own
+setCloudItself((team) => {
+  const on = useCloudLink.getState();
+  const slot = team === undefined ? (on.computer === 'cloud' ? on.team : undefined) : team ?? undefined;
+  return brainComputerView(useCloud.getState().view, slot);
+});
+
 setOutboxLink({
   onScreen: screenKey,
   ready: () => {
@@ -642,6 +650,7 @@ setOutboxLink({
     return screenKey() && l.ready && made && made.client.state === 'connected' ? made.client : null;
   },
   wake: () => { lookedNow(); reopenIfOnScreen(); },
+  noAnswer: () => cloudWords('app.outbox.noAnswerCloud'),
 });
 
 /**
@@ -704,7 +713,7 @@ export async function switchComputer(to: ComputerId, team?: string): Promise<voi
     } catch (e) {
       useCloudLink.setState({ switching: false });
       if (e instanceof SaidAlready) return;
-      pushToast({ title: teamOfSlot(team) ? t('cloud.view.openFailedTeam') : t('cloud.view.openFailed'), body: errorMessage(e), level: 'error' });
+      pushToast({ title: teamOfSlot(team) ? t('cloud.view.openFailedTeam') : cloudWords('cloud.view.openFailed', undefined, team ?? null), body: errorMessage(e), level: 'error' });
       return;
     }
     closeSide();
@@ -787,7 +796,7 @@ async function switchToBrainWire(fromKey: string, from: ComputerId, team?: strin
     client = await ensureClient(team);
   } catch (e) {
     useCloudLink.setState({ switching: false });
-    pushToast({ title: t('cloud.view.openFailed'), body: errorMessage(e), level: 'error' });
+    pushToast({ title: cloudWords('cloud.view.openFailed', undefined, team ?? null), body: errorMessage(e), level: 'error' });
     return;
   }
   closeSide();
@@ -911,12 +920,13 @@ export function watchCloudVisibility(): () => void {
 /** Waits for the cloud's client to say hello (it may be waking), opening it if it is closed. */
 async function connected(client: GatewayLike, timeoutMs = CLOUD_READY_TIMEOUT_MS + 10_000): Promise<void> {
   if (client.state === 'connected') return;
+  const team = made?.client === client ? made.info.team ?? null : undefined;
   if (client.state === 'idle' || client.state === 'closed') client.connect();
   await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => { off(); reject(new Error(t('cloud.view.wakeTimeout'))); }, timeoutMs);
+    const timer = setTimeout(() => { off(); reject(new Error(cloudWords('cloud.view.wakeTimeout', undefined, team))); }, timeoutMs);
     const off = client.onState((st, err) => {
       if (st === 'connected') { clearTimeout(timer); off(); resolve(); }
-      else if (st === 'unauthorized' || st === 'incompatible') { clearTimeout(timer); off(); reject(new Error(err ?? t('cloud.view.refusedThis', machineParams()))); }
+      else if (st === 'unauthorized' || st === 'incompatible') { clearTimeout(timer); off(); reject(new Error(err ?? cloudWords('cloud.view.refusedThis', machineParams(), team))); }
     });
   });
 }

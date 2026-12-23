@@ -12,6 +12,7 @@ import { pushToast, setState, useStore } from '../../lib/store';
 import { ProviderMark } from '../providers/providerLogos';
 import { cloudClientIfAny } from './cloudClient';
 import { openBotComputer } from '../brain/SandboxList';
+import { cloudWords } from './cloudWords';
 
 /*
  * Signing agents in on the cloud computer (plan §5.9: the user's own accounts, as on the Mac), with nothing to do on
@@ -56,7 +57,7 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
     try {
       const r = await rpc('providers.setKeys', { id: p.id, methodId: method?.id ?? CLAUDE_TOKEN_METHOD, values: { [CLAUDE_TOKEN_VAR]: value } });
       if (!r.ok) { setError(r.message ?? t('cloud.agents.badToken', { name: p.name })); return; }
-      pushToast({ title: t('cloud.agents.signedInCloud', { name: p.name }), body: r.message, level: 'success' });
+      pushToast({ title: cloudWords('cloud.agents.signedInCloud', { name: p.name }), body: r.message, level: 'success' });
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -70,7 +71,7 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
       onClose={onClose}
       size="md"
       title={<span className="flex items-center gap-3"><ProviderMark provider={p} size={32} />{t('cloud.agents.claudeTitle')}</span>}
-      description={t('cloud.agents.claudeDesc', { thisMachine, name: p.name })}
+      description={cloudWords('cloud.agents.claudeDesc', { thisMachine, name: p.name })}
       footer={(
         <>
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
@@ -147,7 +148,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
     const l = payload as DeviceLogin;
     if (l.id !== p.id) return;
     setLogin(l);
-    if (l.state === 'done') pushToast({ title: here ? t('cloud.agents.signedInHere', { name: p.name }) : t('cloud.agents.signedInCloud', { name: p.name }), level: 'success' });
+    if (l.state === 'done') pushToast({ title: here ? t('cloud.agents.signedInHere', { name: p.name }) : cloudWords('cloud.agents.signedInCloud', { name: p.name }), level: 'success' });
   }), [p.id]);
   // started once (a second mount in development must not start a second login)
   useEffect(() => {
@@ -217,7 +218,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
       size="sm"
       title={<span className="flex items-center gap-3"><ProviderMark provider={p} size={32} />{t('cloud.agents.signInTo', { name: p.name })}</span>}
       description={browser
-        ? t('cloud.agents.desc.browser', { thisMachine })
+        ? cloudWords('cloud.agents.desc.browser', { thisMachine })
         : here && pasteWhat === 'code' ? t('cloud.agents.desc.hereCode', { name: p.name })
         : pasteWhat === 'code' ? t('cloud.agents.desc.code')
           : pasteWhat === 'address' ? t('cloud.agents.desc.address')
@@ -225,7 +226,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
       footer={<Button variant={login?.state === 'done' ? 'primary' : 'ghost'} onClick={close}>{login?.state === 'done' ? t('cloud.agents.done') : t('common.cancel')}</Button>}
     >
       {login?.state === 'done' ? (
-        <p className="flex items-center gap-2 text-copy text-success"><Check size={16} /> {here ? t('cloud.agents.doneHere', { name: p.name }) : t('cloud.agents.doneCloud', { name: p.name })}</p>
+        <p className="flex items-center gap-2 text-copy text-success"><Check size={16} /> {here ? t('cloud.agents.doneHere', { name: p.name }) : cloudWords('cloud.agents.doneCloud', { name: p.name })}</p>
       ) : failed ? (
         <div className="flex flex-col gap-3">
           <p className="selectable text-copy leading-snug text-danger">{error ?? login?.message ?? t('cloud.agents.didntStart', { name: p.name })}</p>
@@ -233,7 +234,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
         </div>
       ) : browser ? (
         <div className="flex flex-col items-center gap-3 py-2">
-          <p className="flex items-center gap-2 text-copy text-muted"><Spinner size={14} /> {relay?.state === 'finishing' || login?.message ? t('cloud.agents.finishing') : t('cloud.agents.waitingBrowser')}</p>
+          <p className="flex items-center gap-2 text-copy text-muted"><Spinner size={14} /> {relay?.state === 'finishing' || login?.message ? cloudWords('cloud.agents.finishing') : t('cloud.agents.waitingBrowser')}</p>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" icon={ExternalLink} onClick={() => void native().openExternal(way.url)}>{t('cloud.agents.openAgain')}</Button>
             <Button size="sm" variant="ghost" onClick={() => { if (relayed.current !== null) void native().authRelayCancel?.(relayed.current).catch(() => undefined); setManual(true); }}>{login?.prompt ? t('cloud.agents.useCode') : t('cloud.agents.pasteAddress')}</Button>
@@ -315,7 +316,7 @@ async function signInOnDesktop(p: Provider, m: AuthMethod | undefined): Promise<
   if (!(await openBotComputer(null, { signIn: p.name }))) return;
   try {
     const r = await rpc('providers.authenticate', { id: p.id, methodId: m?.id }, { timeoutMs: 15 * 60_000 });
-    pushToast({ title: r.ok ? t('cloud.agents.signedInCloud', { name: p.name }) : t('cloud.agents.finishDesktop'), body: r.message, level: r.ok ? 'success' : 'info' });
+    pushToast({ title: r.ok ? cloudWords('cloud.agents.signedInCloud', { name: p.name }) : t('cloud.agents.finishDesktop'), body: r.message, level: r.ok ? 'success' : 'info' });
   } catch (e) {
     pushToast({ title: t('cloud.agents.couldntSignIn', { name: p.name }), body: errorMessage(e), level: 'error' });
   }

@@ -50,6 +50,7 @@ import { Popover } from '../../components/ui';
 import { applyDraftEdit, continueList, nestList } from './listEdit';
 import { EDIT_SEND_EVENT, type EditSendRequest } from './editSend';
 import { tooBig } from './remoteAttachments';
+import { cloudWords } from '../cloud/cloudWords';
 
 export interface ComposerProps {
   thread?: Thread;
@@ -524,7 +525,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
   /** Files to carry over to a remote computer (the size check happens here, so a file too big is refused at once). */
   const keepFiles = useCallback((picked: globalThis.File[]) => {
     const big = tooBig(picked);
-    if (big) pushToast({ title: t('chat.composer.tooBig', { name: big.name }), body: t('chat.composer.tooBigBody'), level: 'error' });
+    if (big) pushToast({ title: t('chat.composer.tooBig', { name: big.name }), body: cloudWords('chat.composer.tooBigBody'), level: 'error' });
     const ok = picked.filter((f) => f !== big);
     if (ok.length) setFiles((cur) => [...cur, ...ok]);
   }, []);

@@ -9,11 +9,11 @@
  * listed on the Usage page and beside a group's room (SandboxList.tsx).
  */
 import { create } from 'zustand';
-import { computerStep, hasComputer, onBrain } from '@appubot/chat-core';
+import { computerStep, onBrain } from '@appubot/chat-core';
 import type { CloudAccountView, SandboxComputer, SandboxComputers, SandboxStart, SandboxStatus } from '@appubot/protocol';
 import { sandboxDesktopLink } from '@appubot/client';
 import { GatewayError, type GatewayLike } from '../../lib/gateway';
-import type { CloudPhase } from '../cloud/cloudView';
+import { brainOwnView, type CloudPhase } from '../cloud/cloudView';
 import type { LinkConn } from '../cloud/screenView';
 import { cloudCall, useCloud } from '../cloud/cloudAccount';
 import { deviceStatus, loadWorkDevices, wakeDevice } from '../devices/deviceStore';
@@ -23,8 +23,7 @@ export const SANDBOX_TEACH_WAIT_MS = 10 * 60_000;
 
 export const useSandbox = create<{ status: SandboxStatus | null; computers: SandboxComputers | null; team?: string }>()(() => ({ status: null, computers: null }));
 
-/** The account's own cloud is its brain, reached as a gateway, with no computer of its own. */
-export const brainOwnView = (v: CloudAccountView | null | undefined): boolean => v?.brain === true && v.brainWire === true && !hasComputer(v);
+export { brainOwnView };
 /** A cloud's computer is the one on demand: the person's own (no `team`), or a shared plan's or team's. */
 export const brainComputerView = (v: CloudAccountView | null | undefined, team?: string): boolean => (team ? onBrain(v, team) : brainOwnView(v));
 export function useBrainComputer(team?: string): boolean { return useCloud((s) => brainComputerView(s.view, team)); }

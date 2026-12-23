@@ -10,6 +10,7 @@ import { CLIPBOARD_MAX, PREVIEW_LEVELS, PREVIEW_PACE_MS, XK_CONTROL_L, controlUn
 import { ViewerChannel } from './viewerChannel';
 import { ScreenWants } from './screenWants';
 import { brainComputerView, loadSandbox, sandboxGone, sandboxStopped } from '../brain/brainSandbox';
+import { cloudSays, type CloudWordsKey } from './cloudWords';
 
 /*
  * The screen of your AppuBot computer (or a team's), one connection for every view of it in this window: the side
@@ -270,6 +271,9 @@ function dispose(): void {
   socket = null;
 }
 
+/** in the words of the cloud whose screen this is */
+const says = (key: CloudWordsKey, params?: Record<string, string>): string => cloudSays(brainComputerView(useCloud.getState().view, runningTeam), key, params);
+
 async function fetchLink(first = false): Promise<void> {
   onFirst = first;
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -278,7 +282,7 @@ async function fetchLink(first = false): Promise<void> {
   if (failures && brainComputerView(useCloud.getState().view, runningTeam)) {
     await loadSandbox();
     if (my !== gen || !running) return;
-    if (sandboxGone(runningSandbox)) { refuse(sandboxStopped(runningSandbox) ?? t('cloud.screen.dropped')); return; }
+    if (sandboxGone(runningSandbox)) { refuse(sandboxStopped(runningSandbox) ?? says('cloud.screen.dropped')); return; }
   }
   if (!failures) set({ phase: 'linking', why: '' });
   const l = (await desktopLink(runningTeam, runningSandbox)) ?? null;
@@ -286,9 +290,9 @@ async function fetchLink(first = false): Promise<void> {
   if (!l) {
     const stopped = brainComputerView(useCloud.getState().view, runningTeam) ? sandboxStopped(runningSandbox) : undefined;
     if (stopped) { refuse(stopped); return; }
-    if (runningSandbox && sandboxGone(runningSandbox)) { refuse(t('cloud.screen.dropped')); return; }
-    if (failures) { lost(t('cloud.screen.noLink')); return; }
-    set({ phase: 'failed', why: t('cloud.screen.noLink') });
+    if (runningSandbox && sandboxGone(runningSandbox)) { refuse(says('cloud.screen.dropped')); return; }
+    if (failures) { lost(says('cloud.screen.noLink')); return; }
+    set({ phase: 'failed', why: says('cloud.screen.noLink') });
     return;
   }
   void connect(l, my);
@@ -441,7 +445,7 @@ async function connect(link: CloudDesktopLink, my: number): Promise<void> {
     if (refused && !onFirst) { dispose(); void fetchLink(true); return; }
     if (refused) { refuse(refused); return; }
     const clean = !!(e as CustomEvent<{ clean: boolean }>).detail?.clean;
-    lost(clean ? t('cloud.screen.closed') : t('cloud.screen.dropped'));
+    lost(clean ? says('cloud.screen.closed') : says('cloud.screen.dropped'));
   });
   c.addEventListener('clipboard', (e) => {
     if (my !== gen) return;
@@ -450,7 +454,7 @@ async function connect(link: CloudDesktopLink, my: number): Promise<void> {
   c.addEventListener('securityfailure', (e) => {
     if (my !== gen) return;
     const reason = (e as CustomEvent<{ reason?: string }>).detail?.reason;
-    lost(reason ? t('cloud.screen.refused', { reason }) : t('cloud.screen.refusedRetry'));
+    lost(reason ? says('cloud.screen.refused', { reason }) : says('cloud.screen.refusedRetry'));
   });
 }
 

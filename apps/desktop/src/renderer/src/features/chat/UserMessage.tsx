@@ -27,6 +27,7 @@ import { MAC_KEY, discardSend, isLocalId, retrySend, useOutbox, type QueuedSend 
 import { editUnsent } from './editSend';
 import { canUnsend, editWaiting, editable, sendAgain, unsendWaiting } from './queued';
 import { canDeleteMessages, deletable, deleteChatMessage } from './deleteMessage';
+import { cloudWords } from '../cloud/cloudWords';
 
 /** How a message still on its way looks now: sent as far as the eye can tell for its first second, then pending. */
 function useSendLook(q: QueuedSend | undefined): 'quiet' | 'pending' | 'failed' | null {
@@ -48,7 +49,7 @@ function waitingText(q: QueuedSend): string {
   }
   if (q.state === 'sending') return t('chat.send.sending');
   if (isLocalId(q.threadId)) return t('chat.send.starting');
-  return q.key === MAC_KEY ? t('chat.send.waitingApp') : t('chat.send.waitingCloud');
+  return q.key === MAC_KEY ? t('chat.send.waitingApp') : cloudWords('chat.send.waitingCloud');
 }
 
 /** A file's line on a message still on its way: uploaded, uploading, or waiting its turn. */

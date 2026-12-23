@@ -7,6 +7,7 @@ import { useStore } from '../../lib/store';
 import { useCloudLink } from '../../features/cloud/cloudClient';
 import { useHeldFor } from '../../lib/connectionQuiet';
 import { useT } from '../../lib/i18n';
+import { cloudWords } from '../../features/cloud/cloudWords';
 
 /**
  * Slim strip at the top of the chat card once the socket has been reconnecting for 30 s (lib/connectionQuiet.ts): a
@@ -29,7 +30,7 @@ export function ReconnectBanner() {
           role="status"
           className="hairline-b flex shrink-0 items-center justify-center gap-2 overflow-hidden bg-[color-mix(in_srgb,var(--ab-warning)_9%,transparent)] text-note text-fg-2"
         >
-          <Spinner size={12} className="text-warning" /> {onCloud ? t('nav.conn.stillTryingCloud') : t('nav.conn.stillTrying')}
+          <Spinner size={12} className="text-warning" /> {onCloud ? cloudWords('nav.conn.stillTryingCloud') : t('nav.conn.stillTrying')}
         </motion.div>
       ) : null}
     </AnimatePresence>

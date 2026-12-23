@@ -21,8 +21,12 @@ export function teamComputerLong(teamName: string | undefined): string {
   return n ? t('cloud.names.teamComputer', { team: n }) : t('cloud.names.theTeamComputer');
 }
 
-/** a payment on hold: the stopped computer is kept a day, then deleted (`until`: that day, when the backend said it) */
-export function onHoldText(until?: number, now = Date.now()): string {
+/**
+ * a payment on hold: the stopped computer is kept a day, then deleted (`until`: that day, when the backend said it);
+ * `itself`: the person's bots run in the cloud itself, which names no computer
+ */
+export function onHoldText(until?: number, now = Date.now(), itself = false): string {
+  if (itself) return until ? t('cloud.itself.onHold.until', { date: shortDate(until, now) }) : t('cloud.itself.onHold.for', { days: keepDaysText(CLOUD_KEEP_DAYS) });
   return until ? t('cloud.names.onHold.until', { date: shortDate(until, now) }) : t('cloud.names.onHold.for', { days: keepDaysText(CLOUD_KEEP_DAYS) });
 }
 

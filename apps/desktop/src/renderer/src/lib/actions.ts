@@ -18,6 +18,7 @@ import { moveDraft } from '../features/chat/drafts';
 import type { EventProps } from '@appubot/chat-core/analytics';
 import { track as trackEvent } from './analytics';
 import { openedPlans } from '../features/billing/Locked';
+import { cloudWords } from '../features/cloud/cloudWords';
 
 /** Messages in the newest page of a thread (older ones page in as you scroll up). */
 export const FIRST_PAGE = 100;
@@ -145,7 +146,7 @@ export async function prefetchChats(): Promise<void> {
  */
 export async function whenUp<R>(send: () => Promise<R>): Promise<R> {
   if (activeComputer() === 'cloud' && !(await whenCloudReady())) {
-    throw new GatewayError('not_connected', tr('app.error.cloudNoAnswer'));
+    throw new GatewayError('not_connected', cloudWords('app.error.cloudNoAnswer'));
   }
   return send();
 }

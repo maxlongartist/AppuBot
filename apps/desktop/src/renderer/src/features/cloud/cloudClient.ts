@@ -309,6 +309,7 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
   if (!('brain' in info) && !('wire' in info)) infos.set(client, info);
   const key = placeKey('cloud', team);
   let askedWhy = false;
+  const webBrain = IS_WEB && 'wire' in info;
   const offs = [
     // a ticket refused (the free week over, signed out) waits for the account to change: then it tries again
     ...(isBrainWireClient(client) ? [useCloud.subscribe((st, before) => {
@@ -317,7 +318,7 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
     // that cloud's computer on demand (the computer entry shows it) and its Usage Credits
     ...(isBrainWireClient(client) ? [followSandbox(client, team), followCredits(client, team)] : []),
     // the person's own plan
-    ...(isBrainWireClient(client) && !team ? [...(IS_WEB ? [client.onState((s) => { if (s === 'connected') void loadWebBrainStatus(); })] : [])] : []),
+    ...(webBrain && !team ? [client.onState((s) => { if (s === 'connected') void loadWebBrainStatus({ opening: true }); })] : []),
     client.onAny((event, payload) => {
       // off screen and still open (the hold's last minutes): its list in the sidebar follows it (rosters.ts)
       if (activeComputer() !== 'cloud') { followRoster(key, event, payload); return; }
@@ -340,14 +341,17 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
       if (state === 'unauthorized' || state === 'incompatible') failWaiting(err ?? t('cloud.view.refusedMessage'), cloudCacheKey(team));
       // a computer coming up reads as waking in Settings and the switcher meanwhile: once it answers, its state is read
       // again (a few seconds' old view will do); a drop asks only for a view over a minute old, so a socket retrying
-      // doesn't read the backend on every try
+      // doesn't read the backend on every try. The brain has no computer whose state changes with its connection, so the
+      // web app, where each read is a request, takes the view it opened with, and asks nothing when it closes the socket
       if (state === 'connected') startPresence(client); else stopPresence();
       // a shared plan's or team's cloud refused: the account says whether the person is still on it (asked once for each drop)
       if (state === 'unauthorized' && team && 'wire' in info && !askedWhy) { askedWhy = true; void loadCloud(true); }
       if (state === 'connected') askedWhy = false;
-      if (state === 'connected' && was !== 'connected') void loadCloud(true);
-      else if (state === 'closed' && was === 'connected' && !selfClosed) void loadCloud();
+      if (state === 'connected' && was !== 'connected') void loadCloud(!webBrain);
+      else if (state === 'closed' && was === 'connected' && !selfClosed && !webBrain) void loadCloud();
       if (state === 'closed') selfClosed = false;
+      // dropped while the tab is hidden: it opens again at the next look, instead of a ticket for every try until then
+      if (webBrain && state === 'reconnecting' && document.visibilityState === 'hidden') queueMicrotask(() => { if (made?.client === client && document.visibilityState === 'hidden') closeCloud(); });
     }),
   ];
   made = { info, client, offs, fetch: fetches.get(client) ?? null };
@@ -378,6 +382,10 @@ function wireClient(team?: string): GatewayLike {
 
 let presenceTimer: ReturnType<typeof setInterval> | null = null;
 let presenceClient: GatewayLike | null = null;
+/** the web app said the person isn't here: that holds until they are, so it isn't said again */
+let saidAway = false;
+/** how long the brain may take to answer a returning tab before its socket counts as dead (a computer that slept, a phone that froze the page) */
+const ALIVE_MS = 10_000;
 
 /** at this Mac: main's word (window in front, or the keyboard or mouse used lately, unlocked); an older main, the window's focus */
 export async function atThisMac(): Promise<boolean> {
@@ -390,20 +398,26 @@ export async function atThisMac(): Promise<boolean> {
  * Tells the cloud computer whether its person is at this Mac (`devices.presence {desk}`): while they are, it pushes
  * nothing to their phones, as a Mac running the bots doesn't. Said on connecting, every PRESENCE_EVERY_MS and when the
  * window gains or loses focus; a computer from before ignores it (an unknown key is dropped, an unknown method refused).
+ * `back`: the tab was hidden with the brain's socket kept, so no answer means the socket died meanwhile: a new one.
  */
-function sayPresence(): void {
+function sayPresence(back = false): void {
   const client = presenceClient;
   if (!client) return;
   void atThisMac().then((at) => {
     if (presenceClient !== client || client.state !== 'connected') return;
-    client.call('devices.presence', { foreground: at, desk: true }).catch(() => undefined);
+    if (IS_WEB && !at && saidAway && !back) return;
+    saidAway = !at;
+    client.call('devices.presence', { foreground: at, desk: true }, back ? { timeoutMs: ALIVE_MS } : undefined).catch((e: unknown) => {
+      if (back && e instanceof GatewayError && e.code === 'timeout' && presenceClient === client) { client.close(); client.connect(); }
+    });
   });
 }
 
 function startPresence(client: GatewayLike): void {
   presenceClient = client;
+  saidAway = false;
   sayPresence();
-  presenceTimer ??= setInterval(sayPresence, PRESENCE_EVERY_MS);
+  presenceTimer ??= setInterval(() => sayPresence(), PRESENCE_EVERY_MS);
 }
 
 function stopPresence(): void {
@@ -803,9 +817,12 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null;
 /** when the person last looked at the cloud (`lookedNow`) */
 let lastLookAt = 0;
 
+/** the web app's connection to the brain keeps no computer awake, so a hidden tab may hold it a while */
+const freeHold = (): boolean => IS_WEB && !!made && 'wire' in made.info;
+
 /** the window as the hold rules see it (tests and the mock have no focus: a document without `hasFocus` counts as in front) */
 function holdState(): HoldState {
-  return { visible: document.visibilityState !== 'hidden', focused: typeof document.hasFocus === 'function' ? document.hasFocus() : true, sinceLookMs: Date.now() - lastLookAt, ...(activeComputer() === 'cloud' ? {} : { onScreen: false }) };
+  return { visible: document.visibilityState !== 'hidden', focused: typeof document.hasFocus === 'function' ? document.hasFocus() : true, sinceLookMs: Date.now() - lastLookAt, ...(activeComputer() === 'cloud' ? {} : { onScreen: false }), ...(freeHold() ? { free: true as const } : {}) };
 }
 
 /** Looks again when the hold would run out as things stand: closes the socket then, or waits on. */
@@ -835,14 +852,29 @@ function reopenIfOnScreen(): void {
 }
 
 /**
- * Keeps the cloud's connection to what the user sees: a hidden window closes it at once; coming back to the cloud
+ * Keeps the cloud's connection to what the user sees: a hidden window closes it at once (the web app's to the brain
+ * IDLE_CLOSE_MS later, the brain told at once that the person left); coming back to the cloud
  * (visible again, in front again, a click, a key) opens it; in front it stays (until AWAY_MS untouched), behind
  * another app it closes IDLE_CLOSE_MS after the last look. Mount once (MainLayout).
  */
 export function watchCloudVisibility(): () => void {
+  let hiddenAt = 0;
   const onVisibility = () => {
-    if (document.visibilityState === 'hidden') { if (closeTimer) clearTimeout(closeTimer); closeTimer = null; saveCopyNow(); closeCloud(); return; }
-    if (activeComputer() === 'cloud') { lookedNow(); reopenIfOnScreen(); }
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      saveCopyNow();
+      if (freeHold()) { sayPresence(); lookedNow(); return; }
+      if (closeTimer) clearTimeout(closeTimer);
+      closeTimer = null;
+      closeCloud();
+      return;
+    }
+    if (activeComputer() !== 'cloud') return;
+    // asleep or frozen past the hold, its timer never ran: that socket is old
+    if (freeHold() && hiddenAt && Date.now() - hiddenAt >= IDLE_CLOSE_MS) made?.client.close();
+    else if (freeHold()) sayPresence(true);
+    lookedNow();
+    reopenIfOnScreen();
   };
   // the window going away (quit, the updater's restart, a reload): what changed in the last moments is written now, so
   // the next launch shows it (a save still waiting its quiet two seconds would be lost)

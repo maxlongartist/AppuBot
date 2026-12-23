@@ -13,7 +13,7 @@ import { useT } from '../../lib/i18n';
 import { ui, useStore } from '../../lib/store';
 import { stopSandbox, useBrainComputer, useSandbox } from '../brain/brainSandbox';
 import { useBrain, useBrainOn } from '../brain/brainStore';
-import { loadCredits, useCredits } from '../brain/credits';
+import { loadCredits, openCredits, useCredits } from '../brain/credits';
 import { loadWebBrainStatus, useWebBrainShown, useWebBrainStatus } from '../brain/webBrainStatus';
 import { useCloud } from '../cloud/cloudAccount';
 import { TONE_TEXT } from '../providers/LimitMeter';
@@ -46,10 +46,10 @@ export function useUsageCards(shared: string | undefined): { cards: UsageCard[];
     await Promise.all([loadCredits(shared), web ? loadWebBrainStatus() : undefined]);
     setAsked(true);
   }, [shared, web]);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => { setAsked(false); void Promise.all([openCredits(shared), web ? loadWebBrainStatus({ opening: true }) : undefined]).then(() => setAsked(true)); }, [shared, web]);
   useEffect(() => {
     if (!web) return;
-    const timer = setInterval(() => void loadWebBrainStatus(), STATUS_EVERY_MS);
+    const timer = setInterval(() => { if (!document.hidden) void loadWebBrainStatus(); }, STATUS_EVERY_MS);
     return () => clearInterval(timer);
   }, [web]);
 

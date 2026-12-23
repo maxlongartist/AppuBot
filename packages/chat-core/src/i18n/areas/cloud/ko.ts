@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': '연간 결제',
   'billing.fact.billedMonthly': '월간 결제',
   'billing.fact.saveYearly': '연간 결제 시 {amount} 절약',
-  'billing.fact.launchBonus': 'Claude 포함',
   'billing.manage': '결제 관리',
   'billing.switchYearlySave': '연간 결제로 전환({amount} 절약)',
   'billing.cancelPlan': '요금제 해지',

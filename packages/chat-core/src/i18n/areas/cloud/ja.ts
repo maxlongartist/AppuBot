@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': '年払い',
   'billing.fact.billedMonthly': '月払い',
   'billing.fact.saveYearly': '年払いで{amount}お得',
-  'billing.fact.launchBonus': 'Claude 付き',
   'billing.manage': '請求を管理',
   'billing.switchYearlySave': '年払いに切り替え（{amount}お得）',
   'billing.cancelPlan': 'プランを解約',

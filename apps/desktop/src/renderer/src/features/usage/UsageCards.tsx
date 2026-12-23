@@ -1,7 +1,8 @@
 /**
- * The Usage page's cards (chat-core `usageCards.ts`): the account's Usage Credits, its cloud's free week and storage, and
- * the person's own AI plans' limits, each a card with what is left in words and a short bar of what is used. Then the
- * computers running now, each with Stop: outside a group's room this is the only place that has it.
+ * The Usage page's cards (chat-core `usageCards.ts`, usageExtras.ts): the account's Usage Credits, the Claude included
+ * with a cloud plan, the cloud's free week and storage, the person's own AI plans' limits and what custom agents say of
+ * theirs, each a card with what is left in words and a short bar of what is used. Then the computers running now, each
+ * with Stop: outside a group's room this is the only place that has it.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { agentDisplayName, brainCards, computerText, creditCards, intlLocale, limitCards, type LimitTone, type PlanReach, type UsageCard } from '@appubot/chat-core';
@@ -15,10 +16,11 @@ import { stopSandbox, useBrainComputer, useSandbox } from '../brain/brainSandbox
 import { useBrain, useBrainOn } from '../brain/brainStore';
 import { loadCredits, openCredits, useCredits } from '../brain/credits';
 import { loadWebBrainStatus, useWebBrainShown, useWebBrainStatus } from '../brain/webBrainStatus';
-import { useCloud } from '../cloud/cloudAccount';
+import { loadCloud, useCloud } from '../cloud/cloudAccount';
 import { TONE_TEXT } from '../providers/LimitMeter';
 import { useAllLimits, useNow } from '../providers/useLimits';
 import { wholePercent } from './machineModel';
+import { answerCards, bonusCards } from './usageExtras';
 
 /** an account counts here once its own login has read at least one window; the rest show nothing */
 const withWindows = (limits: readonly ProviderLimits[]): ProviderLimits[] =>
@@ -56,13 +58,18 @@ export function useUsageCards(shared: string | undefined): { cards: UsageCard[];
   const team = shared ? view?.teams?.find((x) => x.team.id === shared)?.team : undefined;
   const upgrade = shared ? (team?.canManage && team.plan !== TOP_WORK ? 'work' : null) : accountPlan(view).upgrade;
   const reach: PlanReach = shared && !team?.canManage ? 'member' : upgrade ? 'own' : 'top';
+  const bonus = bonusCards(view, shared, now);
+  const hasBonus = bonus.length > 0;
+  useEffect(() => { if (hasBonus) void loadCloud(); }, [hasBonus]);
   const cards = [
     ...(credits ? creditCards(credits, reach, now) : []),
+    ...bonus,
     ...brainCards(status, reach, now),
     ...withWindows(limits).flatMap((l) => {
       const p = providers.find((x) => x.id === l.providerId);
       return limitCards(l, p ? agentDisplayName(p, providers) : l.providerId, now);
     }),
+    ...answerCards(limits, providers),
   ];
   return { cards, asked, reload, openPlans: () => ui.openPlans(upgrade === 'work' ? { kind: 'auto', prefer: 'team' } : undefined) };
 }

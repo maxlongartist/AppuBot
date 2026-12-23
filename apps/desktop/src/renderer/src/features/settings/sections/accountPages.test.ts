@@ -73,7 +73,8 @@ describe('account pages', async () => {
     expect(paid).toMatch(/\$49 \/ month/);
     expect(paid).toMatch(/\$49 \+ \d extra seats × \$20/);
     expect(paid).toMatch(/\d of \d used/);
-    expect(paid).toMatch(/\$\d+ of \$\d+ used/);
+    // how much of a plan is used is on the Usage page only
+    expect(paid).not.toMatch(/\$\d+ of \$\d+ used/);
     expect(paid).toContain('Payment method');
     expect(paid).toContain('Invoices and receipts');
     expect(paid).toContain('Acme’s payments');

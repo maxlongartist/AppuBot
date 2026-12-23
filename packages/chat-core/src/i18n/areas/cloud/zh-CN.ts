@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': '按年计费',
   'billing.fact.billedMonthly': '按月计费',
   'billing.fact.saveYearly': '按年付费节省 {amount}',
-  'billing.fact.launchBonus': '包含 Claude',
   'billing.manage': '管理账单',
   'billing.switchYearlySave': '改为按年付费（节省 {amount}）',
   'billing.cancelPlan': '取消套餐',

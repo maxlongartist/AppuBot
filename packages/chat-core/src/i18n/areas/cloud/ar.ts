@@ -298,7 +298,6 @@ export default {
   'billing.fact.billedYearly': 'فوترة سنوية',
   'billing.fact.billedMonthly': 'فوترة شهرية',
   'billing.fact.saveYearly': 'وفّر {amount} سنويًا',
-  'billing.fact.launchBonus': 'يشمل Claude',
   'billing.manage': 'إدارة الفوترة',
   'billing.switchYearlySave': 'التحويل إلى السنوي (توفير {amount})',
   'billing.cancelPlan': 'إلغاء الخطة',

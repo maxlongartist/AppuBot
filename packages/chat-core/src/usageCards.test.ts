@@ -92,6 +92,16 @@ describe('an AI plan’s cards', () => {
     expect(week!.note).toBeUndefined();
   });
 
+  it('say when a window runs out at the rate it is used, before it starts over', () => {
+    const week = { id: 'week', label: 'Week', minutes: 10_080, usedPercent: 80, resetsAt: NOW + 3.5 * DAY, scope: { kind: 'all' as const } };
+    expect(limitCards(claude({ windows: [week] }), 'Claude Code', NOW)[0]!.line).toMatch(/ · Runs out in ~/);
+  });
+
+  it('are all used up once a workspace’s spending cap is reached', () => {
+    const cards = limitCards(claude({ spendLimitReached: true }), 'Codex', NOW);
+    expect(cards.map((c) => [c.line, c.used, c.tone])).toEqual([['Limit reached', 100, 'out'], ['Limit reached', 100, 'out']]);
+  });
+
   it('add what is spent past the limits, which then ask for nothing', () => {
     const cards = limitCards(claude({ extra: { enabled: true, usedUsd: 12.4, limitUsd: 50 } }), 'Claude Code', NOW);
     expect(cards[0]).toMatchObject({ used: 100, tone: 'extra' });

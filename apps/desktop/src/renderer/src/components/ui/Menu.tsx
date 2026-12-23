@@ -81,7 +81,7 @@ function itemBody(it: MenuItem) {
       {it.leading ?? (it.icon ? <Icon icon={it.icon} size={MENU_ICON_SIZE} strokeWidth={MENU_ICON_STROKE} className={it.danger ? '' : 'text-muted'} /> : null)}
       <span className="min-w-0 flex-1 truncate">{it.label}</span>
       {it.hint}
-      {it.shortcut ? <span className="ms-4 shrink-0 text-note text-muted">{it.shortcut}</span> : null}
+      {it.shortcut ? <span className="ms-4 shrink-0 text-note text-muted pointer-coarse:hidden">{it.shortcut}</span> : null}
       {it.items ? <Icon icon={ChevronRight} size={18} strokeWidth={1.667} className="-me-1 text-muted" /> : null}
       {it.checked && !it.radio ? <Icon icon={Check} size={14} className="-me-0.5 text-fg" /> : null}
     </>

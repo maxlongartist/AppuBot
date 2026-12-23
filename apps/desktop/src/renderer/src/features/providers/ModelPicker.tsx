@@ -30,7 +30,7 @@ import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, FAST_MODE_OPTION_IDS, 
 import {
   DEFAULT_MODEL_PICKER_SETTINGS, adjacentModelPickerProvider, agentDisplayName, agentInstanceEntries, buildModelPickerList, columnControls, describeComposerEffort, describeModelPickerSidebarItem,
   effortText, getAppModelOptionsForInstance, getDisplayModelName, getTraitsSelection, getTriggerDisplayModelName, giftModelName, resolveModelPickerInitialState,
-  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, plansToConnect, providerInitials, providerLogin, providerMark, formatTokens,
+  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, offeredInCloud, plansToConnect, providerInitials, providerLogin, providerMark, formatTokens,
   type MessageResolver, type ModelLimits, type ModelPickerInput, type ModelPickerRow, type ModelPickerTab, type ModelPickerViewState, type TraitsSelectionInput,
 } from '@appubot/chat-core';
 import { Check, ChevronDown, ChevronRight, Plus, RefreshCw, RotateCcw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
@@ -830,7 +830,7 @@ export function ModelPicker({
   const agents = useAgents(providerId, allowAgentSwitch);
   const cloud = useBrainCloud();
   // AppuBot AI's credit profile is no second account of the person's there
-  const providers = useMemo(() => (cloud ? every.filter((p) => p.profile?.source !== 'credit') : every), [every, cloud]);
+  const providers = useMemo(() => (cloud ? every.filter(offeredInCloud) : every), [every, cloud]);
   const catalogs = useMemo(() => (cloud ? withKnownModels(read, agents) : read), [cloud, read, agents]);
   const agent = agents.find((a) => a.id === providerId) ?? { id: providerId, name: providerId };
   const withDefault = context !== 'thread';
@@ -1493,7 +1493,7 @@ export function ModelPicker({
                         <Icon icon={Star} size={13} className={fav ? '[&_path]:fill-current' : undefined} />
                       </button>
                     ) : null}
-                    {r.kind === 'model' && r.jumpIndex !== null ? <kbd className="shrink-0 rounded-[5px] bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] px-1 font-sans text-[11px] leading-[16px] text-muted">{shortcut(String(r.jumpIndex + 1))}</kbd> : null}
+                    {r.kind === 'model' && r.jumpIndex !== null ? <kbd className="shrink-0 pointer-coarse:hidden rounded-[5px] bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] px-1 font-sans text-[11px] leading-[16px] text-muted">{shortcut(String(r.jumpIndex + 1))}</kbd> : null}
                   </div>
                 );
               })}

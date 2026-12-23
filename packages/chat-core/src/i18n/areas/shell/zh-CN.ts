@@ -900,6 +900,7 @@ export default {
   'agents.model.off': '关闭',
   'agents.model.signedOut': '已退出登录',
   'agents.model.signIn': '登录 {agent}',
+  'agents.model.connectPlan': '连接 AI 套餐',
   'agents.model.fast': '快速模式',
   'agents.model.effort': '强度',
   'agents.model.noLevels': '无强度等级',

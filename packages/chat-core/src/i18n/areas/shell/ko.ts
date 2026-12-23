@@ -900,6 +900,7 @@ export default {
   'agents.model.off': '끔',
   'agents.model.signedOut': '로그아웃됨',
   'agents.model.signIn': '{agent}에 로그인',
+  'agents.model.connectPlan': 'AI 요금제 연결',
   'agents.model.fast': '빠른 모드',
   'agents.model.effort': '강도',
   'agents.model.noLevels': '강도 단계 없음',

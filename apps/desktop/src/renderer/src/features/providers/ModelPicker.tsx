@@ -2,7 +2,7 @@
  * The model picker: agent, model and the model's options in one popover, used by the composer (the running chat), the
  * bot editor (that bot's), groups and Settings › General (new bots'). Three columns: a rail of the agents, the
  * favourites at its top (a profile is an agent of its own, marked with its initial; an agent that can't run yet is
- * greyed and says why), the models with a search across every agent (⌘1…⌘9 pick the first nine, ☆ keeps one in the
+ * greyed and says why; the new cloud lists only the agents that can answer, then a + to connect an AI plan), the models with a search across every agent (⌘1…⌘9 pick the first nine, ☆ keeps one in the
  * favourites, ⌘⇧↑/↓ move between agents, ⟳ reads the agent's models again; an agent's older models fold under "Show
  * more") and the chosen model's options: its effort levels with the default marked, then its other choices and its
  * switches (Thinking); its speed and Ultracode sit in a footer under the three. The options are always the chosen
@@ -11,7 +11,7 @@
  * trigger says and what a change of an option writes are chat-core's `model/`.
  *
  * A pick never closes the panel (Esc or a click outside does): a picked model's levels take the focus when it has
- * any, and a model with none says so. Each model keeps its own options: the level, speed, switches and context window
+ * any, and a model with none says so (on the new cloud the column goes, and the models get its room). Each model keeps its own options: the level, speed, switches and context window
  * last picked for it come back when the model is picked again, and a model nothing was picked for starts on its
  * defaults.
  *
@@ -30,10 +30,10 @@ import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, FAST_MODE_OPTION_IDS, 
 import {
   DEFAULT_MODEL_PICKER_SETTINGS, adjacentModelPickerProvider, agentDisplayName, agentInstanceEntries, buildModelPickerList, columnControls, describeComposerEffort, describeModelPickerSidebarItem,
   effortText, getAppModelOptionsForInstance, getDisplayModelName, getTraitsSelection, getTriggerDisplayModelName, giftModelName, resolveModelPickerInitialState,
-  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, providerInitials, providerLogin, providerMark, formatTokens,
+  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, plansToConnect, providerInitials, providerLogin, providerMark, formatTokens,
   type MessageResolver, type ModelLimits, type ModelPickerInput, type ModelPickerRow, type ModelPickerTab, type ModelPickerViewState, type TraitsSelectionInput,
 } from '@appubot/chat-core';
-import { Check, ChevronDown, ChevronRight, RefreshCw, RotateCcw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
+import { Check, ChevronDown, ChevronRight, Plus, RefreshCw, RotateCcw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
 import { FIELD_CLASS, Icon, Popover, ROW_ON, ROW_PRESS, Skeleton, Spinner, cn } from '../../components/ui';
 import { SEGMENT, SEGMENT_SIZE, SEGMENT_TRACK, SegmentChip } from '../../components/ui/Tabs';
 import { shortcut } from '../../lib/platform';
@@ -41,8 +41,10 @@ import { appearanceNow, useTooltips } from '../../lib/appearance';
 import { ui, useStore } from '../../lib/store';
 import { ProviderLogo, RegistryIcon } from './providerLogos';
 import { refreshCatalog } from './useChoices';
+import { usePickerAgents, withKnownModels } from './pickerAgents';
 import { t, useT } from '../../lib/i18n';
 import { LockedMark } from '../billing/Locked';
+import { useBrainCloud } from '../brain/BrainChatNotice';
 import { ModelLimitBadge, ModelLimitsCard, PlanLineRow, TONE_TEXT } from './LimitMeter';
 import { refreshLimits, useNow } from './useLimits';
 import { rememberPick, rememberedPick, type KeptPick } from './modelPicks';
@@ -133,14 +135,14 @@ export function lockedModel(agent: Pick<Provider, 'locked'> | undefined, catalog
   return !!agent?.locked || (!!modelId && !!catalog?.models.find((m) => m.id === modelId)?.locked);
 }
 
-/** The agents to pick from: installed and switched on, the ones the plan doesn't have, plus the current one. */
+/** The agents to pick from (`pickerAgents.ts`), or the current one alone; one the computer doesn't name goes by its id. */
 function useAgents(current: string, all: boolean): Agent[] {
-  const providers = useStore((s) => s.providers);
+  const listed = usePickerAgents(current);
   return useMemo(() => {
-    const list: Agent[] = all ? providers.filter((p) => (p.installed && p.enabled) || p.locked || p.id === current) : providers.filter((p) => p.id === current);
+    const list: Agent[] = all ? [...listed] : listed.filter((p) => p.id === current);
     if (current && !list.some((p) => p.id === current)) list.unshift({ id: current, name: current });
     return list;
-  }, [providers, current, all]);
+  }, [listed, current, all]);
 }
 
 /* ---------- favourites ---------- */
@@ -361,6 +363,15 @@ function DefaultRow({ toDefault, tabStop }: { toDefault: ToDefault; tabStop: boo
   );
 }
 
+/** Whether a model has anything for the options column: an effort, or an option that isn't the footer's. */
+export function hasColumn(traits: TraitsSelectionInput | null): boolean {
+  const selection = traits && getTraitsSelection(traits);
+  if (!selection) return false;
+  if (selection.modelIsUnavailable) return selection.descriptors.some((d) => !!selection.currentLabel(d));
+  const { effort, others } = columnControls(selection.selectDescriptors, selection.booleanDescriptors);
+  return !!effort || others.length > 0;
+}
+
 /** A way back to what Settings › Global has (a bot's Details): `text` names it, `on` while it is followed already. */
 export interface ToDefault { on: boolean; text: string; onPick: () => void }
 
@@ -556,6 +567,8 @@ export function OptionsFooter({ traits, onSelect, onToggle }: {
 /* ---------- the agents' rail ---------- */
 
 const FAVS = 'favorites';
+/** the rail's last button on the new cloud: Settings › Agents, where the AI plans are connected */
+const CONNECT = 'connect-plan';
 
 /** An agent's name beside its rail button on hover or focus, while tooltips are on (Settings › Appearance). */
 function RailTip({ label, el }: { label: string; el: HTMLElement }) {
@@ -811,10 +824,14 @@ export function ModelPicker({
 }) {
   const tr = useT();
   const resolve = useMessages();
-  const providers = useStore((s) => s.providers);
-  const catalogs = useStore((s) => s.catalogs);
+  const every = useStore((s) => s.providers);
+  const read = useStore((s) => s.catalogs);
   const allLimits = useStore((s) => s.limits);
   const agents = useAgents(providerId, allowAgentSwitch);
+  const cloud = useBrainCloud();
+  // AppuBot AI's credit profile is no second account of the person's there
+  const providers = useMemo(() => (cloud ? every.filter((p) => p.profile?.source !== 'credit') : every), [every, cloud]);
+  const catalogs = useMemo(() => (cloud ? withKnownModels(read, agents) : read), [cloud, read, agents]);
   const agent = agents.find((a) => a.id === providerId) ?? { id: providerId, name: providerId };
   const withDefault = context !== 'thread';
   const active = ProviderInstanceId.make(providerId);
@@ -835,6 +852,9 @@ export function ModelPicker({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Omit<ModelPickerViewState, 'searchQuery'>>({ selectedInstanceId: active, expandedLegacyInstances: new Set(), expandedSubProviderKeys: new Set() });
   const [query, setQuery] = useState('');
+  /** the reads of the agents' models this picker waits for */
+  const [reads, setReads] = useState(0);
+  const waitFor = (p: Promise<void>) => { setReads((n) => n + 1); void p.finally(() => setReads((n) => n - 1)); };
   /** the row the search's keys act on, -1 for none */
   const [activeRow, setActiveRow] = useState(-1);
   /** the highlight is where the picker put it (the chosen model, a search's first match), not where a key or the pointer moved it */
@@ -875,29 +895,35 @@ export function ModelPicker({
       }),
       // a signed-out agent stays open in the rail with its models marked; picking one starts its sign-in (`signIn`)
       canOpenProviderSetup: true,
-      listSignedOutModels: true,
+      listSignedOutModels: !cloud,
       ...(rowNote ? { getModelDisabledReason: (id: string, slug: string) => rowNote(id, slug)?.off ?? null } : {}),
     };
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickerInput` reads exactly these
-  const input = useMemo(() => (open ? pickerInput() : null), [open, agents, catalogs, providerId, activeModels, listModel, favorites, rowNote]);
+  const input = useMemo(() => (open ? pickerInput() : null), [open, agents, catalogs, providerId, activeModels, listModel, favorites, rowNote, cloud]);
   const list = useMemo(() => (input ? buildModelPickerList({ ...input, ...view, searchQuery: query }) : null), [input, view, query]);
   const searching = !!list?.isSearching;
   const entryOf = (id: string) => input?.instanceEntries.find((e) => e.instanceId === id);
+  const tabCatalog = tab === 'favorites' ? undefined : catalogs[tab];
+  const tabAgent = agents.find((a) => a.id === tab);
+  const noModels = !searching && tab !== 'favorites' && !list?.rows.length;
+  // a computer names every agent's catalog, sooner or later; the new cloud leaves out one it has never read
+  const loading = noModels && (tabCatalog && !(cloud && reads > 0) ? tabCatalog.refreshing && !tabCatalog.models.length : !cloud || reads > 0);
+  const disconnected = cloud && signedOut(tabAgent) && !tabAgent?.locked;
+  /** an agent of the new cloud whose models nobody knows yet: a chat can still be put on it, on the model it starts on */
+  const unlisted = cloud && noModels && !loading && !!tabAgent && !tabAgent.locked && !disconnected && (tab !== providerId || !modelId);
   const rows = useMemo<Row[]>(() => {
     if (!list) return [];
     if (list.isSearching || tab === 'favorites') return list.rows;
     // ours on top: "no pick here" (a group), then "Default" (no model picked: the one the agent starts on)
     const own: Row[] = [];
     if (unset) own.push({ kind: 'unset', key: UNSET_KEY, name: unset.label });
-    if (withDefault) own.push({ kind: 'default', key: defaultRowKey(tab), providerId: tab, name: tr('agents.model.default') });
+    // the bot's own AI, disconnected: its sign-in stands where its models were
+    if (disconnected) return own;
+    if (withDefault || unlisted) own.push({ kind: 'default', key: defaultRowKey(tab), providerId: tab, name: tr('agents.model.default') });
     return [...own, ...list.rows];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list, tab, withDefault, unset?.label]);
-
-  const tabCatalog = tab === 'favorites' ? undefined : catalogs[tab];
-  const tabAgent = agents.find((a) => a.id === tab);
-  const loading = !searching && tab !== 'favorites' && !list?.rows.length && (!tabCatalog || (tabCatalog.refreshing && !tabCatalog.models.length));
+  }, [list, tab, withDefault, unset?.label, disconnected, unlisted]);
 
   const isCurrent = (r: Row) => (
     r.kind === 'unset' ? !!unset?.on
@@ -978,7 +1004,7 @@ export function ModelPicker({
     setView(unset?.on ? { ...first, selectedInstanceId: active } : first);
     setQuery('');
     // every agent's catalog, now (read again where it's over five minutes old), and the plans' limits likewise
-    void refreshCatalog('stale');
+    waitFor(refreshCatalog('stale'));
     void refreshLimits('stale');
     setOpen(true);
   };
@@ -1233,7 +1259,7 @@ export function ModelPicker({
   };
 
   /** Read the agent's models and every model's options again, now. */
-  const refreshModels = (id: string) => { void refreshCatalog('force', [id]); };
+  const refreshModels = (id: string) => waitFor(refreshCatalog('force', [id]));
 
   /** Star or unstar a model, under whichever of its ids it was kept. */
   const toggleFavorite = (pid: string, slug: string) => {
@@ -1288,7 +1314,13 @@ export function ModelPicker({
     { id: 'favorites', label: tr('agents.model.favourites'), disabled: false, mark: <Icon icon={Star} size={17} className={cn(tab === 'favorites' ? 'text-accent' : 'text-fg-2', '[&_path]:fill-current')} /> },
     // an agent past its limit on every model says so in its name (tooltip and screen reader)
     ...agents.map((a) => ({ id: a.id, label: [agentTitle(a, providers), agentOutText(limitsOf(a.id), now)].filter(Boolean).join(' · '), disabled: !a.locked && railDisabled(a.id), locked: !!a.locked, mark: <AgentMark agent={a} all={providers} size={18} /> })),
+    ...(cloud && allowAgentSwitch && plansToConnect(providers) ? [{ id: CONNECT, label: tr('agents.model.connectPlan'), disabled: false, mark: <Icon icon={Plus} size={17} className="text-muted" /> }] : []),
   ];
+  const openRail = (id: string) => {
+    if (id === CONNECT) { setOpen(false); ui.openSettings('providers'); return; }
+    if (agents.find((a) => a.id === id)?.locked) { setOpen(false); ui.openPlans(); return; }
+    selectTab(id as ModelPickerTab);
+  };
   const showRail = !searching && agents.length > 0;
   const why = tabAgent ? unavailableWhy(tabAgent) : '';
   const tabSignedOut = !searching && signedOut(tabAgent);
@@ -1300,6 +1332,7 @@ export function ModelPicker({
   // an agent's models can be read again from its own tab, while it can run
   const canRefresh = !searching && tab !== 'favorites' && !!tabAgent && !unavailableWhy(tabAgent);
   const refreshing = !!tabCatalog?.refreshing;
+  const showOptions = !cloud || !!toDefault || hasColumn(traits);
 
   return (
     <>
@@ -1334,7 +1367,7 @@ export function ModelPicker({
         {/* one fixed height, whatever the agent, the search or the options: the panel never jumps under the pointer */}
         <div ref={body} data-model-picker onKeyDown={onPanelKey} className="flex h-[346px] max-h-[calc(100vh-16px)] w-[520px] max-w-[calc(100vw-16px)] min-w-0 flex-col">
          <div className="flex min-h-0 min-w-0 flex-1">
-          {showRail ? <Rail items={railItems} selected={tab} onSelect={(id) => { if (agents.find((a) => a.id === id)?.locked) { setOpen(false); ui.openPlans(); } else selectTab(id as ModelPickerTab); }} onRight={focusSearch} /> : null}
+          {showRail ? <Rail items={railItems} selected={tab} onSelect={openRail} onRight={focusSearch} /> : null}
 
           <div className={cn('flex min-w-0 flex-1 flex-col', showRail && 'border-s border-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)]')}>
             <div className="shrink-0 px-3 pt-2">
@@ -1472,7 +1505,7 @@ export function ModelPicker({
                   {rows.length ? null : <span>{agentTitle(tabAgent, providers)}</span>}
                   <button type="button" onClick={() => signIn(tabAgent.id)} className={NOTE_BUTTON}>{tr('agents.model.signIn', { agent: agentName(tabAgent, providers) })}</button>
                 </div>
-              ) : !rows.length || readError || (why && tabAgent?.id === providerId) ? (
+              ) : !rows.length || readError || (cloud && noModels) || (why && tabAgent?.id === providerId) ? (
                 <div className={cn('flex flex-col items-center justify-center gap-2 px-3 text-center text-ui text-muted', rows.length ? 'py-3' : 'flex-1')}>
                   {readError ? (
                       <>
@@ -1485,7 +1518,7 @@ export function ModelPicker({
                           : (
                             <>
                               <span>{tr('agents.model.none')}</span>
-                              <button type="button" onClick={() => refreshModels(tab)} className={NOTE_BUTTON}>{tr('agents.model.refresh')}</button>
+                              <button type="button" onClick={() => refreshModels(tab)} className={NOTE_BUTTON}>{tr(cloud ? 'agents.model.tryAgain' : 'agents.model.refresh')}</button>
                             </>
                           )}
                 </div>
@@ -1495,16 +1528,18 @@ export function ModelPicker({
             {hasPlanLine ? <PlanLineRow limits={limitsOf(tab)} now={now} className="hairline-t" /> : null}
           </div>
 
-          <OptionsColumn
-            traits={traits}
-            toDefault={toDefault ? { on: toDefault.on, text: defaultText(), onPick: () => { setOpen(false); toDefault.onPick(); } } : undefined}
-            modelName={unset?.on ? '' : modelName}
-            reading={!!chosen && chosen.capabilities == null && !!activeCatalog?.refreshing}
-            onSelect={pickOption}
-            onToggle={toggleOption}
-            // at once: the next key is the search's
-            onLeave={() => search.current?.focus({ preventScroll: true })}
-          />
+          {showOptions ? (
+            <OptionsColumn
+              traits={traits}
+              toDefault={toDefault ? { on: toDefault.on, text: defaultText(), onPick: () => { setOpen(false); toDefault.onPick(); } } : undefined}
+              modelName={unset?.on ? '' : modelName}
+              reading={!!chosen && chosen.capabilities == null && !!activeCatalog?.refreshing}
+              onSelect={pickOption}
+              onToggle={toggleOption}
+              // at once: the next key is the search's
+              onLeave={() => search.current?.focus({ preventScroll: true })}
+            />
+          ) : null}
          </div>
           <OptionsFooter traits={traits} onSelect={pickOption} onToggle={toggleOption} />
         </div>

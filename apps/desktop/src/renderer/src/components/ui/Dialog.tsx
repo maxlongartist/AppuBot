@@ -7,33 +7,47 @@ import { t } from '../../lib/i18n';
 import { fadeStyle, useScrollEdges } from './scrollEdges';
 import { leaveFrom } from './leave';
 
-const stack: string[] = [];
+const stack: { id: string; close?: () => void }[] = [];
+const drop = (id: string) => { const i = stack.findIndex((d) => d.id === id); if (i !== -1) stack.splice(i, 1); };
+const isTop = (id: string) => stack[stack.length - 1]?.id === id;
 /** True when any dialog is open (lets global shortcuts like Esc-to-reject stand down). */
 export function isDialogOpen(): boolean {
   return stack.length > 0;
 }
 
 const watchers = new Set<() => void>();
-const changed = () => { for (const w of watchers) w(); };
+const changed = () => { for (const w of [...watchers]) w(); };
+/** Hears each dialog that opens or closes. */
+export function watchDialogs(heard: () => void): () => void {
+  watchers.add(heard);
+  return () => { watchers.delete(heard); };
+}
+/** What closes each open dialog, the one in front last (the browser's Back on a phone: layout/backSwipe.ts). */
+export function openDialogs(): (() => void)[] {
+  return stack.flatMap((d) => (d.close ? [d.close] : []));
+}
 /** True while any dialog is open, as a hook (What's new waits for them to close before it opens by itself). */
 export function useDialogOpen(): boolean {
-  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, isDialogOpen);
+  return useSyncExternalStore(watchDialogs, isDialogOpen);
 }
 
 /**
  * A full-window screen that isn't a `Dialog` counts as one while it is up (the launch gift): what opens by itself
  * (What's new) waits for it, and global shortcuts stand down. It answers whether the screen is the top one (a dialog
- * opened over it takes Esc).
+ * opened over it takes Esc). `onClose`: how it closes, where the browser's Back may close it.
  */
-export function useModalPresence(open: boolean): () => boolean {
+export function useModalPresence(open: boolean, onClose?: () => void): () => boolean {
   const id = useId();
+  const close = useRef(onClose);
+  useLayoutEffect(() => { close.current = onClose; });
+  const closes = !!onClose;
   useEffect(() => {
     if (!open) return;
-    stack.push(id);
+    stack.push({ id, ...(closes ? { close: () => close.current?.() } : {}) });
     changed();
-    return () => { const i = stack.indexOf(id); if (i >= 0) stack.splice(i, 1); changed(); };
-  }, [open, id]);
-  return () => stack[stack.length - 1] === id;
+    return () => { drop(id); changed(); };
+  }, [open, id, closes]);
+  return () => isTop(id);
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -83,7 +97,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
   }, [instant]);
 
   useEffect(() => {
-    stack.push(id);
+    stack.push({ id, close: () => close.current() });
     changed();
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
@@ -91,7 +105,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
     // React's autoFocus focuses its field on mount without leaving an attribute: keep that focus if it's inside
     requestAnimationFrame(() => { if (!el?.contains(document.activeElement)) (first ?? el)?.focus(); });
     const onKey = (e: KeyboardEvent) => {
-      if (stack[stack.length - 1] !== id) return;
+      if (!isTop(id)) return;
       if (e.key === 'Escape') { if (e.defaultPrevented) return; e.preventDefault(); close.current(); return; }
       // a menu inside the dialog handles its own Tab (it closes and gives focus back to its trigger)
       if (e.key === 'Tab' && el && !e.defaultPrevented) {
@@ -110,8 +124,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      const i = stack.indexOf(id);
-      if (i !== -1) stack.splice(i, 1);
+      drop(id);
       changed();
       prev?.focus?.();
     };

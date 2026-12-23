@@ -32,7 +32,7 @@ export function SettingsGroup({ title, leading, action, children, className, bar
       {title ? (
         <div className="flex h-7 items-center justify-between gap-4 px-[13px]">
           <h2 className={cn(SETTINGS_SECTION_TITLE, 'min-w-0')}>{leading}<span className="truncate">{title}</span></h2>
-          {action ? <div className="flex shrink-0 items-center justify-end gap-2">{action}</div> : null}
+          {action ? <div className="settings-action flex shrink-0 items-center justify-end gap-2">{action}</div> : null}
         </div>
       ) : null}
       {bare ? children : <SettingsCard>{children}</SettingsCard>}

@@ -25,7 +25,7 @@ import githubLogo from '../../assets/app-logos/github.svg';
 import { ResizeHandle } from './ResizeHandle';
 import { ComputerFilter } from './ComputerFilter';
 import { ComputerIcon, useComputers } from '../../features/cloud/ComputerMenu';
-import type { ComputerEntry } from '../../features/cloud/computers';
+import { hidesComputers, type ComputerEntry } from '../../features/cloud/computers';
 import { useAwayMood, useRosters } from '../../features/cloud/rosters';
 import { actOn, pinAway } from '../../features/cloud/awayActions';
 import { loadRosters, useCloudLink } from '../../features/cloud/cloudClient';
@@ -80,7 +80,7 @@ const PREVIEW_INK = 'text-[color-mix(in_srgb,var(--ab-fg)_66%,transparent)]';
  * holds keyboard focus; it fades, so the name never moves. No fill behind it: hovered it only darkens, and keyboard
  * focus draws a ring.
  */
-const CHEVRON = 'ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg';
+const CHEVRON = 'bot-chevron ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg';
 export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-[35px] shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none';
 
 /** a row being dragged: lifted off the list, solid in the chosen row's tone, following the pointer; held, it doesn't shrink */
@@ -789,7 +789,8 @@ export function Sidebar() {
   const pending = useStore((s) => s.pendingPermissions);
   const width = useStore((s) => s.sidebarWidth);
   const tab = useRailTab((s) => s.tab);
-  const sidebarFolded = useSidebarFold((s) => s.folded);
+  const narrow = useStore((s) => s.narrow);
+  const sidebarFolded = useSidebarFold((s) => s.folded) && !narrow;
   // the cloud computer on screen, its bots not here yet (waking): the roster waits rather than saying "No bots yet"
   const cloudLoading = useCloudLink((s) => s.computer === 'cloud' && !s.ready);
   // paused by its plan: the pane beside it says so (CloudPane)
@@ -816,7 +817,8 @@ export function Sidebar() {
   // every computer's bots in one list (features/cloud/rosters.ts), or the one the filter picks
   const allGroups = useStore((s) => s.groups);
   const groupsSupported = useStore((s) => s.groupsSupported);
-  const selectedGroupId = useStore((s) => (s.mainPage ? '' : s.selectedGroupId));
+  // (a page, or a narrow window's list, has no chat beside it to point at)
+  const selectedGroupId = useStore((s) => (s.mainPage || s.narrow ? '' : s.selectedGroupId));
   const { computers } = useComputers();
   const view = useCloud((s) => s.view);
   const lists = useRosters((s) => s.lists);
@@ -873,7 +875,7 @@ export function Sidebar() {
   // where each row's bot lives; its computer's icon shows only when there is more than one computer to tell apart
   const wheres = useMemo(() => {
     const out: Record<string, Where> = {};
-    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null, solo: !many };
+    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null, solo: !many || hidesComputers(view, computers) };
     return out;
   }, [shape, many, view, lists, computers.map((c) => c.name + c.warn + (c.server ?? '')).join()]);
 
@@ -904,14 +906,14 @@ export function Sidebar() {
     return <FoldedStrip rows={{ pinned, listed: filed.bots }} groups={[...pinnedGroups, ...filed.groups]} selected={{ botId: selectedBotId, groupId: selectedGroupId }} wheres={wheres} />;
   }
   return (
-    <aside className="relative flex h-full shrink-0 flex-col" style={{ width }}>
+    <aside className={cn('relative flex flex-col', narrow ? 'min-h-0 w-full flex-1' : 'h-full shrink-0')} style={narrow ? undefined : { width }}>
       <>
         {/* top strip: macOS's traffic lights reach in from the rail at its left; at its right three round buttons, 11px
             apart: the computers (ComputerFilter: which computer's bots the list shows, All by default, and Add a
             computer in its menu), search (it opens the ⌘K palette: bots, groups, chats, actions, settings; the roster
             has no field) and +, a menu that makes a bot or a group. ⌘B folds the sidebar to a strip of avatars.
             Connect apps is at the foot. The room between drags the window. */}
-        <div className="drag flex h-16 shrink-0 items-center justify-end gap-[11px] pe-2.5 pl-6">
+        <div className="sidebar-top drag flex h-16 shrink-0 items-center justify-end gap-[11px] pe-2.5 pl-6">
           <ComputerFilter />
           <Tooltip label={t('common.search')} keys={commandLabel('search')}>
             <button
@@ -975,7 +977,7 @@ export function Sidebar() {
         <ConnectApps />
       </>
 
-      <ResizeHandle side="right" label={t('sidebar.resize')} width={width} min={240} max={380} onWidth={(w) => setState({ sidebarWidth: w })} onReset={() => setState({ sidebarWidth: SIDEBAR_WIDTH })} />
+      {narrow ? null : <ResizeHandle side="right" label={t('sidebar.resize')} width={width} min={240} max={380} onWidth={(w) => setState({ sidebarWidth: w })} onReset={() => setState({ sidebarWidth: SIDEBAR_WIDTH })} />}
     </aside>
   );
 }

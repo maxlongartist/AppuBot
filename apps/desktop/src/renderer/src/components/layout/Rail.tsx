@@ -62,7 +62,7 @@ function TabButton({ tab, on }: { tab: RailTabItem; on: boolean }) {
       on={on}
       role="tab"
       aria-selected={on}
-      onClick={() => { pickRailTab(tab.id); if (isRailPage(getState().mainPage)) setState({ mainPage: null }); }}
+      onClick={() => { pickRailTab(tab.id); if (getState().narrow) ui.showList(); else if (isRailPage(getState().mainPage)) setState({ mainPage: null }); }}
       onContextMenu={contextMenu([
         { label: t('sidebar.newBot'), icon: Plus, onSelect: () => ui.openModal({ kind: 'new-bot' }) },
         { label: t('common.search'), icon: Search, shortcut: commandLabel('search'), onSelect: () => ui.openModal({ kind: 'quick' }) },
@@ -94,6 +94,9 @@ export function PageButton({ item, on }: { item: RailPageItem; on: boolean }) {
   );
 }
 
+/** the pages a narrow window's bar has room for */
+const BAR_PAGES = 4;
+
 /** what the pages' own rules go by: the cards on the Dashboard (kept current by its change events) and the page open */
 function useRailRule(): RailRule {
   const { data } = useRemembered<Dashboard>('dashboard', () => rpc('dashboard.get').catch(() => undefined));
@@ -108,10 +111,11 @@ function useRailRule(): RailRule {
 function MoreButton({ rule, on }: { rule: RailRule; on: boolean }) {
   const t = useT();
   const pins = useRailPins((s) => s.pins);
+  const narrow = useStore((s) => s.narrow);
   const label = t('rail.more');
   return (
     <Menu
-      side="right"
+      side={narrow ? 'top' : 'right'}
       anchorClassName="flex shrink-0"
       items={RAIL_PAGES.map((item) => {
         const name = t(item.label);
@@ -195,22 +199,37 @@ function AccountButton() {
  * Bots, for now; the first level with the sidebar's first row, under macOS's traffic lights; on the web, which has none, level with the sidebar's round buttons), the one picked filled, the pages
  * pinned below them (railPages.ts) and the ⋯ with every page; at the foot, who is signed in (Settings, Support and the account in its menu). No words: each
  * name is in its tooltip. The computers are the sidebar's filter now (ComputerFilter.tsx). The room between drags the
- * window.
+ * window. A narrow window (lib/narrow.ts) has it as a bar along the foot of the list and the pages, with the first few
+ * pages (the ⋯ has them all) and no usage rings.
  */
 export function Rail() {
   const picked = useRailTab((s) => s.tab);
   const page = useStore((s) => s.mainPage);
   const pins = useRailPins((s) => s.pins);
   const rule = useRailRule();
-  const shown = railShown(pins, rule);
+  const narrow = useStore((s) => s.narrow);
+  const shown = narrow ? railShown(pins, rule).slice(0, BAR_PAGES) : railShown(pins, rule);
+  const tabs = RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />);
+  const pages = shown.map((item) => <PageButton key={item.page} item={item} on={page === item.page} />);
+  const more = <MoreButton rule={rule} on={isRailPage(page) && !shown.some((x) => x.page === page)} />;
+  if (narrow) {
+    return (
+      <div className="app-bar">
+        <div role="tablist" className="contents">{tabs}</div>
+        {pages}
+        {more}
+        <AccountButton />
+      </div>
+    );
+  }
   return (
     <div className={cn('drag flex h-full shrink-0 flex-col items-center pb-4', IS_WEB ? 'pt-3.5' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
-        {RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />)}
+        {tabs}
       </div>
       <div className="mt-1.5 flex flex-col items-center gap-1.5">
-        {shown.map((item) => <PageButton key={item.page} item={item} on={page === item.page} />)}
-        <MoreButton rule={rule} on={isRailPage(page) && !shown.some((x) => x.page === page)} />
+        {pages}
+        {more}
       </div>
       <div className="min-h-2 flex-1" />
       <AccountButton />

@@ -94,7 +94,7 @@ export function PageHistoryNav({ back }: { back?: () => void }) {
 export function PageNav({ canBack, canForward, onBack, onForward }: { canBack: boolean; canForward: boolean; onBack: () => void; onForward: () => void }) {
   const t = useT();
   return (
-    <div className="page-top-nav no-drag">
+    <div className="page-history page-top-nav no-drag">
       <Tooltip label={t('common.back')} side="bottom"><button type="button" aria-label={t('common.back')} disabled={!canBack} onClick={onBack} className="page-top-icon" data-rtl-mirror><Icon icon={ArrowLeft} size={17} /></button></Tooltip>
       <Tooltip label={t('workflows.forward')} side="bottom"><button type="button" aria-label={t('workflows.forward')} disabled={!canForward} onClick={onForward} className="page-top-icon" data-rtl-mirror><Icon icon={ArrowRight} size={17} /></button></Tooltip>
     </div>

@@ -32,10 +32,11 @@ import { SettingsPart, SettingsParts } from './sections/shared';
 /** General: the app's language, how it starts and stays up and what it puts on screen, then the window's shortcuts. */
 export function GeneralPage() {
   const t = useT();
+  const shown = useSettingsShown();
   return (
     <SettingsParts>
       <SettingsPart><GeneralSection /></SettingsPart>
-      <SettingsPart id="keyboard" title={t('settings.page.keyboard')}><KeyboardSection /></SettingsPart>
+      {shown('keyboard') ? <SettingsPart id="keyboard" title={t('settings.page.keyboard')}><KeyboardSection /></SettingsPart> : null}
     </SettingsParts>
   );
 }

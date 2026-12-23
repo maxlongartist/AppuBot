@@ -26,6 +26,7 @@ import { applyEvent } from '../../lib/events';
 import { native } from '../../lib/native';
 import { machineParams, t } from '../../lib/i18n';
 import { macName } from '../../lib/macName';
+import { blobUrl, dropBlobUrl } from '../../lib/blobUrl';
 import { IS_WEB } from '../../lib/platform';
 import { dismissToast, getState, isSideView, pushToast, setState, setToastComputer, ui, useStore, type AppState } from '../../lib/store';
 import type { CloudConnection, CloudServerConnection } from '@appubot/protocol';
@@ -137,7 +138,7 @@ function cloudFileUrl(path: string, fetchImpl: typeof fetch, token: string): str
     void fetchImpl(safe, { headers: { authorization: `Bearer ${token}` } })
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        blobs.set(safe, URL.createObjectURL(await r.blob()));
+        blobs.set(safe, blobUrl(await r.blob()));
       })
       .catch((e: unknown) => { blobs.set(safe, 'error'); console.warn('[cloud] file', safe, errorMessage(e)); })
       .finally(() => useCloudFiles.setState((s) => ({ rev: s.rev + 1 })));
@@ -146,7 +147,7 @@ function cloudFileUrl(path: string, fetchImpl: typeof fetch, token: string): str
 }
 
 function dropBlobs(): void {
-  for (const v of blobs.values()) if (v.startsWith('blob:')) URL.revokeObjectURL(v);
+  for (const v of blobs.values()) if (v.startsWith('blob:')) dropBlobUrl(v);
   blobs.clear();
 }
 

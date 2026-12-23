@@ -11,6 +11,7 @@ import { ChevronRight, GlobeSimple } from '../../components/ui/icons';
 import { setPinned } from '../../lib/actions';
 import { getState, ui, useStore } from '../../lib/store';
 import { closeRightPanel } from '../../components/layout/closeRightPanel';
+import { ChatBack } from '../../components/layout/ChatBack';
 import { commandLabel } from '../../lib/keys';
 import { playBotAct } from '../../lib/botActs';
 import { useT } from '../../lib/i18n';
@@ -57,7 +58,7 @@ export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefin
   return (
     <header className="app-header chat-identity drag">
       <h1 className="sr-only">{bot.name}</h1>
-      <div className="chat-identity-side no-drag" />
+      <div className="chat-identity-side no-drag"><ChatBack /></div>
       <Tooltip label={t('chat.header.botDetails')} keys={commandLabel('panel')} side="bottom">
         <motion.button
           type="button"

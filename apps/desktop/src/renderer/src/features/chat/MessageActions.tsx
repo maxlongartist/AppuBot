@@ -91,7 +91,7 @@ export function MessageActions({ text, msg, sent, at, side, replied, onDelete, c
   // when it was sent, at the row's far end: after a reply's buttons, before your message's
   const time = <time dateTime={new Date(at).toISOString()} className={cn('px-1 text-[13px] leading-4 text-muted tabular-nums', side === 'right' ? 'ms-0.5' : 'me-0.5')}>{hoverTime(at)}</time>;
   return (
-    <div className={cn('chat-hover-actions flex shrink-0 items-center gap-0.5', side === 'left' && 'justify-end', HOVER_ACTIONS, className)}>
+    <div className={cn('msg-actions chat-hover-actions flex shrink-0 items-center gap-0.5', side === 'left' && 'justify-end', HOVER_ACTIONS, className)}>
       {side === 'right' ? <>{react}{copy}{more}{time}</> : <>{time}{more}{copy}{react}</>}
     </div>
   );

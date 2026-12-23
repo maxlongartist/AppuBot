@@ -495,10 +495,10 @@ function Palette({ onClose }: { onClose: () => void }) {
       hideClose
       instant
       label={tr('nav.palette.label')}
-      className="mt-[10vh] max-h-[min(420px,calc(100vh-48px))] w-[min(640px,calc(100vw-48px))] self-start"
+      className="palette mt-[10vh] max-h-[min(420px,calc(100vh-48px))] w-[min(640px,calc(100vw-48px))] self-start"
       bodyClassName="flex flex-col overflow-hidden p-0!"
     >
-      <div className="hairline-b flex shrink-0 items-center gap-2.5 px-4">
+      <div className="palette-head hairline-b flex shrink-0 items-center gap-2.5 px-4">
         {page ? (
           <button type="button" aria-label={tr('common.back')} onClick={back} className="ab-pill squircle -ms-1 flex size-6 items-center justify-center rounded-control-sm text-muted outline-none hover:text-fg">
             <Icon icon={ArrowLeft} size={17} />
@@ -524,7 +524,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="h-12 min-w-0 flex-1 bg-transparent text-copy text-fg outline-none placeholder:text-muted"
         />
         {filters.length ? (
-          <div className="-me-1.5 shrink-0">
+          <div className="palette-filters -me-1.5 shrink-0">
             <PanelTabs small items={filters.map((f) => ({ id: f, label: tr(FILTER_LABEL[f]) }))} value={filter} onChange={pickFilter} />
           </div>
         ) : null}

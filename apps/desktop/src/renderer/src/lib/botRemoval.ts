@@ -26,10 +26,12 @@ export function leaveBot(id: string): void {
   const s = getState();
   if (s.selectedBotId !== id) return;
   const tab = botTab(id);
-  if (s.selectedGroupId === null && !s.mainPage && tabsNow(s).ids.some((x) => x !== tab)) { closeChatTab(tab); return; }
+  if (s.selectedGroupId === null && !s.mainPage && tabsNow(s).ids.some((x) => x !== tab)) { closeChatTab(tab); if (s.narrow) ui.showList(); return; }
   const next = nextBotAfter(s.bots, id);
   if (next) ui.selectBot(next.id);
   else setState({ selectedBotId: null, selectedThreadId: null, rightOpen: false });
+  // a narrow window goes back to the list, never on into another bot's chat
+  if (s.narrow) ui.showList();
 }
 
 /** Forgets everything the window holds of a bot that is gone. */

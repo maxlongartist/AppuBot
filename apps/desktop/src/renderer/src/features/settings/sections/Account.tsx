@@ -8,6 +8,7 @@ import {
 import { useNow } from '../../../lib/hooks';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
 import { useMacName } from '../../../lib/macName';
+import { IS_WEB } from '../../../lib/platform';
 import { ui } from '../../../lib/store';
 import { deleteCloudAccount, fixStart, signOutOfCloud, useCloud } from '../../cloud/cloudAccount';
 import { forgetCloud } from '../../cloud/cloudClient';
@@ -152,6 +153,8 @@ function ComputersGroup({ view }: { view: CloudAccountView }) {
   const teams = view.signedIn ? (view.teams ?? []) : [];
   const macName = useMacName();
   const { computers } = useComputers();
+  // (a browser is no computer of its own: the web app lists only the ones the account has)
+  if (IS_WEB && !personal && !extraComputers(view).length && !ownServers(view).length && !teams.length) return null;
   return (
     <SettingsGroup title={nothingToPick(view, computers) ? undefined : ACCOUNT_COMPUTERS_TITLE}>
       {personal ? (
@@ -172,11 +175,7 @@ function ComputersGroup({ view }: { view: CloudAccountView }) {
       })}
       {ownServers(view).map((x) => <ServerRow key={x.id} entry={x} />)}
       {teams.map((x) => <TeamComputerRow key={x.team.id} view={view} entry={x} />)}
-      <ComputerRow
-        tile={<MacTile size={36} />}
-        name={macName}
-        line={t('cloud.account.macLine')}
-      />
+      {IS_WEB ? null : <ComputerRow tile={<MacTile size={36} />} name={macName} line={t('cloud.account.macLine')} />}
     </SettingsGroup>
   );
 }

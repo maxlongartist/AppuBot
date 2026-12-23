@@ -214,6 +214,7 @@ pnpm install
 
 ```bash
 pnpm -C packages/mcp-bridge build                   # the tools bridge the bots use
+pnpm -C apps/desktop exec install-electron          # Electron itself, which pnpm install leaves out
 
 # Mac only: the Swift helper for screenshots, input and notifications
 cd native/appubot-helper

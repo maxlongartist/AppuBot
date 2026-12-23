@@ -33,6 +33,7 @@ import { watchAll } from '../../features/cloud/watchList';
 import { asleepNow, newBotOn, outOfReach, rowOutOfReach, shownFilter, useComputerFilter } from '../../features/cloud/computerFilter';
 import { openOnComputer } from '../../features/cloud/openOn';
 import { useCloud } from '../../features/cloud/cloudAccount';
+import { usePausedCloud } from '../../features/cloud/CloudPane';
 import { moveTargets, openMoveBot, type ComputerKey } from '../../features/bots/MoveBotDialog';
 import { isLocalId } from '../../lib/outbox';
 import { useRailTab } from './railTabs';
@@ -791,6 +792,8 @@ export function Sidebar() {
   const sidebarFolded = useSidebarFold((s) => s.folded);
   // the cloud computer on screen, its bots not here yet (waking): the roster waits rather than saying "No bots yet"
   const cloudLoading = useCloudLink((s) => s.computer === 'cloud' && !s.ready);
+  // paused by its plan: the pane beside it says so (CloudPane)
+  const cloudPaused = usePausedCloud();
   /** bots whose threads are listed under them: none when the app opens */
   const [openBots, setOpenBots] = useState(closedBots);
   const expanded = openBots.open;
@@ -959,7 +962,8 @@ export function Sidebar() {
           <BotList rows={sections.bots} hereKey={hereKey} item={botItem}>{sections.groups.map(groupItem)}</BotList>
           </FolderCtx.Provider>
           {!count && !groups.length && !pinnedGroups.length ? (
-            cloudLoading ? <div className="flex justify-center px-3 py-8"><Spinner size={14} className="text-muted" /></div>
+            cloudPaused ? null
+              : cloudLoading ? <div className="flex justify-center px-3 py-8"><Spinner size={14} className="text-muted" /></div>
               : <div className="px-3 py-8 text-center text-ui text-muted">{t('sidebar.noBots')}</div>
           ) : null}
         </nav>

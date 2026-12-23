@@ -143,6 +143,23 @@ describe('the brain over its gateway as the window’s cloud computer', () => {
     ticketAnswer = { url: 'wss://appu.bot/app/v1/brain/gw/ws?ticket=bt1.a.b', expiresAt: 1, deviceId: 'dev_mac1' };
   });
 
+  it('its payment on hold: it still comes on screen, asks once, and connects by itself when the plan is back', async () => {
+    const account = (status: string) => ({ id: 'acc', email: 'a@b.c', status: status === 'on_hold' ? 'on_hold' : 'active', subscription: { status, plan: 'pro' } });
+    ticketAnswer = { error: { code: 'brain_off', message: 'The cloud brain isn’t on.' } };
+    useCloud.setState({ view: { signedIn: true, paired: false, readAt: 1, account: account('on_hold'), computer: { state: 'none', noticeSeq: 0 } } as never, supported: true });
+    await switchComputer('cloud');
+    expect(useCloudLink.getState().computer).toBe('cloud');
+    await tick(); await tick();
+    expect(useCloudLink.getState()).toMatchObject({ conn: 'unauthorized', ready: false });
+    expect(wireAsks.filter((a) => a.op === 'ticket')).toHaveLength(1);
+    ticketAnswer = { url: 'wss://appu.bot/app/v1/brain/gw/ws?ticket=bt1.a.b', expiresAt: 1, deviceId: 'dev_mac1' };
+    useCloud.setState({ view: { signedIn: true, paired: false, readAt: 2, account: account('active'), computer: { state: 'none', noticeSeq: 0 }, brain: true, brainWire: true } as never });
+    await tick(); await tick();
+    FakeSocket.all.at(-1)!.hello();
+    await tick();
+    expect(useCloudLink.getState()).toMatchObject({ ready: true, conn: 'connected' });
+  });
+
   const shared = { signedIn: true, paired: false, readAt: 1, teams: [{ team: { id: 'acc_sam', name: 'Sam' }, computer: { state: 'stopped', noticeSeq: 0 }, paired: true, brain: true }] };
 
   it('a shared plan’s cloud: a ticket and files naming its account, no pairing, kept under its own copy', async () => {

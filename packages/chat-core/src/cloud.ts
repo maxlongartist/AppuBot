@@ -61,6 +61,15 @@ export function planShapeText(s: CloudShape, quotaBytes?: number): string {
 /** Whether the plans include Usage Credits (the catalog's `gives`), and so no monthly Claude of their own. */
 export const plansGiveCredits = (catalog: Pick<CloudCatalog, 'plans'> | null | undefined): boolean => !!catalog?.plans.some((p) => p.gives);
 
+/**
+ * What a plan gives where its bots start computers as they need them, in the plan cards' words: "3 cloud computers at
+ * once · 20 GB storage" ('' where the catalog doesn't say).
+ */
+export function planGivesText(catalog: CloudCatalog | null | undefined, id: CloudPlanId | null | undefined): string {
+  const p = id ? catalog?.plans.find((x) => x.id === id) ?? catalog?.work?.plans.find((x) => x.id === id) : undefined;
+  return p?.gives ? [tn('shared.plan.computersAtOnce', p.gives.computers), t('shared.plan.storage', { disk: planStorageGb(p.shape, p.storageQuotaBytes) })].join(' · ') : '';
+}
+
 /** The catalog's `storageQuotaBytes` for a plan (absent until the cloud brain is on). */
 export function catalogStorageQuota(catalog: CloudCatalog | null | undefined, id: CloudPlanId | undefined): number | undefined {
   return id ? catalog?.plans.find((p) => p.id === id)?.storageQuotaBytes : undefined;

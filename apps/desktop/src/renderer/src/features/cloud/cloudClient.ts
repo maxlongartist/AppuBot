@@ -33,7 +33,7 @@ import { busyKey, cloudCall, cloudConnection, loadCloud, pairCloud, useCloud } f
 import { canWork, cloudPhase } from './cloudView';
 import { forgetCommands } from '../chat/threadCommands';
 import { IDLE_CLOSE_MS, holdLeftMs, holdsCloud, type HoldState } from './cloudHold';
-import { cloudCacheKey, computerDisplayName, computerOfSlot, extraComputers, hasComputer, launchCloud, lostCloudCaches, onBrain, ownPlanWorks, ownServers, savedCloudComputer, serverOf, serverOfSlot, serverState, slotTarget, teamOfCacheKey, teamOfSlot, viewOfSlot, workingClouds } from '@appubot/chat-core';
+import { cloudCacheKey, computerDisplayName, computerOfSlot, extraComputers, hasComputer, launchCloud, lostCloudCaches, onBrain, ownCloudPaused, ownCloudState, ownPlanWorks, ownServers, savedCloudComputer, serverOf, serverOfSlot, serverState, slotTarget, teamOfCacheKey, teamOfSlot, viewOfSlot, workingClouds } from '@appubot/chat-core';
 import { MAC, dropRosters, followRoster, keepRoster, stopFollowing, useRosters } from './rosters';
 import { keepInMemory, restoreComputer, serializeComputer, type RestoredComputer } from './cloudCacheData';
 import { loadMacRemembered, readRemembered, type RememberedMap } from '../../lib/rememberedData';
@@ -557,7 +557,7 @@ function pruneCopies(view: ReturnType<typeof useCloud.getState>['view'], before?
   const keys = [...new Set([...copies.keys(), ...Object.values(useOutbox.getState().sends).map((q) => q.key)])];
   const gone = lostCloudCaches({
     signedIn: view.signedIn, read: !!view.readAt && !view.error,
-    accountStatus: view.account?.status ?? null, ownState: view.computer?.state ?? null,
+    accountStatus: view.account?.status ?? null, ownState: ownCloudState(view),
     teams: view.teams ? view.teams.map((t) => ({ id: t.team.id, state: t.brain ? null : t.computer?.state ?? null })) : null,
     computers: view.computers ? view.computers.filter((c) => c.kind !== 'server').map((c) => ({ id: c.id, state: c.computer?.state ?? null })) : null,
     servers: view.servers && view.computers ? ownServers(view).map((c) => c.id) : null,
@@ -610,7 +610,12 @@ export function watchCloudCopies(): () => void {
     if (screenKey()) saveSoon();
   });
   const offSends = useOutbox.subscribe((st, before) => { if (st.sends !== before.sends && screenKey()) saveSoon(); });
-  const offView = useCloud.subscribe((st, before) => { if (st.view !== before.view) pruneCopies(st.view, before.view); });
+  const offView = useCloud.subscribe((st, before) => {
+    if (st.view === before.view) return;
+    pruneCopies(st.view, before.view);
+    // paid while the web app had only the notice to show (CloudPane `usePausedCloud`): their cloud opens now
+    if (IS_WEB && reopened && ownCloudPaused(before.view) && !ownCloudPaused(st.view)) void openLaunchComputer();
+  });
   // (the window hiding writes it at once: watchCloudVisibility)
   return () => { offStore(); offSends(); offView(); };
 }

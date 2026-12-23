@@ -1,4 +1,4 @@
-import { onBrain, serverOf, serverOfSlot, serverState } from '@appubot/chat-core';
+import { onBrain, planPaused, serverOf, serverOfSlot, serverState } from '@appubot/chat-core';
 import { CreditCard, Server } from '../../components/ui/icons';
 import { Button } from '../../components/ui';
 import { NoticeCard } from '../chat/NoticeCard';
@@ -40,13 +40,14 @@ export function CloudStateNotice() {
   const t = useT();
   const kind = useCloudNoticeKind();
   const busy = useCloud((s) => s.busy);
+  const paused = useCloud((s) => !!planPaused(s.view));
   const keptUntil = useCloud((s) => s.view?.computer?.exportUntil ?? s.view?.account?.exportUntil);
   switch (kind) {
     case null: return null;
     case 'on-hold':
       return (
         <NoticeCard tone="danger" icon={CreditCard} title={t('cloud.stateNotice.onHold')} detail={onHoldText(keptUntil)}>
-          <Button size="sm" variant="primary" loading={!!busy.portal} onClick={() => void openBilling()}>{t('billing.manage')}</Button>
+          <Button size="sm" variant="primary" loading={!!busy.portal} onClick={() => void openBilling()}>{t(paused ? 'billing.updateCard' : 'billing.manage')}</Button>
         </NoticeCard>
       );
     case 'past-due':

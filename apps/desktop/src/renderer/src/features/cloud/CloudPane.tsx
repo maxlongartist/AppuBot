@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import type { CloudRepairKind } from '@appubot/protocol';
-import { fixOffer, fixText, onBrain, repairOptions, serverOfSlot, unreachableFixes } from '@appubot/chat-core';
-import { Cloud, Laptop, RefreshCw, RotateCw, Server, Settings, Wrench } from '../../components/ui/icons';
+import { fixOffer, fixText, ownCloudPaused, onBrain, repairOptions, serverOfSlot, unreachableFixes } from '@appubot/chat-core';
+import { Cloud, CreditCard, Laptop, RefreshCw, RotateCw, Server, Settings, Wrench } from '../../components/ui/icons';
 import { Button, Icon } from '../../components/ui';
 import { machineParams, useT } from '../../lib/i18n';
 import { ui } from '../../lib/store';
-import { useCloud } from './cloudAccount';
+import { openBilling, useCloud } from './cloudAccount';
 import { switchComputer, useCloudLink } from './cloudClient';
 import { cloudPhase, phaseWords, viewOfSlot } from './cloudView';
 import { RepairDialog, RepairProgress } from './FixComputer';
 import { useHeldFor } from '../../lib/connectionQuiet';
 import { IS_WEB } from '../../lib/platform';
+import { exportOnlyText, onHoldText } from './names';
 
 /**
  * The chat's place while the cloud is on screen with no saved copy to show yet (the first visit): quiet while it
  * connects or wakes (no spinner, no "Waking…": lib/connectionQuiet.ts), then, 30 s on or after a refusal, why it can't
- * be reached, with Try again, the fixes and a way back to this Mac.
+ * be reached, with Try again, the fixes and a way back to this Mac. The person's own cloud paused by its plan says that
+ * at once, with the one thing that helps.
  */
 export function CloudPane() {
   const t = useT();
@@ -39,6 +41,8 @@ export function CloudPane() {
   const fixes = failed && !brain ? unreachableFixes(computer, admin) : [];
   const running = !brain && fixOffer(computer, admin).running ? computer?.repair : undefined;
   const [fixing, setFixing] = useState<CloudRepairKind | null>(null);
+  const paused = usePausedCloud();
+  if (paused) return <div className="flex h-full min-w-0 flex-1 flex-col"><div className="drag h-16 shrink-0" /><PausedCloud /></div>;
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="drag h-16 shrink-0" />
@@ -71,6 +75,41 @@ export function CloudPane() {
           </div>
         ) : null}
         <RepairDialog kind={fixing} team={link.team} version={computer?.computer?.version} onClose={() => setFixing(null)} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The person's own cloud on screen while its plan has paused it: which way (null: it isn't). The web app with no cloud
+ * open has no bots of its own to show, so there it is the person's own too (a browser that never opened their computer
+ * can't reach it on hold).
+ */
+export function usePausedCloud(): 'on-hold' | 'export-only' | null {
+  const own = useCloudLink((s) => (s.computer === 'cloud' ? !s.team : IS_WEB));
+  return useCloud((s) => (own ? ownCloudPaused(s.view) : null));
+}
+
+/** What a cloud paused by its plan says where nothing else is open: its bots and files are kept, until when, and the way back. */
+export function PausedCloud() {
+  const t = useT();
+  const kind = usePausedCloud();
+  const until = useCloud((s) => s.view?.computer?.exportUntil ?? s.view?.account?.exportUntil);
+  const opening = useCloud((s) => !!s.busy.portal);
+  if (!kind) return null;
+  const hold = kind === 'on-hold';
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 pb-20 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-fg-2"><Icon icon={CreditCard} size={22} /></span>
+      <div className="flex max-w-[420px] flex-col gap-1.5">
+        <h2 className="text-[18px] leading-tight font-semibold tracking-[-0.01em] text-fg">{t(hold ? 'cloud.stateNotice.onHold' : 'cloud.stateNotice.ended')}</h2>
+        <p className="text-copy leading-relaxed text-muted">{hold ? onHoldText(until) : exportOnlyText(undefined, until)}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        {IS_WEB ? null : <Button variant="secondary" icon={Laptop} onClick={() => void switchComputer('local')}>{t('cloud.pane.back', machineParams())}</Button>}
+        {hold
+          ? <Button variant="primary" loading={opening} onClick={() => void openBilling()}>{t('billing.updateCard')}</Button>
+          : <Button variant="primary" onClick={() => ui.openPlans()}>{t('billing.seePlans')}</Button>}
       </div>
     </div>
   );

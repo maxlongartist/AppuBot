@@ -11,7 +11,7 @@ import {
   scheduledSeatsText, seatsText, shapeText, planShapeText, catalogStorageQuota, shortDate, computerDisplayName, teamRoleText, workPrice,
   personalPaywall as cardsPersonal, workPaywall as cardsWork, paywallIntervals as intervalsOf,
   type PaywallCard, type PaywallKind, trialBadge,
-  cloudPhase, hasComputer, teamAsView, type CloudPhase,
+  cloudPhase, hasComputer, planAlone, planGivesText, planPaused, teamAsView, type CloudPhase,
   computerAsView, computerOfSlot, computerSlot, extraComputers, firstComputerName, serverOfSlot,
 } from '@appubot/chat-core';
 import type { BadgeTone } from '../../components/ui';
@@ -70,7 +70,7 @@ export function computerMenuStatus(v: CloudAccountView | null | undefined): { wa
 export interface PlanCard {
   /** "Pro · Monthly" */
   title: string;
-  /** "4 vCPU · 8 GB RAM · 20 GB disk" */
+  /** "4 vCPU · 8 GB RAM · 20 GB disk"; with no computer behind the plan, what it gives (`planGivesText`) */
   shape: string;
   /** the instance's own size when it differs from the plan's (a downgrade keeps a larger disk), else '' */
   actualShape: string;
@@ -90,7 +90,8 @@ export function planCard(v: CloudAccountView | null | undefined, phase: CloudPha
   if (!sub) return null;
   const plan = v?.computer?.plan;
   const name = plan?.name ?? planName(v, sub.plan);
-  const shape = plan?.shape ? planShapeText(plan.shape, catalogStorageQuota(v?.catalog, plan.id)) : '';
+  const alone = planAlone(v);
+  const shape = alone ? planGivesText(v?.catalog, sub.plan) : plan?.shape ? planShapeText(plan.shape, catalogStorageQuota(v?.catalog, plan.id)) : '';
   const actual = v?.computer?.computer?.shape;
   const differs = !!actual && !!plan?.shape && (actual.cpu !== plan.shape.cpu || actual.memory !== plan.shape.memory || actual.disk !== plan.shape.disk);
   const attention = phase === 'on-hold' || phase === 'past-due';
@@ -213,7 +214,7 @@ export function teamCard(v: CloudAccountView, t: CloudTeamView, now = Date.now()
     seats: team.seats ? seatsText(team.used, team.seats) : '',
     role: teamRoleText(team.role),
     price: price ? priceText(price) : card?.price ?? '',
-    shape: work ? shapeText(work.shape) : card?.shape ?? '',
+    shape: work && !planAlone(tv) ? shapeText(work.shape) : card?.shape ?? '',
     billing: card?.billing ?? '',
     scheduled,
     attention: card?.attention ?? false,
@@ -275,7 +276,8 @@ export function cloudTargets(v: CloudAccountView | null | undefined): CloudTarge
   if (!v) return [];
   const out: CloudTarget[] = [];
   // the account's cloud brain stands in for the person's own cloud computer while its switch is on (features/brain)
-  const own = computerMenuStatus(v) ?? (v.signedIn && v.brain === true ? { warn: false } : null);
+  const paused = planPaused(v);
+  const own = computerMenuStatus(v) ?? (v.signedIn && (v.brain === true || paused) ? { warn: paused === 'on-hold' } : null);
   const teams = teamsWithComputer(v);
   if (own) out.push({ name: ownComputerName(v), ...own });
   for (const c of extraComputers(v)) {

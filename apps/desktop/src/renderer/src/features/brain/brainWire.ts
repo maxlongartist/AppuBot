@@ -15,6 +15,7 @@
  */
 import { GatewayClient, TicketRefused, brainGatewayBase, brainGatewaySocketUrl, brainPathFor, ticketSocket } from '@appubot/client';
 import type { FileAttachment } from '@appubot/protocol';
+import { onBrain } from '@appubot/chat-core';
 import { CLIENT_FEATURES, type GatewayLike } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { macName } from '../../lib/macName';
@@ -24,9 +25,9 @@ import { useCloud } from '../cloud/cloudAccount';
 /** the backend's word for a ticket it won't give: the person has to act (sign in, choose a plan), so no retry */
 const REFUSALS = new Set(['unauthorized', 'signed_out', 'brain_off', 'free_ended', 'forbidden']);
 
-/** The account's brain answers as a gateway: the cloud slot is it (as the Mac or the tab last read the account). */
-export const brainWireOn = (): boolean => { const v = useCloud.getState().view; return v?.brain === true && v.brainWire === true; };
-export function useBrainWireOn(): boolean { return useCloud((s) => s.view?.brain === true && s.view.brainWire === true); }
+/** The account's brain answers as a gateway, or is paused by its plan: the cloud slot is it (as the Mac or the tab last read the account). */
+export const brainWireOn = (): boolean => onBrain(useCloud.getState().view);
+export function useBrainWireOn(): boolean { return useCloud((s) => onBrain(s.view)); }
 
 /** How the window reaches the gateway's ticket and files. */
 export interface BrainWireTransport {

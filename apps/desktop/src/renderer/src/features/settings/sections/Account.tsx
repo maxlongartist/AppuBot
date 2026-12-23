@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { computerDisplayName, computerSlot, ownServers, repairActive, fixOffer, serverSpecsText, serverState, type ServerState } from '@appubot/chat-core';
+import { computerDisplayName, computerSlot, ownServers, planAlone, planGivesText, repairActive, fixOffer, serverSpecsText, serverState, type ServerState } from '@appubot/chat-core';
 import type { CloudAccountView, CloudComputer, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { ChevronDown, ChevronRight, LogOut, Trash2 } from '../../../components/ui/icons';
 import {
@@ -137,6 +137,7 @@ function ServerRow({ entry }: { entry: CloudWorkspaceView }) {
 function ownLine(view: CloudAccountView, phase: CloudPhase): string {
   const sub = view.account?.subscription;
   const plan = view.computer?.plan?.name ?? (sub ? planName(view, sub.plan) : '');
+  if (phase === 'running' && planAlone(view)) return [plan, planGivesText(view.catalog, sub?.plan)].filter(Boolean).join(' · ');
   if (phase === 'running' || phase === 'asleep' || phase === 'stopped') return plan ? t('cloud.account.ownLine.plan', { plan }) : t('cloud.account.ownLine');
   return phaseWords(phase, view).line || plan;
 }
@@ -182,7 +183,7 @@ function TeamComputerRow({ view, entry }: { view: CloudAccountView; entry: Cloud
   // (its bots in the cloud itself: its old computer has no state to show)
   const phase = cloudPhase(tv);
   const plan = entry.team.plan ? planName(view, entry.team.plan) : '';
-  const line = [plan, tn('cloud.account.sharedWith', entry.team.members), entry.team.canManage ? t('cloud.account.youAdmin') : ''].filter(Boolean).join(' · ');
+  const line = [plan, entry.brain ? planGivesText(view.catalog, entry.team.plan ?? entry.computer?.plan?.id) : '', tn('cloud.account.sharedWith', entry.team.members), entry.team.canManage ? t('cloud.account.youAdmin') : ''].filter(Boolean).join(' · ');
   return (
     <ComputerRow
       tile={<CloudTile team={entry.team.name} size={36} />}

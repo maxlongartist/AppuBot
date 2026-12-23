@@ -3,7 +3,7 @@
  * work on, read the same way by the Mac's core and its window; the desktop's `features/cloud/cloudView.ts` re-exports
  * it.
  */
-import type { CloudAccountView, CloudServerSpecs, CloudSubscription, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
+import type { CloudAccountView, CloudComputerState, CloudServerSpecs, CloudSubscription, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { computerOfSlot, computerSlot, serverOfSlot, serverSlot } from './cloudCache';
 import { computerDisplayName } from './cloud';
 import { t } from './i18n';
@@ -54,6 +54,34 @@ function planPhase(s: CloudSubscription): CloudPhase | null {
   if (s.status === 'past_due') return 'past-due';
   if (s.status === 'on_hold') return 'on-hold';
   return s.cancelAtPeriodEnd ? 'ending' : null;
+}
+
+/**
+ * The person's own cloud stopped by its plan (a payment on hold, or the plan over and its days to come back not up)
+ * where no computer stands behind it: its bots are kept, and nothing answers for them until it is paid. Null: it isn't.
+ */
+export function planPaused(v: Pick<CloudAccountView, 'signedIn' | 'paired' | 'account' | 'computer'> | null | undefined, now = Date.now()): 'on-hold' | 'export-only' | null {
+  if (!v?.signedIn || (v.computer?.state ?? 'none') !== 'none') return null;
+  const p = cloudPhase(v, now);
+  return p === 'on-hold' || p === 'export-only' ? p : null;
+}
+
+/**
+ * `planPaused`, and the person's own computer stopped for a payment on hold too: whichever way their cloud runs, its bots
+ * are kept and it opens to say so. Null: it isn't.
+ */
+export function ownCloudPaused(v: CloudAccountView | null | undefined, now = Date.now()): 'on-hold' | 'export-only' | null {
+  return planPaused(v, now) ?? (v?.brain !== true && hasComputer(v) && cloudPhase(v, now) === 'on-hold' ? 'on-hold' : null);
+}
+
+/** A plan with no computer behind it (its bots start computers as they need them): what it gives is the plan's to say. */
+export function planAlone(v: CloudAccountView | null | undefined): boolean {
+  return !!v?.signedIn && !!v.account?.subscription && (v.brain === true || (v.computer?.state ?? 'none') === 'none');
+}
+
+/** The person's own cloud's state as its saved chats are judged by (`lostCloudCaches`): with no computer, its plan keeps it. */
+export function ownCloudState(v: CloudAccountView): CloudComputerState | null {
+  return v.brain === true || planPaused(v) ? 'running' : v.computer?.state ?? null;
 }
 
 /** The computer exists (paid for and set up, in any state but gone): the switcher shows. */
@@ -148,10 +176,11 @@ export const EXTRA_COMPUTERS_MAX = 5;
 /**
  * Whether one more computer can be offered to this person: the account lists `computers` (the backend sells them
  * here), their own plan is live (not on hold, paused or ended: the backend refuses those), and they hold fewer than
- * the most allowed (`refusedAt`: the count at which the backend last said they hold the most, when it is lower).
+ * the most allowed (`refusedAt`: the count at which the backend last said they hold the most, when it is lower). Not
+ * where the plan itself starts computers for its bots (`brain`): how many at once is the plan's.
  */
 export function mayAddComputer(v: CloudAccountView | null | undefined, refusedAt?: number | null): boolean {
-  if (!v?.signedIn || !v.computers) return false;
+  if (!v?.signedIn || !v.computers || v.brain === true) return false;
   const status = v.account?.status;
   if (status !== 'active' && status !== 'past_due' && status !== 'cancelling') return false;
   const held = heldComputers(v);
@@ -197,11 +226,11 @@ export function viewOfSlot<V extends CloudAccountView | null | undefined>(v: V, 
 
 /**
  * Whether a cloud's bots run in the cloud itself, with no computer of its own to pair with or wake: the person's own
- * (no `slot`), or a shared plan's or team's by its id.
+ * (no `slot`; paused by its plan too, so it opens to say so), or a shared plan's or team's by its id.
  */
 export function onBrain(v: CloudAccountView | null | undefined, slot?: string | null): boolean {
   if (!v?.signedIn) return false;
-  if (!slot) return v.brain === true && v.brainWire === true;
+  if (!slot) return (v.brain === true && v.brainWire === true) || !!planPaused(v);
   return v.teams?.find((t) => t.team.id === slot)?.brain === true;
 }
 
@@ -260,7 +289,8 @@ export function launchComputer(saved: string | null | undefined, usable: readonl
 /**
  * `launchComputer` for an account whose cloud may be its brain. `wire`: its own answers as a gateway now; `web`: the web
  * app, which always opens on a cloud. The person's own comes before one shared with them, as their computer did, unless
- * the shared one was used last or they have no plan of their own.
+ * the shared one was used last or they have no plan of their own. Their computer on hold, already paired with this app,
+ * opens where nothing else can work, on what was saved of it: in the web app, or where it was used last.
  */
 export function launchCloud(v: CloudAccountView | null | undefined, saved: string | null | undefined, o: { web: boolean; wire: boolean }): CloudSpot | null {
   const target = launchComputer(saved, workingClouds(v));
@@ -269,5 +299,7 @@ export function launchCloud(v: CloudAccountView | null | undefined, saved: strin
     // their own still being asked: this computer meanwhile, never someone else's
     return !own ? target : o.wire ? {} : null;
   }
-  return o.wire && (o.web || saved === 'cloud') ? {} : target;
+  const opens = o.web || saved === 'cloud';
+  if (o.wire && opens) return {};
+  return target ?? (opens && v?.paired && ownCloudPaused(v) ? {} : null);
 }

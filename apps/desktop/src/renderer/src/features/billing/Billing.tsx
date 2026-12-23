@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CloudAccountView, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
-import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, creditMeters, creditsLeftOf, creditsRenewal, ownServers, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
+import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, creditMeters, creditsLeftOf, creditsRenewal, ownServers, planAlone, planGivesText, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
 import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users } from '../../components/ui/icons';
 import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
@@ -134,7 +134,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
         {sub.interval === 'yearly' ? <Badge tone="accent">{intervalLabel(sub.interval)}</Badge> : null}
         <Badge tone={status.tone} dot>{status.label}</Badge>
       </>}
-      line={[yourComputerCap(), card.shape].filter(Boolean).join(' · ')}
+      line={planAlone(view) ? card.shape : [yourComputerCap(), card.shape].filter(Boolean).join(' · ')}
       actions={ended ? null : (
         <>
           {card.attention || phase === 'ending' ? null : <Button size="sm" variant="outline" onClick={onChange}>{t('billing.changePlan')}</Button>}
@@ -229,7 +229,7 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
         tile={<CloudTile team={team.name} size={44} />}
         title={computerDisplayName({ team: team.name })}
         badges={plan ? <Badge>{plan}</Badge> : null}
-        line={t('billing.team.memberLine', { people: peopleText(team.members) })}
+        line={[t('billing.team.memberLine', { people: peopleText(team.members) }), entry.brain ? planGivesText(view.catalog, team.plan ?? entry.computer?.plan?.id) : ''].filter(Boolean).join(' · ')}
         actions={<Button size="sm" variant="ghost" onClick={() => ui.openSettings('team')}>{t('billing.team.open')}<Icon icon={ChevronRight} size={12} className="text-muted" /></Button>}
       />
     );
@@ -273,7 +273,7 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
         {team.interval === 'yearly' ? <Badge tone="accent">{intervalLabel(team.interval)}</Badge> : null}
         {team.plan ? <Badge tone={status.tone} dot>{status.label}</Badge> : null}
       </>}
-      line={t('billing.team.adminLine', { computer: teamComputerLong(team.name) })}
+      line={entry.brain && card.shape ? card.shape : t('billing.team.adminLine', { computer: teamComputerLong(team.name) })}
       actions={(
         <>
           {team.plan && !card.attention && phase !== 'ending' ? <Button size="sm" variant="outline" onClick={onChange}>{t('billing.changePlan')}</Button> : null}

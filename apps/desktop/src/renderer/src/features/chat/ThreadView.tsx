@@ -31,6 +31,7 @@ import { ThreadSearch } from './ThreadSearch';
 import { QuoteSelection } from './QuoteSelection';
 import { useDropZone } from './DropZone';
 import { CloudStateNotice, useCloudNoticeKind } from '../cloud/CloudStateNotice';
+import { PausedCloud, usePausedCloud } from '../cloud/CloudPane';
 import { BrainChatNotice, BrainOfferNotice, CreditsOutNotice, useBrainOnScreen, useBrainWireOffer, useCreditsOut } from '../brain/BrainChatNotice';
 import { CreditNotice, useCreditExhausted } from '../cloud/CreditNotice';
 import { ClaudeSetupNotice, useClaudeSetup } from '../cloud/ClaudeSetupNotice';
@@ -132,6 +133,7 @@ export function ThreadView() {
   const voiceDownload = useVoiceDownload();
   // on the cloud computer: waking, payment on hold, plan ended (features/cloud)
   const cloudNotice = useCloudNoticeKind();
+  const cloudPaused = usePausedCloud();
   const brainScreen = useBrainOnScreen();
   // the brain over its gateway: the prompt to choose a plan (its chats are an ordinary computer's)
   const wireOffer = useBrainWireOffer();
@@ -228,6 +230,15 @@ export function ThreadView() {
   const dropZone = useDropZone(threadId ? `thread:${threadId}` : `bot:${botId ?? ''}`);
   const dock = useDockHeight();
 
+  // no chat open on a cloud its plan has paused: that, not an empty page or a first bot to make
+  if (!bot && cloudPaused) {
+    return (
+      <div className={chatFrame(panelOpen)}>
+        <PageTop title={t('cloud.stateNotice.onHold')} titleHidden lead={<PageHistoryNav />} />
+        <div className="page-panel flex min-h-0 flex-1 flex-col overflow-hidden"><PausedCloud /></div>
+      </div>
+    );
+  }
   if (!bot && anyChat) {
     return (
       <div className={chatFrame(panelOpen)}>

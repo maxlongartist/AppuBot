@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { agentDisplayName, agentProfileLabel } from './providers';
 import {
-  botLoginsText, cloudNoticeTitle, cloudStateText, cloudStateTitle, formatHours, intervalText, moneyText, planTitle, priceText, scheduledChangeText, shapeShort, shapeText, shortDate, skippedRoutinesText, seatDropOffer, teamLoginsText, TEAM_LOGINS_OPTIONS, creditAmount, creditFraction, creditLine, creditNotice, isAppubotAi, teamTint, TEAM_TINTS, computerDisplayName, possessive, firstName, macDisplayName, ADD_COMPUTER_LABEL, computerNameSteps } from './cloud';
+  botLoginsText, cloudNoticeTitle, cloudStateText, cloudStateTitle, formatHours, intervalText, moneyText, planGivesText, planTitle, priceText, scheduledChangeText, shapeShort, shapeText, shortDate, skippedRoutinesText, seatDropOffer, teamLoginsText, TEAM_LOGINS_OPTIONS, creditAmount, creditFraction, creditLine, creditNotice, isAppubotAi, teamTint, TEAM_TINTS, computerDisplayName, possessive, firstName, macDisplayName, ADD_COMPUTER_LABEL, computerNameSteps } from './cloud';
 import { APP_MARK, appMarkEyes } from './appMark';
 
 const H = 3600;
@@ -16,6 +16,15 @@ describe('plans', () => {
     expect(priceText({ amount: 49000, currency: 'USD', display: '$490', interval: 'year', taxInclusive: false })).toBe('$490 a year');
     expect(intervalText({ interval: 'once' })).toBe('');
     expect(planTitle('Pro', 'yearly')).toBe('Pro · Yearly');
+  });
+  it('says what a plan gives in the plan cards’ words, and nothing the catalog doesn’t', () => {
+    const plan = (id: string, computers: number, gb: number) => ({ id, name: id, blurb: '', shape: { cpu: 4, memory: 8, disk: 20 }, storageQuotaBytes: gb * 1024 ** 3, gives: { credits: 100, computers } });
+    const catalog = { asOf: 0, plans: [plan('starter', 1, 5), plan('pro', 3, 20), { ...plan('max', 1, 1), gives: undefined }], work: { plans: [plan('team', 2, 20)] } } as never;
+    expect(planGivesText(catalog, 'pro')).toBe('3 cloud computers at once · 20 GB storage');
+    expect(planGivesText(catalog, 'starter')).toBe('1 cloud computer at once · 5 GB storage');
+    expect(planGivesText(catalog, 'team')).toBe('2 cloud computers at once · 20 GB storage');
+    for (const id of ['max', 'ultra', undefined] as const) expect(planGivesText(catalog, id)).toBe('');
+    expect(planGivesText(null, 'pro')).toBe('');
   });
   it('groups thousands in money, keeping cents and the currency', () => {
     expect(moneyText(7900, 'USD')).toBe('$79');

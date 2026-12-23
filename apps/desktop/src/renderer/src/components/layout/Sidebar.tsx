@@ -25,7 +25,7 @@ import githubLogo from '../../assets/app-logos/github.svg';
 import { ResizeHandle } from './ResizeHandle';
 import { ComputerFilter } from './ComputerFilter';
 import { ComputerIcon, useComputers } from '../../features/cloud/ComputerMenu';
-import type { ComputerEntry } from '../../features/cloud/computers';
+import { hidesComputers, type ComputerEntry } from '../../features/cloud/computers';
 import { useAwayMood, useRosters } from '../../features/cloud/rosters';
 import { actOn, pinAway } from '../../features/cloud/awayActions';
 import { loadRosters, useCloudLink } from '../../features/cloud/cloudClient';
@@ -875,7 +875,7 @@ export function Sidebar() {
   // where each row's bot lives; its computer's icon shows only when there is more than one computer to tell apart
   const wheres = useMemo(() => {
     const out: Record<string, Where> = {};
-    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null, solo: !many };
+    for (const c of computers) out[c.key] = { c, away: !c.current, out: c.current ? null : rowOutOfReach(c, view), asleep: !c.current && asleepNow(c, view) ? outOfReach(c, view) : null, solo: !many || hidesComputers(view, computers) };
     return out;
   }, [shape, many, view, lists, computers.map((c) => c.name + c.warn + (c.server ?? '')).join()]);
 

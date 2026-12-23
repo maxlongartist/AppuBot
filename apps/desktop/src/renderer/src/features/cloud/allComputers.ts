@@ -31,11 +31,11 @@ export function allShown(filter: string | null, computers: readonly Pick<Compute
   return computers.length > 1 && shownFilter(filter, computers) === null;
 }
 
-/** `allShown` outside React: the computers as the sidebar lists them (this Mac with them) */
+/** `allShown` outside React: the computers as the sidebar lists them (this Mac with them, except in the web app) */
 export function allShownNow(): boolean {
   const { view, supported } = useCloud.getState();
   const { computer, team } = useCloudLink.getState();
-  return allShown(useComputerFilter.getState().key, computerList({ view, supported, computer, team, macName: '', listsMac: true }).computers);
+  return allShown(useComputerFilter.getState().key, computerList({ view, supported, computer, team, macName: '', listsMac: !IS_WEB }).computers);
 }
 
 /** where to go back to once Settings and the page close: the computer this Mac stood in for, and this Mac's place then */

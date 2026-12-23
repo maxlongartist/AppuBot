@@ -337,7 +337,7 @@ export const en = {
   'files.kind.documents': 'Documents',
   'files.loadFailed': 'Could not load files',
   'files.empty.title': 'No files yet',
-  'files.empty.body': 'Files your bots send you, and files you attach in a chat, show up here.',
+  'files.empty.body': 'Files your bots send or make show up here.',
   'toast.notifications.askFailed': 'Could not ask for notifications',
   'toast.notifications.openFailed': 'Could not open notification settings',
   'memory.loadFailed': 'Could not load memory',

@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': '문서',
   'files.loadFailed': '파일을 불러올 수 없습니다',
   'files.empty.title': '아직 파일이 없습니다',
-  'files.empty.body': '봇이 보낸 파일과 채팅에 첨부한 파일이 여기에 표시됩니다.',
+  'files.empty.body': '봇이 보내거나 만든 파일이 여기에 표시됩니다.',
   'toast.notifications.askFailed': '알림 권한을 요청할 수 없습니다',
   'toast.notifications.openFailed': '알림 설정을 열 수 없습니다',
   'memory.loadFailed': '메모리를 불러올 수 없습니다',

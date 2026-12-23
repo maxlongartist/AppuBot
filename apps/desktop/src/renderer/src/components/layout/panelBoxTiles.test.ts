@@ -19,6 +19,7 @@ vi.mock('../../features/bots/BotPanel', () => ({ BotPanel: () => createElement(I
 const { setState, getState } = await import('../../lib/store');
 const { useCloudLink } = await import('../../features/cloud/cloudClient');
 const { useCloud } = await import('../../features/cloud/cloudAccount');
+const { useCloudDesktop, closeCloudDesktop } = await import('../../features/cloud/DesktopView');
 const { useSandbox } = await import('../../features/brain/brainSandbox');
 const { PanelPage } = await import('./PanelPage');
 const { RightPanel } = await import('./RightPanel');
@@ -44,7 +45,7 @@ const titles = () => [...host.querySelectorAll('.panel-page-title')].map((x) => 
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
-  setState({ bots: [ada], groups: [], threads: [], computer: null, selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'overview' } as never);
+  setState({ bots: [ada], groups: [], threads: [], computer: null, system: null, selectedBotId: 'ada', selectedGroupId: null, mainPage: null, rightOpen: true, rightTab: 'overview' } as never);
   useCloudLink.setState({ computer: 'local', team: undefined } as never);
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
@@ -53,6 +54,8 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   useSandbox.setState({ status: null, computers: null });
+  useCloud.setState({ view: null });
+  closeCloudDesktop();
   document.body.innerHTML = '';
   vi.useRealTimers();
 });
@@ -100,6 +103,36 @@ describe('a bot’s side panel', () => {
     expect(document.activeElement).toBe(chat);
     await escape();
     expect(titles()).toEqual(['Files']);
+  });
+});
+
+describe('a computer that is always there', () => {
+  const sub = { status: 'active', plan: 'pro', interval: 'monthly' };
+  const on = (computer: object, link: object = {}) => act(async () => {
+    useCloudLink.setState({ computer: 'cloud', team: undefined, conn: 'connected', error: undefined, ...link } as never);
+    useCloud.setState({ view: { signedIn: true, paired: true, account: { id: 'a', status: 'active', plan: 'pro', subscription: sub }, computer } } as never);
+  });
+
+  it('keeps its row with nobody at work on it, with no word while it is on or asleep, and opens its screen', async () => {
+    await on({ state: 'running', computer: { state: 'running' } });
+    expect(rows().slice(0, 2)).toEqual(['My Cloud Computer', 'Configuration']);
+    await click(host.querySelector<HTMLElement>('.panel-row'));
+    expect(useCloudDesktop.getState()).toMatchObject({ open: true, team: undefined });
+    await on({ state: 'asleep', computer: { state: 'asleep' } }, { conn: 'idle' });
+    expect(rows()[0]).toBe('My Cloud Computer');
+  });
+
+  it('says that it starts, or can’t be reached', async () => {
+    await on({ state: 'provisioning' }, { conn: 'idle' });
+    expect(rows()[0]).toBe('My Cloud ComputerStarting');
+    await on({ state: 'running', computer: { state: 'running' } }, { conn: 'closed' });
+    expect(rows()[0]).toBe('My Cloud ComputerOffline');
+  });
+
+  it('has no row on one of the person’s own servers, which has no screen to open', async () => {
+    await on({ state: 'running', computer: { state: 'running' } });
+    await act(async () => setState({ system: { cloud: { host: 'self' } } } as never));
+    expect(rows()[0]).toBe('Configuration');
   });
 });
 

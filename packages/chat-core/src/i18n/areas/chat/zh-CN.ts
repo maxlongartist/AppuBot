@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': '文档',
   'files.loadFailed': '无法加载文件',
   'files.empty.title': '还没有文件',
-  'files.empty.body': '机器人发给你的文件和你在对话中附加的文件会显示在这里。',
+  'files.empty.body': '你的机器人发送或制作的文件会显示在这里。',
   'toast.notifications.askFailed': '无法请求通知权限',
   'toast.notifications.openFailed': '无法打开通知设置',
   'memory.loadFailed': '无法加载记忆',

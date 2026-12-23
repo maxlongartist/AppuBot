@@ -346,7 +346,7 @@ export default {
   'files.kind.documents': 'Dokumenty',
   'files.loadFailed': 'Nie udało się wczytać plików',
   'files.empty.title': 'Brak plików',
-  'files.empty.body': 'Tu pojawią się pliki, które wysyłają ci boty, i pliki, które załączasz w czacie.',
+  'files.empty.body': 'Tu pojawią się pliki, które boty wysyłają lub tworzą.',
   'toast.notifications.askFailed': 'Nie udało się poprosić o powiadomienia',
   'toast.notifications.openFailed': 'Nie udało się otworzyć ustawień powiadomień',
   'memory.loadFailed': 'Nie udało się wczytać pamięci',

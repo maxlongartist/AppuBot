@@ -336,7 +336,7 @@ export default {
   'files.kind.documents': 'दस्तावेज़',
   'files.loadFailed': 'फ़ाइलें लोड नहीं हो सकीं',
   'files.empty.title': 'अभी कोई फ़ाइल नहीं',
-  'files.empty.body': 'आपके बॉट जो फ़ाइलें भेजते हैं और आप चैट में जो फ़ाइलें अटैच करते हैं, वे यहाँ दिखती हैं।',
+  'files.empty.body': 'आपके बॉट जो फ़ाइलें भेजते या बनाते हैं वे यहाँ दिखती हैं।',
   'toast.notifications.askFailed': 'सूचनाओं की अनुमति नहीं माँगी जा सकी',
   'toast.notifications.openFailed': 'सूचना सेटिंग्स नहीं खुल सकीं',
   'memory.loadFailed': 'मेमोरी लोड नहीं हो सकी',

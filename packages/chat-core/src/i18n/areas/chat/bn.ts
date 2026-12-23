@@ -336,7 +336,7 @@ export default {
   'files.kind.documents': 'ডকুমেন্ট',
   'files.loadFailed': 'ফাইল লোড করা যায়নি',
   'files.empty.title': 'এখনো কোনো ফাইল নেই',
-  'files.empty.body': 'আপনার বটগুলো যে ফাইল পাঠায় এবং আপনি চ্যাটে যে ফাইল যুক্ত করেন, সেগুলো এখানে দেখা যায়।',
+  'files.empty.body': 'আপনার বট যেসব ফাইল পাঠায় বা তৈরি করে সেগুলো এখানে দেখা যায়।',
   'toast.notifications.askFailed': 'নোটিফিকেশনের অনুমতি চাওয়া যায়নি',
   'toast.notifications.openFailed': 'নোটিফিকেশন সেটিংস খোলা যায়নি',
   'memory.loadFailed': 'মেমরি লোড করা যায়নি',

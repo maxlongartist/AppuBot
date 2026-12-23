@@ -10,8 +10,8 @@ import { machineParams, t, useT } from '../../lib/i18n';
 import { IS_MAC } from '../../lib/platform';
 import { pushToast, setState, useStore } from '../../lib/store';
 import { ProviderMark } from '../providers/providerLogos';
-import { cloudClientIfAny, useCloudLink } from './cloudClient';
-import { openCloudDesktop } from './DesktopView';
+import { cloudClientIfAny } from './cloudClient';
+import { openBotComputer } from '../brain/SandboxList';
 
 /*
  * Signing agents in on the cloud computer (plan §5.9: the user's own accounts, as on the Mac), with nothing to do on
@@ -312,7 +312,7 @@ export function SignInDialog({ provider, method, onClose }: { provider: Provider
 /** The agent's login run on the cloud, shown through Open desktop (a terminal there, or the cloud's browser). */
 async function signInOnDesktop(p: Provider, m: AuthMethod | undefined): Promise<void> {
   // in control at once: the agent's terminal or browser on the screen is waiting for the person's keys
-  openCloudDesktop(useCloudLink.getState().team, { signIn: p.name });
+  if (!(await openBotComputer(null, { signIn: p.name }))) return;
   try {
     const r = await rpc('providers.authenticate', { id: p.id, methodId: m?.id }, { timeoutMs: 15 * 60_000 });
     pushToast({ title: r.ok ? t('cloud.agents.signedInCloud', { name: p.name }) : t('cloud.agents.finishDesktop'), body: r.message, level: r.ok ? 'success' : 'info' });

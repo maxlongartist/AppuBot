@@ -32,6 +32,11 @@ describe('the balance', () => {
     expect(creditsLeftOf(creditMeters(free(0.62))[0]!)).toBe('0.62 of 1 left');
     expect(creditsRenewal(free(1), NOW)).toBeUndefined();
   });
+  it('a paid plan has no meter for what is left of its free credit, only for ones added for computers', () => {
+    const kinds = ['computer'];
+    expect(creditMeters(pro({ restricted: [{ left: 0.97, total: 1, kinds }] })).map((m) => m.id)).toEqual(['month']);
+    expect(creditMeters(pro({ restricted: [{ left: 0.97, total: 1, kinds }, { left: 5, total: 5, kinds, endsAt: ENDS }] })).map((m) => [m.id, m.total])).toEqual([['month', 500], ['computer', 5]]);
+  });
   it('low and empty colour the meter; bought credits keep an empty month from reading as out', () => {
     expect(creditMeters(pro({ level: 'low' }))[0]!.tone).toBe('low');
     expect(creditMeters(free(0))[0]).toMatchObject({ tone: 'out', percent: 0 });

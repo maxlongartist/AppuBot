@@ -3,6 +3,7 @@ import { IS_WEB } from '../../lib/platform';
 import { settingsPageOf, useStore, type SettingsSection } from '../../lib/store';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
+import { useDevicesPage } from '../devices/devicesPage';
 import { useCloudLacks } from '../cloud/useCloudLacks';
 import { SHOW_COMPUTER_SETTINGS } from './nav';
 import { useHeyAppuShown } from './sections/HeyAppu';
@@ -23,6 +24,8 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
   // Hey Appu works on this Mac's own screen
   const heyAppu = useHeyAppuShown() && !onCloud && !IS_WEB;
+  // a cloud whose bots have no computer of their own: Devices is a page, where one is added for them
+  const devicesPage = useDevicesPage();
   return (id) => {
     // Usage is a page of the app, whatever Settings shows
     if (id === 'usage') return true;
@@ -30,6 +33,9 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
     if (page === 'computer' && !SHOW_COMPUTER_SETTINGS) return false;
     if (page === 'voice' && lacks.voice && !speaks) return false;
     if (page === 'account' && accountOff) return false;
+    if (id === 'workDevices') return devicesPage;
+    // its page's own rows; what else the section holds is this computer's
+    if (id === 'devices') return !devicesPage;
     if (id === 'team') return onTeam;
     if (id === 'transfer') return onCloud && !IS_WEB;
     if (id === 'api') return !onCloud;

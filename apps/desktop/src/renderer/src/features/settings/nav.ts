@@ -1,6 +1,6 @@
 import type { LucideIcon } from '../../components/ui/icons';
 import {
-  SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsGeneral, SettingsNotifications, SettingsVoice,
+  SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsDevices, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
 import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
 import { heyAppuAvailable } from '@appubot/protocol';
@@ -12,7 +12,8 @@ import { machineParams, t } from '../../lib/i18n';
  * Settings taxonomy shared by the sidebar nav, the page header and the settings search.
  *
  * The nav is one short list of pages with no headings (`SETTINGS_PAGES`, in `SETTINGS_PAGE_IDS`' order): General,
- * Appearance, Notifications, Account, Bots, Voice, Computer use, Connections, Data and About. A page is a stack of
+ * Appearance, Notifications, Account, Bots, Voice, Computer use, Devices (`devicesPage.ts` says when; else a
+ * section of Connections), Connections, Data and About. A page is a stack of
  * titled sections. Some sections have an id of their own (`SETTINGS_PARTS`: Vault, Channels, Agents, Backups, What's
  * new…): a link, `ui.openSettings` or a search result that names one opens its page scrolled to it (`settingsPageOf`,
  * `settingsPartAnchor` in lib/store.ts), and the search lists it by name with the page it is on.
@@ -55,7 +56,7 @@ const PAGE_HOLDS: Partial<Record<SettingsPageId, readonly SettingsPart['id'][]>>
 
 const ICONS: Record<SettingsPageId, LucideIcon> = {
   general: SettingsGeneral, appearance: SettingsAppearance, account: SettingsAccount, notifications: SettingsNotifications, bots: SettingsBots,
-  computer: SettingsComputerUse, voice: SettingsVoice, connections: SettingsConnections, data: SettingsData, about: SettingsAbout,
+  computer: SettingsComputerUse, voice: SettingsVoice, workDevices: SettingsDevices, connections: SettingsConnections, data: SettingsData, about: SettingsAbout,
 };
 
 /*
@@ -67,7 +68,7 @@ const describe = (id: string): string => t(`settings.page.${id}.desc`, machinePa
 /** A section whose name and line are read in the current language (`settings.page.<id>`, `.desc`). */
 const part = (id: SettingsPart['id']): SettingsPart => ({
   id,
-  page: settingsPageOf(id),
+  get page() { return settingsPageOf(id); },
   get label() { return t(`settings.page.${id}`); },
   get description() { return describe(id); },
 });
@@ -95,6 +96,7 @@ const OWN_LINE: Record<SettingsPageId, () => string> = {
   bots: () => describe('global'),
   computer: () => describe('computer'),
   voice: () => describe('voice'),
+  workDevices: () => [t('devices.forBots'), t('devices.signedIn'), t('prefs.pair.title')].join(', '),
   connections: () => '',
   data: () => '',
   about: () => describe('about'),
@@ -104,7 +106,7 @@ const OWN_LINE: Record<SettingsPageId, () => string> = {
 const page = (id: SettingsPageId): SettingsPage => ({
   id,
   icon: ICONS[id],
-  get label() { return t(`settings.page.${id}`); },
+  get label() { return t(`settings.page.${id === 'workDevices' ? 'devices' : id}`); },
   get description() {
     const holds = (PAGE_HOLDS[id] ?? []).flatMap((p) => SETTINGS_PARTS.filter((x) => x.id === p).map((x) => x.label));
     const own = OWN_LINE[id]();

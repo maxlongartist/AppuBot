@@ -859,6 +859,12 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     // a cloud account's: this computer keeps no balance
     'credits.get': () => { throw new RpcError('unknown_method', 'Unknown method credits.get'); },
     'credits.history': () => { throw new RpcError('unknown_method', 'Unknown method credits.history'); },
+    'workDevices.list': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.list'); },
+    'workDevices.make': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.make'); },
+    'workDevices.update': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.update'); },
+    'workDevices.delete': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.delete'); },
+    'workDevices.wake': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.wake'); },
+    'workDevices.sleep': () => { throw new RpcError('unknown_method', 'Unknown method workDevices.sleep'); },
     'cloudAccount.serverConnection': (p) => s.cloudAccount.serverConnection(p.computer),
     'cloud.export': async (_p, cx) => {
       if (!ctx.deps.cloud) throw new RpcError('unsupported', t('main.handlers.exportCloudOnly'));

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
-import { SETTINGS_PAGE_IDS, getState, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, getState, setDevicesPage, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
 
 /** Settings' search as the overlay and the palette run it: pages, sections and settings, the palette's ranking */
 const rankSettingsSearch = (query: string, limit: number) => searchSettings(settingRows(), query).slice(0, limit).map((r) => ({ section: r.section, title: r.label }));
@@ -13,9 +13,9 @@ describe('settings nav', () => {
     expect(SETTINGS_PAGES.map((p) => [p.id, p.label])).toEqual([
       ['account', 'Account'], ['general', 'General'], ['appearance', 'Appearance'], ['notifications', 'Notifications'], ['bots', 'Bots'], ['voice', 'Voice'],
       ...(SHOW_COMPUTER_SETTINGS ? [['computer', 'Computer use']] : []),
-      ['connections', 'Connections'], ['data', 'Data'], ['about', 'About'],
+      ['workDevices', 'Devices'], ['connections', 'Connections'], ['data', 'Data'], ['about', 'About'],
     ]);
-    expect(SETTINGS_PAGE_IDS.length).toBeLessThanOrEqual(10);
+    expect(SETTINGS_PAGE_IDS.length).toBeLessThanOrEqual(11);
   });
 
   it('gives every page an icon and a name of its own', () => {
@@ -131,6 +131,19 @@ describe('settings search', () => {
     expect(first('usage')).toMatchObject({ section: 'usage', label: 'Usage', trail: 'Account' });
   });
 
+  it('has Devices as a page of its own where bots are lent devices, found once', () => {
+    setDevicesPage(() => true);
+    try {
+      expect(at('devices')).toEqual(['workDevices', 'settings-part-devices']);
+      const found = searchSettings(settingRows(), 'devices').filter((r) => r.label === 'Devices');
+      expect(found.map((r) => [r.section, r.trail])).toEqual([['workDevices', '']]);
+      expect(settingsPage('devices').label).toBe('Devices');
+    } finally {
+      setDevicesPage(() => false);
+      ui.closeSettings();
+    }
+  });
+
   it('says where a setting is: its page, then its section', () => {
     const first = (q: string) => searchSettings(settingRows(), q)[0];
     expect(first('bot token')).toMatchObject({ label: 'Bot token', trail: 'Connections › Channels', anchor: settingAnchorId('Bot token') });
@@ -153,7 +166,8 @@ describe('settings search', () => {
   it('lists every section and every setting once', () => {
     const rows = settingRows();
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
-    for (const p of [...SETTINGS_PAGES, ...SETTINGS_PARTS]) expect(rows.some((r) => r.key === `tab:${p.id}`), p.id).toBe(true);
+    // Devices is a page or a section, never both
+    for (const p of [...SETTINGS_PAGES, ...SETTINGS_PARTS]) expect(rows.some((r) => r.key === `tab:${p.id}`), p.id).toBe(p.id !== 'workDevices');
     // a setting that is a section's own name is that section's row, not a second one
     for (const e of SETTINGS_SEARCH_ENTRIES) expect(rows.filter((r) => r.label === e.title && r.section === e.section).length, e.title).toBe(1);
   });

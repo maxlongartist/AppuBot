@@ -515,6 +515,9 @@ function applyServerEvent(event: EventName | 'hello', payload: unknown): void {
     /* a cloud account's Usage Credits: the pages that show them read these */
     case 'credits.updated':
       return;
+    /* the devices a cloud account's bots can work on: Settings › Devices reads these */
+    case 'workDevices.updated':
+      return;
 
     default: {
       const exhaustive: never = event;

@@ -17,7 +17,7 @@ export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
 /** Settings' pages, in the order of its nav: one row each */
-export const SETTINGS_PAGE_IDS = ['account', 'general', 'appearance', 'notifications', 'bots', 'voice', 'computer', 'connections', 'data', 'about'] as const;
+export const SETTINGS_PAGE_IDS = ['account', 'general', 'appearance', 'notifications', 'bots', 'voice', 'computer', 'workDevices', 'connections', 'data', 'about'] as const;
 export type SettingsPageId = (typeof SETTINGS_PAGE_IDS)[number];
 /** a section of a page that links, `ui.openSettings` and the search name by an id of its own: it opens its page there (`SETTINGS_PART_PAGE`) */
 export type SettingsPartId = 'keyboard' | 'team' | 'global' | 'instructions' | 'providers' | 'permissions' | 'heyAppu' | 'apps' | 'vault' | 'channels' | 'devices' | 'api' | 'storage' | 'backups' | 'import' | 'transfer' | 'whats-new';
@@ -39,6 +39,10 @@ export const SETTINGS_PART_PAGE: Record<Exclude<SettingsPartId, 'permissions'>, 
 
 const isPart = (section: string): section is keyof typeof SETTINGS_PART_PAGE => Object.hasOwn(SETTINGS_PART_PAGE, section);
 
+/** whether Devices is a page of its own now (features/devices/devicesPage.ts), else it is a section of Connections */
+let devicesPage = (): boolean => false;
+export function setDevicesPage(is: () => boolean): void { devicesPage = is; }
+
 /**
  * The page an id opens: its own, or the one its section is on. Billing and Usage open from Account; Permissions' grants
  * are on Computer use where it exists, else its one row is on Notifications. An id no page has (a link from a newer
@@ -47,6 +51,7 @@ const isPart = (section: string): section is keyof typeof SETTINGS_PART_PAGE => 
 export function settingsPageOf(section: SettingsSection): SettingsPageId {
   if (section === 'billing' || section === 'usage') return 'account';
   if (section === 'permissions') return COMPUTER_USE ? 'computer' : 'notifications';
+  if (section === 'devices' && devicesPage()) return 'workDevices';
   if (isPart(section)) return SETTINGS_PART_PAGE[section];
   return (SETTINGS_PAGE_IDS as readonly string[]).includes(section) ? section : 'general';
 }

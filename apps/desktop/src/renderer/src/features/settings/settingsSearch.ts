@@ -3,7 +3,7 @@
 // these same rows.
 import type { LucideIcon } from '../../components/ui/icons';
 import { foldQuery, matchFields, rankGroups, type SearchField, type SearchRange } from '../../components/layout/paletteSearch';
-import { settingsPartAnchor, type SettingsSection } from '../../lib/store';
+import { settingsPageOf, settingsPartAnchor, type SettingsSection } from '../../lib/store';
 import { SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_SEARCH_ENTRIES, settingAnchorId, settingsPage, settingsPart } from './nav';
 
 export interface SettingRow {
@@ -36,8 +36,10 @@ export function settingRows(): SettingRow[] {
   // a setting named as its own page or section (Agents, Channels, Backups) is that one's row, found by its words too
   const named = (e: (typeof SETTINGS_SEARCH_ENTRIES)[number]) => [...SETTINGS_PAGES, ...SETTINGS_PARTS].some((p) => p.id === e.section && p.label === e.title);
   const own = (id: SettingsSection) => SETTINGS_SEARCH_ENTRIES.filter((e) => named(e) && e.section === id && e.keywords).map((e) => keywords(e.keywords!));
-  const tabs: SettingRow[] = SETTINGS_PAGES.map((p) => ({ key: `tab:${p.id}`, icon: p.icon, label: p.label, section: p.id, trail: '', find: [keywords(p.description, 0.4), ...own(p.id)] }));
-  const parts: SettingRow[] = SETTINGS_PARTS.map((p) => {
+  // Devices is found once: the page where it is one, else the section
+  const devicesPage = settingsPageOf('devices') === 'workDevices';
+  const tabs: SettingRow[] = SETTINGS_PAGES.filter((p) => p.id !== 'workDevices' || devicesPage).map((p) => ({ key: `tab:${p.id}`, icon: p.icon, label: p.label, section: p.id, trail: '', find: [keywords(p.description, 0.4), ...own(p.id)] }));
+  const parts: SettingRow[] = SETTINGS_PARTS.filter((p) => p.id !== 'devices' || !devicesPage).map((p) => {
     const page = settingsPage(p.id);
     const anchor = settingsPartAnchor(p.id);
     return { key: `tab:${p.id}`, icon: page.icon, label: p.label, section: p.id, trail: page.label, ...(anchor ? { anchor } : {}), find: [keywords(p.description, 0.4), ...own(p.id)] };

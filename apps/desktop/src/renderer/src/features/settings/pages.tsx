@@ -4,6 +4,7 @@
 import { useMacName } from '../../lib/macName';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
+import { useDevicesPage } from '../devices/devicesPage';
 import { WhatsNewSection } from '../whatsNew/WhatsNew';
 import { invitedTeam, transferTitle } from './nav';
 import { useSettingsShown } from './shown';
@@ -77,16 +78,22 @@ export function VoicePage() {
   );
 }
 
+/** Devices, where it is a page (devicesPage.ts): those the person's bots work on, then the places signed in. */
+export function DevicesPage() {
+  return <SettingsParts><SettingsPart id="devices"><DevicesSection /></SettingsPart></SettingsParts>;
+}
+
 /** Connections: what bots reach (apps, the Vault's logins) and what reaches them (chat channels, paired devices, the API). */
 export function ConnectionsPage() {
   const t = useT();
   const shown = useSettingsShown();
+  const devicesPage = useDevicesPage();
   return (
     <SettingsParts>
       <SettingsPart id="apps" title={t('settings.page.apps')}><AppsSection /></SettingsPart>
       <SettingsPart id="vault" title={t('settings.page.vault')}><VaultSection /></SettingsPart>
       <SettingsPart id="channels" title={t('settings.page.channels')}><ChannelsSection /></SettingsPart>
-      <SettingsPart id="devices" title={t('settings.page.devices')}><DevicesSection /></SettingsPart>
+      {devicesPage ? null : <SettingsPart id="devices" title={t('settings.page.devices')}><DevicesSection /></SettingsPart>}
       {shown('api') ? <SettingsPart id="api" title={t('settings.page.api')}><ApiSection /></SettingsPart> : null}
     </SettingsParts>
   );

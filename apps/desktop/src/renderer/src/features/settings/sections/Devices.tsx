@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PhoneAppCodes } from '../PhoneApps';
 import { Check, Globe, Laptop, MonitorSmartphone, Pencil, QrCode, Smartphone, Terminal, X, type LucideIcon } from '../../../components/ui/icons';
 import type { ConnectStatus, Device, NetRoute } from '@appubot/protocol';
@@ -10,10 +10,12 @@ import { useNow } from '../../../lib/hooks';
 import { native } from '../../../lib/native';
 import { machineParams, t, useT } from '../../../lib/i18n';
 import { setState, ui, useStore } from '../../../lib/store';
-import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingRow, SettingsGroup, updateSettings } from './shared';
+import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingRow, SettingsGroup, updateSettings, useSolo } from './shared';
 import { TailscaleGuide } from '../TailscaleGuide';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { settingAnchorId } from '../nav';
+import { DeviceDetail, WorkDevicesGroup } from '../../devices/WorkDevices';
+import { useDevicesPage } from '../../devices/devicesPage';
 
 const PLATFORM_ICON: Partial<Record<Device['platform'], LucideIcon>> = {
   ios: Smartphone, android: Smartphone, desktop: Laptop, web: Globe, cli: Terminal,
@@ -201,6 +203,11 @@ export function DevicesSection() {
   const computer = useThisComputer();
   const now = useNow(30_000);
   const [selfId, setSelfId] = useState<string | null>(null);
+  // the devices bots work on, above the places signed in
+  const forBots = useDevicesPage();
+  const [opened, setOpened] = useState<string | null>(null);
+  const back = useCallback(() => setOpened(null), []);
+  useSolo(!!opened);
 
   useEffect(() => {
     let alive = true;
@@ -213,14 +220,18 @@ export function DevicesSection() {
   );
   const others = sorted.filter((d) => d.id !== selfId);
 
+  if (opened) return <DeviceDetail id={opened} onBack={back} />;
+
   return (
     <div className="space-y-6">
+      {forBots ? <WorkDevicesGroup onOpen={setOpened} /> : null}
       <SettingsGroup
-        title={t('prefs.devices.paired')}
+        title={forBots ? t('devices.signedIn') : t('prefs.devices.paired')}
         action={<Button size="xs" variant="outline" icon={QrCode} onClick={() => ui.openModal({ kind: 'pair' })}>{t('prefs.pair.title')}</Button>}
       >
         {sorted.map((d) => <DeviceRow key={d.id} device={d} self={d.id === selfId} now={now} />)}
-        {!others.length ? (
+        {!others.length && forBots ? <div className={cn(SETTINGS_ROW, 'text-copy text-muted')}>{t('prefs.devices.none')}</div> : null}
+        {!others.length && !forBots ? (
           <EmptyState
             icon={Smartphone}
             title={t('prefs.devices.none')}
@@ -228,7 +239,7 @@ export function DevicesSection() {
             action={computer.remote ? undefined : <Button size="sm" variant="secondary" icon={QrCode} onClick={() => ui.openModal({ kind: 'pair' })}>{t('prefs.pair.title')}</Button>}
           />
         ) : null}
-        {!others.length ? (
+        {!others.length && !forBots ? (
           <div className="flex flex-col items-center gap-1 px-4 pt-3 pb-4">
             <div className="text-note text-muted">{t('prefs.devices.getApp')}</div>
             <PhoneAppCodes size={64} />

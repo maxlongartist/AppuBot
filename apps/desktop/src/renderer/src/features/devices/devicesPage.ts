@@ -1,0 +1,27 @@
+/**
+ * Whether Settings has Devices as a page of its own: with a cloud on screen whose bots have no computer of their own,
+ * where the person adds devices for them. On this computer, on a server of the person's and on a cloud computer it
+ * stays a section of Connections, the places signed in.
+ */
+import { setDevicesPage } from '../../lib/store';
+import { brainComputerView, useBrainComputer } from '../brain/brainSandbox';
+import { useCloud } from '../cloud/cloudAccount';
+import { useCloudLink } from '../cloud/cloudClient';
+import { useWorkDevices } from './workDevices';
+
+/** Such a cloud is on screen. */
+export function useDevicesCloud(): boolean {
+  const onCloud = useCloudLink((s) => s.computer === 'cloud');
+  return useBrainComputer(useCloudLink((s) => s.team)) && onCloud;
+}
+
+/** It has the page until it says it doesn't know devices. */
+export function useDevicesPage(): boolean {
+  const cloud = useDevicesCloud();
+  return useWorkDevices((s) => s.supported !== false) && cloud;
+}
+
+setDevicesPage(() => {
+  const { computer, team } = useCloudLink.getState();
+  return computer === 'cloud' && brainComputerView(useCloud.getState().view, team) && useWorkDevices.getState().supported !== false;
+});

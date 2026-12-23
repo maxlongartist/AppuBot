@@ -17,11 +17,12 @@ import { AppearanceSection } from './sections/Appearance';
 import { ComputerUseSection } from './sections/ComputerUse';
 import { useComputerPermissionsNeeded, useNotificationsMissing } from './sections/Permissions';
 import { NotificationsSection } from './sections/Notifications';
-import { AboutPage, AccountPage, BotsPage, ConnectionsPage, DataPage, GeneralPage, VoicePage } from './pages';
+import { AboutPage, AccountPage, BotsPage, ConnectionsPage, DataPage, DevicesPage, GeneralPage, VoicePage } from './pages';
 import { useSettingsShown } from './shown';
 import { useCloudLink } from '../cloud/cloudClient';
 import { ComputerPicker } from '../cloud/ComputerPicker';
 import { settingsPageIsComputers } from '../cloud/allComputers';
+import { useLoadDevices } from '../devices/WorkDevices';
 import { landWhenReady } from './landOn';
 
 /*
@@ -41,6 +42,7 @@ const PAGES: Record<SettingsPageId, ComponentType> = {
   bots: BotsPage,
   voice: VoicePage,
   computer: ComputerUseSection,
+  workDevices: DevicesPage,
   connections: ConnectionsPage,
   data: DataPage,
   about: AboutPage,
@@ -251,6 +253,7 @@ export function SettingsModal() {
   const popup = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const shown = useSettingsShown();
+  useLoadDevices(open);
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const results = searchSettings(settingRows().filter((r) => shown(r.section)), query);

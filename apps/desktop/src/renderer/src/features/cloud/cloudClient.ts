@@ -46,6 +46,7 @@ import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from 
 import { withSandboxLive } from '../brain/sandboxLive';
 import { computerOfBot, followSandbox, sandboxReady, useSandbox } from '../brain/brainSandbox';
 import { followCredits } from '../brain/credits';
+import { followWorkDevices } from '../devices/workDevices';
 import { loadWebBrainStatus } from '../brain/webBrainStatus';
 
 export { IDLE_CLOSE_MS };
@@ -315,7 +316,7 @@ function takeClient(team: string | undefined, info: ClientInfo | BrainInfo | Wir
       if (st.view !== before.view && client.state === 'unauthorized' && wireOn(team) && st.view?.account !== before.view?.account) client.connect();
     })] : []),
     // that cloud's computer on demand (the computer entry shows it) and its Usage Credits
-    ...(isBrainWireClient(client) ? [followSandbox(client, team), followCredits(client, team)] : []),
+    ...(isBrainWireClient(client) ? [followSandbox(client, team), followCredits(client, team), followWorkDevices(client)] : []),
     // the person's own plan
     ...(webBrain && !team ? [client.onState((s) => { if (s === 'connected') void loadWebBrainStatus({ opening: true }); })] : []),
     client.onAny((event, payload) => {

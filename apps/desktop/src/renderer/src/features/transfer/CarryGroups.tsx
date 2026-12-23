@@ -248,6 +248,39 @@ export function GitCarryGroup() {
 
 const tilde = (path: string): string => path.replace(/^\/Users\/[^/]+(?=\/|$)/, '~').replace(/^\/home\/[^/]+(?=\/|$)/, '~').replace(/^[A-Za-z]:\\Users\\[^\\]+(?=\\|$)/, '~');
 
+/** The folders here that bots may read, each with its switch to let them save there, and Add folder (`children`: what else sits beside it). */
+export function LentFolders({ mac, busy, none, onFolders, onWritable, children }: { mac: MacLinkStatus; busy: boolean; none: string; onFolders: (folders: string[]) => void; onWritable: (folder: string, on: boolean) => void; children?: React.ReactNode }) {
+  const tr = useT();
+  const add = async () => {
+    const picked = await native().pickFiles({ directories: true, multiple: true }).catch(() => [] as string[]);
+    if (picked.length) onFolders([...mac.folders, ...picked]);
+  };
+  return (
+    <>
+      {mac.folders.length ? mac.folders.map((f) => (
+        <div key={f} className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
+          <Icon icon={FolderOpen} size={15} className="shrink-0 text-muted" />
+          <span className="selectable min-w-0 flex-1 truncate text-copy text-fg" title={f}>{tilde(f)}</span>
+          {mac.writable ? (
+            <span className="flex shrink-0 items-center gap-2 text-ui text-muted">
+              {tr('transfer.files.canSave')}
+              <Switch checked={mac.writable.includes(f)} disabled={busy} onChange={(v) => onWritable(f, v)} label={tr('transfer.files.canSaveIn', { folder: tilde(f) })} />
+            </span>
+          ) : null}
+          <Button size="icon-sm" variant="ghost" icon={X} aria-label={tr('transfer.files.stopLending', { folder: tilde(f) })} disabled={busy} onClick={() => onFolders(mac.folders.filter((x) => x !== f))} />
+        </div>
+      )) : <Note>{none}</Note>}
+      <div className={cn(SETTINGS_ROW, 'flex flex-wrap items-center justify-between gap-3')}>
+        <span className="text-note leading-snug text-muted">{tr('transfer.files.neverLent')}</span>
+        <span className="flex shrink-0 gap-2">
+          {children}
+          <Button size="sm" variant="ghost" icon={FolderOpen} disabled={busy} onClick={() => void add()}>{tr('transfer.files.addFolder')}</Button>
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function MacFilesGroup() {
   const tr = useT();
   const macName = useMacName();
@@ -304,10 +337,6 @@ export function MacFilesGroup() {
   });
   const setFolders = (folders: string[]) => act(async () => { setMac(await localGateway().call('macLink.setFolders', { folders })); });
   const setWritable = (folder: string, v: boolean) => act(async () => { setMac(await localGateway().call('macLink.setWritable', { folder, on: v })); });
-  const addFolders = async () => {
-    const picked = await native().pickFiles({ directories: true, multiple: true }).catch(() => [] as string[]);
-    if (picked.length && mac) await setFolders([...mac.folders, ...picked]);
-  };
   const check = async () => {
     setBusy(true);
     setChecked(null);
@@ -333,26 +362,9 @@ export function MacFilesGroup() {
           <SettingRow title={tr('transfer.files.allow', { mac: macName })} description={on ? tr('transfer.files.on', { read: link?.lastUsedAt ? tr('transfer.files.lastRead', { when: new Date(link.lastUsedAt).toLocaleString() }) : tr('transfer.files.nothingRead'), saved: link?.lastSavedAt ? ` ${tr('transfer.files.lastSaved', { name: link.lastSavedName ?? tr('transfer.files.aFile'), when: new Date(link.lastSavedAt).toLocaleString() })}` : '' }) : tr('transfer.files.off')}>
             <Switch checked={on} disabled={busy} onChange={(v) => void (v ? turnOn() : turnOff())} label={tr('transfer.files.allow', { mac: macName })} />
           </SettingRow>
-          {mac.folders.length ? mac.folders.map((f) => (
-            <div key={f} className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
-              <Icon icon={FolderOpen} size={15} className="shrink-0 text-muted" />
-              <span className="selectable min-w-0 flex-1 truncate text-copy text-fg" title={f}>{tilde(f)}</span>
-              {mac.writable ? (
-                <span className="flex shrink-0 items-center gap-2 text-ui text-muted">
-                  {tr('transfer.files.canSave')}
-                  <Switch checked={mac.writable.includes(f)} disabled={busy} onChange={(v) => void setWritable(f, v)} label={tr('transfer.files.canSaveIn', { folder: tilde(f) })} />
-                </span>
-              ) : null}
-              <Button size="icon-sm" variant="ghost" icon={X} aria-label={tr('transfer.files.stopLending', { folder: tilde(f) })} disabled={busy} onClick={() => void setFolders(mac.folders.filter((x) => x !== f))} />
-            </div>
-          )) : <Note>{on ? tr('transfer.files.noneOn') : tr('transfer.files.none')}</Note>}
-          <div className={cn(SETTINGS_ROW, 'flex flex-wrap items-center justify-between gap-3')}>
-            <span className="text-note leading-snug text-muted">{tr('transfer.files.neverLent')}</span>
-            <span className="flex shrink-0 gap-2">
-              {on ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void check()}>{tr('transfer.files.checkNow')}</Button> : null}
-              <Button size="sm" variant="ghost" icon={FolderOpen} disabled={busy} onClick={() => void addFolders()}>{tr('transfer.files.addFolder')}</Button>
-            </span>
-          </div>
+          <LentFolders mac={mac} busy={busy} none={on ? tr('transfer.files.noneOn') : tr('transfer.files.none')} onFolders={(f) => void setFolders(f)} onWritable={(f, v) => void setWritable(f, v)}>
+            {on ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void check()}>{tr('transfer.files.checkNow')}</Button> : null}
+          </LentFolders>
           {on && mac.blocked ? <Note tone="warn">{mac.blocked}</Note> : null}
           {checked ? <Note tone={checked.ok ? 'ok' : 'warn'}>{checked.text}</Note> : null}
           {others.map((l) => (

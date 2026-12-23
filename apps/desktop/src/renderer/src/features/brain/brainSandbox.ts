@@ -34,7 +34,7 @@ const ofTeam = (team: string | undefined): { team?: string } => (team ? { team }
 
 /**
  * What the screen's card and its preview read of the computer on demand, in a computer's words: none (or being
- * saved) sleeps, being made or brought back wakes, ready runs. The brain's own connection is always up, so it stands
+ * saved) sleeps, being made wakes, ready runs. The brain's own connection is always up, so it stands
  * for the screen's only while that is ready; the brain unreachable is still said as it is.
  */
 export function sandboxScreenState(s: SandboxStatus | null, conn: LinkConn, linkError?: string): { cloud: CloudPhase; conn: LinkConn; linkError?: string; stopped?: string; step?: string } {
@@ -69,7 +69,7 @@ function statusIn({ status, computers }: { status: SandboxStatus | null; compute
   return id !== undefined ? computerIn(computers, id) ?? deviceStatus(id) ?? { phase: 'none' } : status;
 }
 
-/** What it is doing while it is on its way, for its screen ("Restoring files"); undefined once it is ready, or for another computer. */
+/** What it is doing while it is on its way, for its screen ("Starting"); undefined once it is ready, or for another computer. */
 export function useSandboxStep(id?: string): string | undefined {
   const own = useBrainComputer(useSandbox((s) => s.team));
   const phase = useSandbox((s) => statusIn(s, id)?.phase);

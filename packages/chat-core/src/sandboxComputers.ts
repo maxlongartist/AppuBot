@@ -8,9 +8,9 @@ import { formatClockDuration } from './format';
 import { t, tn } from './i18n';
 import { creditsNumber } from './usageCredits';
 
-/** What one on its way is doing (being made, its files coming back); undefined: it isn't on its way. */
+/** What one on its way says; undefined: it isn't on its way. (`restoring`: a backend from before says it while it starts.) */
 export function computerStep(phase: SandboxPhase | undefined): string | undefined {
-  return phase === 'starting' || phase === 'restoring' ? t(`brain.computer.${phase}`) : undefined;
+  return phase === 'starting' || phase === 'restoring' ? t('brain.computer.starting') : undefined;
 }
 
 /** A bot's computer by its name: "Scout", and "Scout 2" for its second. */

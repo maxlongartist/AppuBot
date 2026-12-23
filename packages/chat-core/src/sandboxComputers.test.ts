@@ -18,7 +18,7 @@ describe('a computer in the list', () => {
   });
   it('says what it is doing while it isn’t on, and why one didn’t start', () => {
     expect(computerText(c({ phase: 'starting' }), now).detail).toBe('Starting');
-    expect(computerText(c({ phase: 'restoring' }), now).detail).toBe('Restoring files');
+    expect(computerText(c({ phase: 'restoring' }), now).detail).toBe('Starting');
     expect([computerStep('ready'), computerStep('none'), computerStep(undefined)]).toEqual([undefined, undefined, undefined]);
     expect(computerText(c({ phase: 'saving' }), now).detail).toBe('Saving…');
     expect(computerText(c({ phase: 'none', error: { code: 'no_credits', message: 'You’re out of credits.' } }), now)).toEqual({ title: 'Scout', detail: 'You’re out of credits.', failed: true });

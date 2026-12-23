@@ -230,7 +230,7 @@ export function DevicesSection() {
         action={<Button size="xs" variant="outline" icon={QrCode} onClick={() => ui.openModal({ kind: 'pair' })}>{t('prefs.pair.title')}</Button>}
       >
         {sorted.map((d) => <DeviceRow key={d.id} device={d} self={d.id === selfId} now={now} />)}
-        {!others.length && forBots ? <div className={cn(SETTINGS_ROW, 'text-copy text-muted')}>{t('prefs.devices.none')}</div> : null}
+        {!others.length && forBots ? <div className={cn(SETTINGS_ROW, 'text-copy text-muted')}>{t('devices.signedIn.none')}</div> : null}
         {!others.length && !forBots ? (
           <EmptyState
             icon={Smartphone}

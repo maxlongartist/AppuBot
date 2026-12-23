@@ -10,6 +10,8 @@ import { t } from '../../lib/i18n';
 
 /** "your AppuBot computer" mid-sentence */
 export const yourComputer = (): string => t('machine.yourCloud');
+/** the person's cloud where their bots have no computer of their own: its name in every language */
+export const CLOUD_ITSELF = 'AppuBot Cloud';
 /** "Your AppuBot computer" at the start of a sentence */
 export const yourComputerCap = (): string => t('cloud.names.yourComputerCap');
 

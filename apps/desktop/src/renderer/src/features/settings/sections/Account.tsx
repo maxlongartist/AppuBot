@@ -16,7 +16,10 @@ import { InvitesGroup, PersonAvatar } from '../../cloud/CloudTeams';
 import { CloudTile, MacTile, ServerTile } from '../../cloud/PlanParts';
 import { RemoveServerDialog } from '../../cloud/RemoveServer';
 import { FixComputerGroup } from '../../cloud/FixComputer';
-import { cloudPhase, computerAsView, extraComputers, hasComputer, hasPersonalPlan, ownComputerName, phaseWords, planName, teamAsView, type CloudPhase } from '../../cloud/cloudView';
+import { cloudPhase, computerAsView, extraComputers, hasComputer, hasPersonalPlan, phaseWords, planName, teamAsView, type CloudPhase } from '../../cloud/cloudView';
+import { useComputers } from '../../cloud/ComputerMenu';
+import { nothingToPick } from '../../cloud/ComputerPicker';
+import { ownCloudName } from '../../cloud/thisComputer';
 import { useCloudRefresh } from '../../cloud/useCloudRefresh';
 import { ACCOUNT_COMPUTERS_TITLE, ACCOUNT_YOU_TITLE, FIX_COMPUTER_TITLE, settingAnchorId } from '../nav';
 import { SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from './shared';
@@ -148,12 +151,13 @@ function ComputersGroup({ view }: { view: CloudAccountView }) {
   const personal = view.signedIn && hasPersonalPlan(view) && phase !== 'deleted';
   const teams = view.signedIn ? (view.teams ?? []) : [];
   const macName = useMacName();
+  const { computers } = useComputers();
   return (
-    <SettingsGroup title={ACCOUNT_COMPUTERS_TITLE}>
+    <SettingsGroup title={nothingToPick(view, computers) ? undefined : ACCOUNT_COMPUTERS_TITLE}>
       {personal ? (
         <ComputerRow
           tile={<CloudTile size={36} />}
-          name={ownComputerName(view)}
+          name={ownCloudName(view)}
           phase={phase === 'running' && !hasComputer(view) ? undefined : phase}
           view={view}
           line={ownLine(view, phase)}

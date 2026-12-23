@@ -51,7 +51,7 @@ export function useBrainTask(chatId: string | undefined): BrainTask | null {
 /** "Working · 12 steps · 4m" */
 export function taskLine(task: BrainTask, now = Date.now()): string {
   if (task.state === 'waiting') return task.waitingFor?.trim() || t('brain.task.waiting');
-  const parts = [t(`brain.task.${task.state}`)];
+  const parts = [t(`brain.task.${task.state === 'restoring' ? 'starting' : task.state}`)];
   if (task.steps > 0) parts.push(tn('workflows.steps', task.steps));
   if (task.startedAt && task.state !== 'queued') parts.push(formatClockDuration(now - task.startedAt));
   return parts.join(' · ');

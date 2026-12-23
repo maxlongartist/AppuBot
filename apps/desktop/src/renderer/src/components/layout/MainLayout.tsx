@@ -1,12 +1,12 @@
-import { Activity, useEffect, useState } from 'react';
+import { Activity, useEffect, useLayoutEffect, useState } from 'react';
 import { lazyComponent } from '../../lib/lazyComponent';
 import { PREFETCH_DELAY_MS, loadConversation, prefetchChats } from '../../lib/actions';
-import { isDialogOpen } from '../ui';
+import { cn, isDialogOpen } from '../ui';
 import { useHotkey } from '../../lib/hooks';
 import { chordMatches, closeTabKey, commandChord, tabStepKey, type KeyCommand } from '../../lib/keys';
 import { closeChatTab, cycleChatTab, tabsNow, watchChatTabs } from './chatTabState';
 import { toggleBotPanel } from '../../features/chat/ChatHeader';
-import { getState, readingInFront, saveChatInFront, ui, useStore } from '../../lib/store';
+import { getState, listInFront, readingInFront, saveChatInFront, ui, useStore } from '../../lib/store';
 import { ThreadView } from '../../features/chat/ThreadView';
 import { GroupView } from '../../features/groups/GroupView';
 import { SearchView } from '../../features/search/SearchView';
@@ -36,6 +36,9 @@ import { markOnce } from '../../lib/perfMarks';
 import { appearanceNow } from '../../lib/appearance';
 import { loadMath } from '../../features/chat/Markdown';
 import { useWindowGlass } from '../../lib/windowGlass';
+import { watchNarrow } from '../../lib/narrow';
+import { useRosters } from '../../features/cloud/rosters';
+import './narrow.css';
 
 /** the composer of the chat on screen: the last one in the window that can take the keys */
 const composerOnScreen = (): HTMLTextAreaElement | undefined =>
@@ -107,7 +110,7 @@ function useReadTracking(): void {
   const threadId = useStore((s) => s.selectedThreadId);
   const isUnread = useStore((s) => !!s.selectedThreadId && !!s.unread[s.selectedThreadId]);
   // the settings page covers the chat
-  const hidden = useStore((s) => s.settingsSection !== null || s.selectedGroupId !== null || s.mainPage !== null);
+  const hidden = useStore((s) => s.settingsSection !== null || s.selectedGroupId !== null || s.mainPage !== null || listInFront(s));
   useEffect(() => {
     if (!threadId || hidden) return;
     const mark = () => { if (document.hasFocus() && document.visibilityState === 'visible') ui.markRead(threadId); };
@@ -185,6 +188,7 @@ export function MainLayout() {
   const mainPage = useStore((s) => s.mainPage);
   useShortcuts();
   useWindowGlass();
+  useLayoutEffect(watchNarrow, []);
   useReadTracking();
   useChatInFront();
   useWhatsNewAutoOpen();
@@ -234,14 +238,23 @@ export function MainLayout() {
   if (kept.screen !== screen || (isRailPage(mainPage) && !pages.includes(mainPage))) setKept({ screen, pages: isRailPage(mainPage) && !pages.includes(mainPage) ? [...pages, mainPage] : pages });
   const shown = (on: boolean) => (on && !cloudWaiting ? 'visible' : 'hidden');
 
+  // a narrow window has room for one of them: the list, the chat picked, or a page. With no bot anywhere the chat's place
+  // shows, which says why (none made yet, the plan on hold)
+  const narrow = useStore((s) => s.narrow);
+  const picked = useStore((s) => s.chatOpen && (s.selectedGroupId !== null || s.bots.some((b) => b.id === s.selectedBotId)));
+  const anyHere = useStore((s) => s.bots.length > 0 || s.groups.length > 0);
+  const anyAway = useRosters((s) => Object.values(s.lists).some((l) => l.bots.length > 0));
+  const view = !narrow ? undefined : mainPage || cloudWaiting ? 'page' : picked ? 'chat' : anyHere || anyAway ? 'list' : 'page';
+
   return (
-    <div className="app-shell flex h-full" data-lead={isRailPage(mainPage) ? 'rail' : sidebarFolded ? 'folded' : undefined}>
-      <Rail />
+    <div className={cn('app-shell flex h-full', narrow && 'flex-col-reverse')} data-view={view} data-lead={isRailPage(mainPage) ? 'rail' : sidebarFolded ? 'folded' : undefined}>
+      {view === 'chat' ? null : <Rail />}
       {/* a rail page fills the window from the rail to its edge: the chat list steps aside */}
-      <Activity mode={isRailPage(mainPage) ? 'hidden' : 'visible'}>
+      <Activity mode={(narrow ? view !== 'list' : isRailPage(mainPage)) ? 'hidden' : 'visible'}>
         <Sidebar />
       </Activity>
-      <main className="app-main flex min-w-0 flex-1 py-[3px] pr-[3px]">
+      {view === 'list' ? <div className="shrink-0"><ReconnectBanner /><CloudSyncStrip /></div> : null}
+      <main className={cn('app-main flex min-w-0 flex-1 py-[3px] pr-[3px]', narrow && 'min-h-0', view === 'list' && 'hidden')}>
         <section className="content-card flex min-w-0 flex-1 flex-col overflow-hidden" data-page={mainPage && !cloudWaiting ? mainPage : undefined}>
           <ReconnectBanner />
           <CloudSyncStrip />
@@ -259,7 +272,7 @@ export function MainLayout() {
               <SearchView />
             </div>
           ) : null}
-          <Activity mode={shown(!mainPage)}>
+          <Activity mode={shown(!mainPage && view !== 'list')}>
             <div className="flex min-h-0 flex-1">
               {groupOpen ? <GroupView /> : <ThreadView />}
             </div>

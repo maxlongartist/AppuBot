@@ -192,6 +192,7 @@ export function RightPanel() {
   // a group's room has no bot of its own: only a remote computer's screen shows beside it
   const open = wantOpen && (!inGroup || (tab === 'computer' && remote));
   const wanted = useStore((s) => s.rightWidth);
+  const narrow = useStore((s) => s.narrow);
   const folded = useSidebarFold((s) => s.folded);
   const sidebar = useStore((s) => (isRailPage(s.mainPage) ? 0 : folded ? FOLDED_WIDTH : s.sidebarWidth)) + RAIL_WIDTH;
   // a narrow window: the panel gives way so the chat stays usable (the dragged width comes back as the window grows)
@@ -237,7 +238,7 @@ export function RightPanel() {
           </div>
         ) : <div className="min-h-0 flex-1"><Body tab={tab} remote={remote} /></div>}
       </div>
-      <ResizeHandle side="left" label={t('nav.panel.resize')} width={width} min={Math.min(320, maxWidth)} max={maxWidth} onWidth={(w) => setState({ rightWidth: w })} onReset={() => setState({ rightWidth: 380 })} />
+      {narrow ? null : <ResizeHandle side="left" label={t('nav.panel.resize')} width={width} min={Math.min(320, maxWidth)} max={maxWidth} onWidth={(w) => setState({ rightWidth: w })} onReset={() => setState({ rightWidth: 380 })} />}
     </aside>
   );
 }

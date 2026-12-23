@@ -12,6 +12,7 @@ import { PathChip } from '../chat/MediaParts';
 import { ChevronRight, Code, Copy, Monitor, MoreHorizontal, Search, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
 import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, useLiquidGlass, type MenuItem, type MenuItems } from '../../components/ui';
 import { GroupTile } from '../../components/layout/Sidebar';
+import { ChatBack } from '../../components/layout/ChatBack';
 import { setState, ui, useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { useNoSandbox } from '../cloud/useCloudLacks';
@@ -65,7 +66,7 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
     // it (features/chat/chatIdentity.css); pressing it opens the room's menu, which lists its threads and opens its settings
     <header className="app-header chat-identity drag">
       <h1 className="sr-only">{group.name}</h1>
-      <div className="chat-identity-side no-drag" />
+      <div className="chat-identity-side no-drag"><ChatBack /></div>
       <Menu
         align="center"
         trigger={(p) => (

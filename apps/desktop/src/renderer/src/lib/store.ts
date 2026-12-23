@@ -257,6 +257,10 @@ export interface AppState {
    * the chat's "NEW" line goes (`true` from before 2026-11-27, or a reply with no id: unread, no line)
    */
   unread: Record<string, Unread>;
+  /** the web app in a window as narrow as a phone's: the list or the open chat, never both (lib/narrow.ts) */
+  narrow: boolean;
+  /** in a narrow window, the chat (or room) picked is on screen, in place of the list */
+  chatOpen: boolean;
   rightOpen: boolean;
   rightTab: RightTab;
   rightWidth: number;
@@ -354,23 +358,27 @@ export function groupThreadOf(s: Pick<AppState, 'threads'>, threadId: string): {
 }
 
 /** Whether a group's room is on screen showing that thread. */
-export function roomOnScreen(s: Pick<AppState, 'groups' | 'selectedGroupId' | 'settingsSection'>, groupId: string, chatId: string): boolean {
-  if (s.selectedGroupId !== groupId || s.settingsSection !== null) return false;
+export function roomOnScreen(s: Pick<AppState, 'groups' | 'selectedGroupId' | 'settingsSection'> & NarrowScreen, groupId: string, chatId: string): boolean {
+  if (s.selectedGroupId !== groupId || s.settingsSection !== null || listInFront(s)) return false;
   const g = s.groups.find((x) => x.id === groupId);
   return !g || currentGroupChat(g).id === chatId;
 }
 
 type ScreenFields = 'threads' | 'groups' | 'selectedBotId' | 'selectedThreadId' | 'selectedGroupId' | 'settingsSection' | 'mainPage';
+type Screen = Pick<AppState, ScreenFields> & NarrowScreen;
+type NarrowScreen = Partial<Pick<AppState, 'narrow' | 'chatOpen'>>;
+/** Whether a narrow window shows the list, so the chat picked isn't on screen. */
+export const listInFront = (s: NarrowScreen): boolean => !!s.narrow && !s.chatOpen;
 /** Whether a thread is the one on screen (settings, a group's room or a page aren't covering the chat). */
-export function threadOnScreen(s: Pick<AppState, ScreenFields>, threadId: string): boolean {
-  return s.selectedThreadId === threadId && s.selectedGroupId === null && s.settingsSection === null && !s.mainPage;
+export function threadOnScreen(s: Screen, threadId: string): boolean {
+  return s.selectedThreadId === threadId && s.selectedGroupId === null && s.settingsSection === null && !s.mainPage && !listInFront(s);
 }
 
 /**
  * The chat the person is reading: the thread on screen while the window has focus. The bots at the top of the screen
  * leave out what it says (glanceNews.ts); with the window hidden, behind another app or on another chat, it is none.
  */
-export function chatInFront(s: Pick<AppState, ScreenFields>, focused: boolean): string | null {
+export function chatInFront(s: Screen, focused: boolean): string | null {
   return focused && s.selectedThreadId && threadOnScreen(s, s.selectedThreadId) ? s.selectedThreadId : null;
 }
 /** One of a group's threads as `readingInFront` names it. */
@@ -379,9 +387,9 @@ export const roomKey = (groupId: string, chatId: string): string => `room:${grou
  * `chatInFront`, or else the group's room on screen (`roomKey`): what the bots at the top of the screen leave out,
  * a room's asks included, since the room shows them.
  */
-export function readingInFront(s: Pick<AppState, ScreenFields>, focused: boolean): string | null {
+export function readingInFront(s: Screen, focused: boolean): string | null {
   const chat = chatInFront(s, focused);
-  if (chat || !focused || !s.selectedGroupId || s.settingsSection !== null || s.mainPage) return chat;
+  if (chat || !focused || !s.selectedGroupId || s.settingsSection !== null || s.mainPage || listInFront(s)) return chat;
   const g = s.groups.find((x) => x.id === s.selectedGroupId);
   return g ? roomKey(g.id, currentGroupChat(g).id) : null;
 }
@@ -395,13 +403,13 @@ export function saveChatInFront(threadId: string | null): void {
 }
 
 /** On screen for toasts: the thread itself, or a Telegram chat of the bot on screen (its approvals dock there). */
-export function seenOnScreen(s: Pick<AppState, ScreenFields>, threadId: string): boolean {
+export function seenOnScreen(s: Screen, threadId: string): boolean {
   if (threadOnScreen(s, threadId)) return true;
   // a member's group thread: what it asks shows in the room
   const room = groupThreadOf(s, threadId);
   if (room) return roomOnScreen(s, room.groupId, room.chatId);
   const t = s.threads.find((x) => x.id === threadId);
-  return !!t && t.source === 'channel' && t.botId === s.selectedBotId && s.selectedGroupId === null && s.settingsSection === null && !s.mainPage;
+  return !!t && t.source === 'channel' && t.botId === s.selectedBotId && s.selectedGroupId === null && s.settingsSection === null && !s.mainPage && !listInFront(s);
 }
 
 /**
@@ -434,6 +442,7 @@ const initial: AppState = {
   frame: null, actionFrames: [], actions: [], lastAction: null,
   convo: {}, convoLru: [],
   selectedBotId: null, selectedGroupId: null, mainPage: null, searchQuery: '', selectedThreadId: null, threadPick: {}, unread: loadUnread(),
+  narrow: false, chatOpen: false,
   rightOpen: false, rightTab: 'overview', rightWidth: 380, sidebarWidth: SIDEBAR_WIDTH,
   settingsSection: null, settingsTarget: null, settingsVisit: 0, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
   supportOpen: false, supportUnread: 0, voiceMode: null,
@@ -822,16 +831,18 @@ function panelFor(s: Pick<AppState, 'selectedBotId' | 'selectedGroupId'>, botId:
 export const ui = {
   selectBot(botId: string | null): void {
     // picking a bot is navigation: it leaves settings (and a group's room); it shows the thread you had open there
-    setState((s) => ({ ...panelFor(s, botId, null), selectedBotId: botId, selectedGroupId: null, mainPage: null, selectedThreadId: mainThreadOf(s, botId) ?? threadFor(s, botId), settingsSection: null, settingsTarget: null, billingOpen: false, plans: null }));
+    setState((s) => ({ ...panelFor(s, botId, null), selectedBotId: botId, selectedGroupId: null, mainPage: null, selectedThreadId: mainThreadOf(s, botId) ?? threadFor(s, botId), chatOpen: botId !== null, settingsSection: null, settingsTarget: null, billingOpen: false, plans: null }));
   },
   /** Show a group's room in place of the chat (null: back to the bot's chat). */
   selectGroup(groupId: string | null): void {
-    setState((s) => ({ ...panelFor(s, s.selectedBotId, groupId), selectedGroupId: groupId, mainPage: null, settingsSection: null, settingsTarget: null, billingOpen: false, plans: null }));
+    setState((s) => ({ ...panelFor(s, s.selectedBotId, groupId), selectedGroupId: groupId, mainPage: null, chatOpen: true, settingsSection: null, settingsTarget: null, billingOpen: false, plans: null }));
   },
   /** Show Today or Search in place of the chat (Search asking for `query`). */
   openPage(page: MainPage, query?: string): void {
     setState((s) => ({ mainPage: page, searchQuery: query ?? s.searchQuery, rightOpen: false, settingsSection: null, settingsTarget: null, billingOpen: false, plans: null }));
   },
+  /** In a narrow window: the list, in place of the chat or the page on screen. */
+  showList(): void { setState({ chatOpen: false, mainPage: null, rightOpen: false }); },
   /** Close the page shown in the chat's place, back to the chat. */
   closePage(): void {
     setState({ mainPage: null });
@@ -843,7 +854,7 @@ export const ui = {
       if (!t) return {};
       return {
         ...panelFor(s, t.botId, null),
-        selectedBotId: t.botId, selectedGroupId: null, mainPage: null, selectedThreadId: t.id, threadPick: { ...s.threadPick, [t.botId]: t.id },
+        selectedBotId: t.botId, selectedGroupId: null, mainPage: null, selectedThreadId: t.id, threadPick: { ...s.threadPick, [t.botId]: t.id }, chatOpen: true,
         settingsSection: null, settingsTarget: null, billingOpen: false, plans: null,
       };
     });

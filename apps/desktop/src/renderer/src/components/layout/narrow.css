@@ -1,0 +1,53 @@
+/* The web app in a window as narrow as a phone's (lib/narrow.ts): the list or the open chat at the full width, the rail
+   a bar along the foot. Its edges keep clear of a phone's notch and home bar. */
+html[data-platform='web'] .app-shell { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+html[data-narrow] { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html[data-narrow] body { overscroll-behavior: none; }
+html[data-narrow] #root { height: var(--app-h, 100dvh); }
+html[data-narrow] :is(button, a, [role='button']) { touch-action: manipulation; }
+html[data-narrow] :is(button, [role='button']) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* under 16px Safari zooms the page into a field as it is tapped */
+html[data-narrow] :is(input, textarea, select) { font-size: 16px; }
+
+html[data-narrow] .app-shell { padding-top: env(safe-area-inset-top, 0px); }
+html[data-narrow] .app-shell[data-view='chat'] { padding-top: 0; }
+html[data-narrow] .app-main { position: relative; }
+html[data-narrow] .content-card::before { display: none; }
+
+/* the rail as a bar */
+.app-bar {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: space-around;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: inset 0 .5px 0 var(--ab-hairline);
+}
+.app-bar button { width: 44px; height: 44px; }
+html[data-keyboard] .app-bar { display: none; }
+
+/* the list */
+html[data-narrow] .sidebar-top button { width: 44px; height: 44px; }
+
+/* no pointer to bring it out: a bot's chevron always shows, so a tap by its name never opens its threads unseen */
+html[data-narrow] .bot-chevron { opacity: 1; }
+
+/* the open chat */
+html[data-narrow] .chat-identity-frame { --chat-top-room: calc(88px + env(safe-area-inset-top, 0px)); }
+html[data-narrow] .chat-identity { top: env(safe-area-inset-top, 0px); }
+html[data-narrow] .chat-identity .chat-identity-mini { width: 44px; height: 44px; }
+html[data-narrow] .chat-identity-side { top: 8px; }
+html[data-narrow] .chat-identity-name { max-width: 52vw; }
+html[data-narrow] .chat-dock { padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+html[data-narrow][data-keyboard] .chat-dock { padding-bottom: 8px; }
+html[data-narrow] .chat-composer :is(.chat-round, div > button.ab-round-in) { width: 36px; height: 36px; }
+html[data-narrow] .chat-composer .chat-composer-field { padding-block: 6px; }
+html[data-narrow]:not([data-shape='squircle']) .chat-composer { border-radius: 25px; }
+html[data-narrow] .chat-rail { display: none; }
+/* the bot's name lies over the words here, not beside them: they fade out sooner under it */
+html[data-narrow][data-platform][data-glass] .chat-identity-frame .chat-top-fade {
+  background: linear-gradient(to bottom, var(--ab-content) 0, color-mix(in srgb, var(--ab-content) 88%, transparent) 62%, transparent 100%);
+}
+
+/* the side panel, over the chat */
+html[data-narrow] .app-panel { position: absolute; inset: 0; z-index: 40; width: auto !important; background: var(--ab-content); }
+html[data-narrow] .app-panel.page-frame > .page-panel { border-inline-start: 0; padding-top: env(safe-area-inset-top, 0px); }
+html[data-narrow] .panel-close { top: calc(8px + env(safe-area-inset-top, 0px)); width: 44px; height: 44px; }
+html[data-narrow] .panel-boxes { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }

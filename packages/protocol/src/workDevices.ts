@@ -55,8 +55,10 @@ export const WorkDeviceSchema = z.object({
   control: z.boolean().optional(),
   /** `on` and idle: when it goes to sleep unless something uses it first */
   sleepsAt: Timestamp.optional(),
-  /** it is kept asleep because the credits are used up or the plan ended, and deleted with all that is on it at `deletesAt` */
-  held: z.object({ why: z.enum(['credits', 'plan']), deletesAt: Timestamp }).optional(),
+  /** it is kept asleep because the credits are used up or the plan ended, and deleted with all that is on it at `deletesAt`; none: it isn't deleted by itself for now */
+  held: z.object({ why: z.enum(['credits', 'plan']), deletesAt: Timestamp.optional() }).optional(),
+  /** a computer that became one of these has chats or files of before that are nowhere else: its person hears it before they delete it */
+  onlyHere: z.boolean().optional(),
   createdAt: Timestamp,
 });
 export type WorkDevice = z.infer<typeof WorkDeviceSchema>;

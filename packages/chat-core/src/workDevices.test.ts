@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkDevice } from '@appubot/protocol';
-import { deviceNote, devicePrice, deviceSize, diskChoices, newDeviceName, sortedDevices } from './workDevices';
+import { deleteNote, deviceNote, devicePrice, deviceSize, diskChoices, newDeviceName, sortedDevices } from './workDevices';
 
 const device = (d: Partial<WorkDevice>): WorkDevice => ({ id: 'd', kind: 'stays', name: 'Box', state: 'on', since: 0, asks: 'full', using: [], createdAt: 0, ...d });
 
@@ -27,6 +27,12 @@ describe('devices bots work on', () => {
     expect(deviceNote(device({}))).toBeUndefined();
     expect(deviceNote(device({ state: 'failed', error: { code: 'x', message: 'No room.' } }))).toBe('No room.');
     expect(deviceNote(device({ held: { why: 'credits', deletesAt: at }, error: { code: 'x', message: 'No room.' } }), at - 86_400_000)).toBe('Out of credits. Deleted with its files on Dec 28.');
+    expect(deviceNote(device({ held: { why: 'credits' } }))).toBe('Out of credits. Its files are kept.');
+  });
+
+  it('says before it deletes one whether something is nowhere else', () => {
+    expect(deleteNote(device({}))).toBe('Its files, programs and Chrome sign-ins are deleted for good.');
+    expect(deleteNote(device({ onlyHere: true }))).toBe('Some of your older chats or files are only on this computer. Its files, programs and Chrome sign-ins are deleted for good.');
   });
 
   it('names a new one apart from the others', () => {

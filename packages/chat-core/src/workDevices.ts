@@ -17,9 +17,12 @@ export const deviceState = (state: WorkDevice['state']): string => t(`devices.st
 /** What a person must know of one and its state doesn't say: why it didn't start, when what is on it is deleted. */
 export function deviceNote(d: WorkDevice, now = Date.now()): string | undefined {
   const { held } = d;
-  if (held) return t(`devices.held.${held.why}`, { date: shortDate(held.deletesAt, now) });
+  if (held) return held.deletesAt === undefined ? t(`devices.kept.${held.why}`) : t(`devices.held.${held.why}`, { date: shortDate(held.deletesAt, now) });
   return d.error?.message;
 }
+
+/** What deleting one that stays takes with it, as the dialog says before it does. */
+export const deleteNote = (d: Pick<WorkDevice, 'onlyHere'>): string => (d.onlyHere ? `${t('devices.delete.onlyHere')} ${t('devices.delete.body')}` : t('devices.delete.body'));
 
 /** the disks a size is offered with */
 const DISKS = [12, 20, 40, 80];

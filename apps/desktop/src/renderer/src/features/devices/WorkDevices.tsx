@@ -4,7 +4,7 @@
  * renamed, woken, opened, told how much bots may do there, and deleted.
  */
 import { useEffect, useState } from 'react';
-import { deviceNote, deviceSize, deviceState, sortedDevices } from '@appubot/chat-core';
+import { deleteNote, deviceNote, deviceSize, deviceState, sortedDevices } from '@appubot/chat-core';
 import type { WorkDevice, WorkDeviceAsks } from '@appubot/protocol';
 import { ChevronLeft, ChevronRight, Laptop, Monitor, Plus } from '../../components/ui/icons';
 import { Button, Icon, Input, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, Switch, cn } from '../../components/ui';
@@ -97,7 +97,7 @@ export function DeviceDetail({ id, onBack }: { id: string; onBack: () => void })
   const setAsks = (asks: WorkDeviceAsks): void => void act(async () => { if (here) await controlThisLaptop(d.linkId!, asks); await updateDevice({ id, asks }); });
   const remove = (): void => {
     confirm({
-      title: t(stays ? 'devices.delete.title' : 'devices.remove.title', { name: d.name }), body: stays ? t('devices.delete.body') : '', confirmLabel: stays ? t('common.delete') : t('prefs.providers.remove'), danger: true,
+      title: t(stays ? 'devices.delete.title' : 'devices.remove.title', { name: d.name }), body: stays ? deleteNote(d) : '', confirmLabel: stays ? t('common.delete') : t('prefs.providers.remove'), danger: true,
       onConfirm: () => act(async () => { await deleteDevice(id); if (here) await revokeThisLaptop(d.linkId!); }),
     });
   };

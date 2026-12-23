@@ -75,6 +75,7 @@ import { getState, setState } from '../../lib/store';
 import { activeComputer, gateway } from '../../lib/gateway';
 import { cloudFileBlob, forgetCloud, watchCloudCopies, switchComputer, useCloudLink } from './cloudClient';
 import { useCloud } from './cloudAccount';
+import { fileBytes } from './remoteFiles';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -119,6 +120,18 @@ describe('the brain over its gateway as the window’s cloud computer', () => {
     const blob = await cloudFileBlob(g, { id: 'f_2', name: 'a.png' });
     expect(blob.size).toBe(4);
     expect(wireAsks).toContainEqual(expect.objectContaining({ op: 'fetch', path: '/files/f_2?download=1' }));
+  });
+
+  it('a file in its chats is read from its gateway, a shared plan’s from that plan’s, with no pairing', async () => {
+    const file = (id: string) => ({ id, name: 'Page.jpg', url: `/files/${id}`, size: 4 });
+    useCloud.setState({ view: { ...shared, brain: true, brainWire: true } as never, supported: true });
+    for (const [team, id] of [[undefined, 'f_own'], ['acc_sam', 'f_sam']] as const) {
+      await switchComputer('cloud', team);
+      await tick(); await tick();
+      FakeSocket.all.at(-1)!.hello();
+      expect([...await fileBytes(file(id))]).toEqual([137, 80, 78, 71]);
+      expect(wireAsks).toContainEqual({ op: 'fetch', ...(team ? { account: team } : {}), path: `/files/${id}?download=1`, method: 'GET' });
+    }
   });
 
   it('its copy is saved as a computer’s is when the window leaves it', async () => {

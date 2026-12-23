@@ -4,7 +4,8 @@
  * in Finder). The pure part is remoteFileCore.ts; main's cache is electron/remoteFiles.ts (`native().remoteFile`).
  *
  * The bytes come through the computer's end-to-end channel: the same `directSession` the cloud client runs on (one per
- * computer, so no second connection) with its device token, `GET /files/:id` (the phone's way).
+ * computer, so no second connection) with its device token, `GET /files/:id` (the phone's way); the account's brain
+ * answers the same path on its gateway, with the session (brain/brainWire.ts).
  * A main older than this window (a dev reload) has no cache: the bytes stay here and Open/Download let the browser
  * engine save them.
  */
@@ -12,10 +13,12 @@ import { create } from 'zustand';
 import { useEffect, useMemo } from 'react';
 import { GatewayClient, cloudDirectUrl, directSession, relaySession } from '@appubot/client';
 import { fromBase64Url, type CloudConnection, type CloudServerConnection, type FileAttachment } from '@appubot/protocol';
+import { onBrain } from '@appubot/chat-core';
 import { cloudGateway, errorMessage, fileUrl } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { t } from '../../lib/i18n';
 import { pushToast } from '../../lib/store';
+import { brainTransport } from '../brain/brainWire';
 import { cloudClientReady, cloudFileBlob, useCloudLink } from './cloudClient';
 import { cloudConnection, useCloud } from './cloudAccount';
 import { forgetLegacyPages } from './remotePages';
@@ -88,7 +91,15 @@ const deps: Omit<RemoteFileDeps, 'disk'> = {
       if (!client) throw new Error(t('cloud.files.notConnected'));
       return new Uint8Array(await (await cloudFileBlob(client, ref)).arrayBuffer());
     }
-    const info = await connectionOf(teamOf(ref));
+    const team = teamOf(ref);
+    // the account's brain (its own, a shared plan's) has no channel of its own: its gateway, with the session
+    if (onBrain(useCloud.getState().view, team)) {
+      const res = await brainTransport(team).fetch(`/files/${encodeURIComponent(ref.id)}?download=1`);
+      if (res.status === 404) throw new Error(t('cloud.files.gone'));
+      if (!res.ok) throw new Error(t('cloud.files.downloadFailed', { status: res.status }));
+      return new Uint8Array(await res.arrayBuffer());
+    }
+    const info = await connectionOf(team);
     const macKey = info ? fromBase64Url(info.key) : null;
     if (!info || !macKey || macKey.length !== 32) throw new Error(t('cloud.view.notReady'));
     // a server's files come through its room on AppuBot Connect, a cloud computer's straight from its public port

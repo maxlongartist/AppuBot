@@ -19,7 +19,8 @@ import { computerOfSlot, computerSlot, hasComputer, onBrain, serverOfSlot, teamO
 import { GatewayError, type CallOptions, type ConnectionState, type GatewayLike } from '../lib/gateway';
 import { browserName, browserOs, kvGet, kvKeys, kvSet } from './webNative';
 import { setWebBrainTransport, webTransport, webWireAnswers } from '../features/brain/brainWire';
-import { setWebBrainStatusSource } from '../features/brain/webBrainStatus';
+import { loadCredits } from '../features/brain/credits';
+import { loadWebBrainStatus, setWebBrainStatusSource } from '../features/brain/webBrainStatus';
 
 /** where the app and the backend live: `/app` on this host (the dev server proxies it) */
 export const WEB_BASE = (import.meta.env.BASE_URL || '/app/').replace(/\/+$/, '');
@@ -32,6 +33,11 @@ const READ_EVERY_MS = 2 * 60_000;
 const VIEW_FRESH_MS = 20_000;
 /** `status(true)` (a page watching progress) reads when the view is older than this */
 const QUICK_FRESH_MS = 4_000;
+/** a checkout opened in another tab: this long after it opened, and again after each return to this one, the account is read every PAYING_EVERY_MS until its plan shows */
+const PAYING_MS = 3 * 60_000;
+const PAYING_EVERY_MS = 5_000;
+/** a checkout opened longer ago than this is waited for no more */
+const PAYING_FOR_MS = 60 * 60_000;
 const SETTINGS_KEY = 'appubot:web:settings';
 const DEVICE_KEY = 'appubot:web:deviceId';
 const SIGN_IN_AT_KEY = 'appubot:web:signInAt';
@@ -40,6 +46,12 @@ const PAIR_TIMEOUT_MS = 240_000;
 const WIRE_CHECK_MS = 10 * 60_000;
 
 interface Pairing { publicUrl: string; key: string; token: string; deviceId: string; hostName: string; role: 'owner' | 'full'; pairedAt: number; team?: string; computer?: string }
+
+/** what a payment changes: the person's plan, or the computers of their own beside it (one still being paid isn't theirs yet) */
+const boughtOf = ({ account: a, computers }: CloudAccountView): string => {
+  const plan = a?.subscription?.status === 'pending' ? [] : [a?.plan, a?.interval, a?.subscription?.status];
+  return JSON.stringify([...plan, ...(computers ?? []).filter((c) => c.subscription?.status !== 'pending').map((c) => c.id)].filter(Boolean));
+};
 
 /** the sign-in page, coming back to the app (on the app or Marketplace item its address still asks for: `?app=<slug>`, `?bot=`, `?skill=`, web/openApp.ts) */
 export function signInUrl(): string {
@@ -95,6 +107,8 @@ export class WebCore implements GatewayLike {
   private pairings: Record<string, Pairing> = {};
   private pairingsOf: string | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** a checkout opened from here, until what it buys shows */
+  private paying: { was: string; until: number; end: number; timer: ReturnType<typeof setInterval> | null } | null = null;
   private push: WebSocket | null = null;
   private pushRetry: ReturnType<typeof setTimeout> | null = null;
   private signedOut = false;
@@ -257,10 +271,15 @@ export class WebCore implements GatewayLike {
         const catalog = this.view.catalog ?? (await this.api.catalog().catch(() => undefined));
         const brain = o.brain === true;
         const wire = await this.wireFor(brain);
-        return this.publish({
+        const was = this.view.account && { id: this.view.account.id, bought: boughtOf(this.view) };
+        const view = this.publish({
           account: o.account, computer: o.computer, teams: this.takeTeams(o), computers: this.takeComputers(o.computers), servers: o.servers, ...(catalog ? { catalog } : {}),
           brain: brain ? true : undefined, brainWire: wire === true ? true : undefined, error: undefined, readAt: Date.now(),
         });
+        // another plan: what the brain allows and the credits are other ones too
+        if (was?.id === o.account.id && was.bought !== boughtOf(view) && brain) { void loadWebBrainStatus(); void loadCredits(); }
+        if (this.paying && this.paying.was !== boughtOf(view)) this.stopPaying();
+        return view;
       } catch (e) {
         if (e instanceof CloudApiError && e.status === 401) { this.toSignIn(); return this.view; }
         return this.publish({ error: e instanceof Error ? e.message : String(e) });
@@ -306,6 +325,26 @@ export class WebCore implements GatewayLike {
       throw e;
     }
   }
+
+  /** Opens a checkout, then watches for what it buys: the payment reaches the account a little after the person is back. */
+  private async buy<T>(open: () => Promise<T>): Promise<T> {
+    const r = await this.act(open);
+    this.stopPaying();
+    this.paying = { was: boughtOf(this.view), until: 0, end: Date.now() + PAYING_FOR_MS, timer: null };
+    this.watchPaying();
+    return r;
+  }
+
+  private watchPaying(): void {
+    const p = this.paying;
+    if (!p) return;
+    if (Date.now() > p.end) { this.stopPaying(); return; }
+    p.until = Date.now() + PAYING_MS;
+    p.timer ??= setInterval(() => { if (Date.now() < p.until) void this.refresh(); else this.restPaying(); }, PAYING_EVERY_MS);
+  }
+
+  private restPaying(): void { if (this.paying?.timer) { clearInterval(this.paying.timer); this.paying.timer = null; } }
+  private stopPaying(): void { this.restPaying(); this.paying = null; }
 
   /**
    * Pair this browser with a cloud computer as its owner (a team's: as the backend decides by the person's role), as
@@ -383,8 +422,8 @@ export class WebCore implements GatewayLike {
     'cloudAccount.signIn': () => { location.assign(signInUrl()); return { url: `${this.origin}${signInUrl()}`, state: '' }; },
     'cloudAccount.signOut': () => this.signOut(),
     'cloudAccount.deleteAccount': async () => { await this.act(() => this.api.deleteAccount()); return this.signOut(); },
-    'cloudAccount.checkout': (p) => this.act(() => this.api.checkout(p)),
-    'cloudAccount.addComputer': (p) => this.act(() => this.api.addComputer(p)),
+    'cloudAccount.checkout': (p) => this.buy(() => this.api.checkout(p)),
+    'cloudAccount.addComputer': (p) => this.buy(() => this.api.addComputer(p)),
     'cloudAccount.renameComputer': (p) => this.act(() => this.api.renameComputer(p.computer, p.name), true),
     'cloudAccount.portal': (p) => this.act(() => this.api.portal(this.on(p.computer ? computerSlot(p.computer) : p.team))),
     'cloudAccount.accountPage': (p) => ({ url: `${this.origin}${WEB_BASE}/account${p.team ? `/teams/${encodeURIComponent(p.team)}` : ''}` }),
@@ -462,11 +501,13 @@ export class WebCore implements GatewayLike {
   }
 
   private startTimers(): void {
+    this.watchPaying();
     this.timer ??= setInterval(() => void this.refresh(), READ_EVERY_MS);
     this.openPush();
   }
 
   private stopTimers(): void {
+    this.restPaying();
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
     if (this.pushRetry) { clearTimeout(this.pushRetry); this.pushRetry = null; }
     const ws = this.push;

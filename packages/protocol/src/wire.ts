@@ -20,6 +20,7 @@ import { BrowserEvents, BrowserMethods } from './browser';
 import { SandboxEvents } from './sandbox';
 import { SandboxAccountMethods } from './sandboxAccount';
 import { CreditsEvents, CreditsMethods } from './credits';
+import { WorkDeviceEvents, WorkDeviceMethods } from './workDevices';
 import { HeyAppuEvents, HeyAppuMethods } from './heyAppu';
 import { BackupEvents, BackupMethods } from './backup';
 import { DashboardEvents, DashboardMethods } from './dashboard';
@@ -1385,6 +1386,9 @@ export const Methods = {
   ...BrainGatewayMethods,
   /* a cloud account's Usage Credits (credits.ts) */
   ...CreditsMethods,
+
+  /* the devices a cloud account's bots can work on (workDevices.ts) */
+  ...WorkDeviceMethods,
   ...BrowserMethods,
 
   /* Hey Appu, the notch's voice and screen mode: this computer's own windows only (heyAppu.ts) */
@@ -1520,6 +1524,8 @@ export const Events = {
   ...SandboxEvents,
   /* a cloud account's Usage Credits (credits.ts) */
   ...CreditsEvents,
+  /* the devices a cloud account's bots can work on (workDevices.ts) */
+  ...WorkDeviceEvents,
 } as const;
 
 export type EventName = keyof typeof Events;

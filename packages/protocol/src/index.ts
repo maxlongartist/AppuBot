@@ -53,3 +53,4 @@ export * from './brainGateway';
 export * from './sandbox';
 export * from './sandboxAccount';
 export * from './credits';
+export * from './workDevices';

@@ -3,7 +3,7 @@ import { useT } from '../../lib/i18n';
 import type { Dashboard } from '@appubot/protocol';
 import { AppWindow, MoreHorizontal, PinOff, Plus, Search, SupportBubble, User } from '../ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu } from '../ui';
-import { PLATFORM } from '../../lib/platform';
+import { IS_WEB, PLATFORM } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
 import { RAIL_WIDTH, getState, setState, ui, useStore } from '../../lib/store';
 import { rpc } from '../../lib/gateway';
@@ -222,7 +222,7 @@ function AccountButton() {
 
 /**
  * The window's left edge, a quiet column of buttons on the sidebar's own background: the tabs at the top (railTabs.ts:
- * Bots, for now; the first level with the sidebar's first row, under macOS's traffic lights), the one picked filled, the pages
+ * Bots, for now; the first level with the sidebar's first row, under macOS's traffic lights; on the web, which has none, level with the sidebar's round buttons), the one picked filled, the pages
  * pinned below them (railPages.ts) and the ⋯ with every page; at the foot, the support chat and who is signed in (Settings and the account in its menu). No words: each
  * name is in its tooltip. The computers are the sidebar's filter now (ComputerFilter.tsx). The room between drags the
  * window.
@@ -234,7 +234,7 @@ export function Rail() {
   const rule = useRailRule();
   const shown = railShown(pins, rule);
   return (
-    <div className="drag flex h-full shrink-0 flex-col items-center pt-[72px] pb-4" style={{ width: RAIL_WIDTH }}>
+    <div className={cn('drag flex h-full shrink-0 flex-col items-center pb-4', IS_WEB ? 'pt-3.5' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
         {RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />)}
       </div>

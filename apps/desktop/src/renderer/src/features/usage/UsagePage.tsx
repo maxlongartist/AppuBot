@@ -6,7 +6,6 @@ import { escapeClosesPage } from '../../components/layout/pageEscape';
 import { PageFrame } from '../../components/layout/PageHeader';
 import { rpc } from '../../lib/gateway';
 import { onTurnDone } from '../../lib/events';
-import { IS_WEB } from '../../lib/platform';
 import { useRemembered } from '../../lib/remembered';
 import { useT } from '../../lib/i18n';
 import { ui, useStore } from '../../lib/store';
@@ -42,7 +41,7 @@ function useNarrow(): boolean {
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
-  return IS_WEB || w <= NARROW_PX;
+  return w <= NARROW_PX;
 }
 
 /** The title takes focus on open and Escape closes the page; focus goes back to whatever opened it. */

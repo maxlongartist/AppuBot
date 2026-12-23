@@ -6,7 +6,17 @@
 import { useEffect, useState } from 'react';
 import './liquidGlass.css';
 
-export interface GlassShape { width: number; height: number; radius: number }
+export interface GlassShape {
+  width: number; height: number; radius: number;
+  /** how much wider and stronger than the usual the bent edge is (1: as it is) */
+  bend?: number;
+}
+
+/** Firefox and Safari take a lens in a backdrop filter and then draw none of the filter, its blur included, whatever
+ *  CSS.supports says: only Chromium gets the lens (Chrome on an iPhone is Safari, and says CriOS). */
+const LENS = typeof navigator !== 'undefined' && /\bChrome\//.test(navigator.userAgent);
+/** the web app's glass bends more: its chat fades less behind it (features/chat/chatIdentity.css) */
+const BEND = import.meta.env.VITE_APPUBOT_WEB === '1' ? 1.5 : 1;
 
 /** Map pixels per CSS pixel: sharp on a Retina screen, and scaled smoothly on others. */
 export const GLASS_MAP_SCALE = 2;
@@ -31,7 +41,7 @@ export function edgeOf(x: number, y: number, s: GlassShape): { depth: number; nx
 /** How wide the bent band along the edge is, in CSS pixels. */
 export function bezelOf(s: GlassShape): number {
   const r = Math.min(s.radius, s.width / 2, s.height / 2);
-  return Math.max(4, Math.min(r * 0.45, 12));
+  return Math.max(4, Math.min(r * 0.45, 12)) * (s.bend ?? 1);
 }
 
 /** The convex bezel's height across it, 0 at the edge to 1 where the flat middle starts (a squircle's quarter). */
@@ -138,7 +148,7 @@ function host(): SVGDefsElement {
   return defs;
 }
 
-const keyOf = (s: GlassShape): string => `${s.width}x${s.height}r${s.radius}`;
+const keyOf = (s: GlassShape): string => `${s.width}x${s.height}r${s.radius}b${s.bend ?? 1}`;
 
 function take(s: GlassShape): Made {
   const key = keyOf(s);
@@ -174,12 +184,12 @@ function shapeOf(el: HTMLElement): GlassShape | null {
   const width = Math.round(el.offsetWidth * 2) / 2, height = Math.round(el.offsetHeight * 2) / 2;
   if (!width || !height) return null;
   const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-  return { width, height, radius: Math.min(r, width / 2, height / 2) };
+  return { width, height, radius: Math.min(r, width / 2, height / 2), bend: BEND };
 }
 
 /**
- * Makes the element (class `liquid-glass`, positioned) glass of its own shape, redrawn when its size changes. Pass the
- * returned ref to it.
+ * Makes the element (class `liquid-glass`, positioned) glass of its own shape, redrawn when its size changes; where the
+ * browser has no lens it is frosted (data-frosted). Pass the returned ref to it.
  */
 export function useLiquidGlass<T extends HTMLElement>(): (el: T | null) => void {
   const [el, setEl] = useState<T | null>(null);
@@ -193,7 +203,8 @@ export function useLiquidGlass<T extends HTMLElement>(): (el: T | null) => void 
       shape = next;
       if (!next) { el.style.removeProperty('--lg-lens'); el.style.removeProperty('--lg-rim'); return; }
       const m = take(next);
-      el.style.setProperty('--lg-lens', `url(#${m.id})`);
+      if (LENS) el.style.setProperty('--lg-lens', `url(#${m.id})`);
+      else el.dataset.frosted = '';
       el.style.setProperty('--lg-rim', `url("${m.rim}")`);
     };
     fit();

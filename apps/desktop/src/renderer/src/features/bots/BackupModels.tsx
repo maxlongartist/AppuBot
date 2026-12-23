@@ -1,5 +1,5 @@
 /**
- * Backup models: the list editor (`BackupList`), behind Details' Backup models row for a bot (`Bot.backups`) and
+ * Backup models: the list editor (`BackupList`), behind Configuration's Backup models row for a bot (`Bot.backups`) and
  * Settings' for every bot (`Settings.defaultBackups`). An ordered list, each one an agent (or another account of
  * one), its model and effort, picked with the model picker; moved up or down, removed, and added (the next suggestion
  * first). An empty list is offered a few from the agents signed in here (chat-core `suggestBackups`). Every change
@@ -8,8 +8,9 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { BACKUP_MODELS_MAX, type BackupModel, type Bot } from '@appubot/protocol';
 import { agentDisplayName, asksFirst, backupSkip, backupsOf, suggestBackups } from '@appubot/chat-core';
-import { ArrowDown, ArrowUp, ChevronLeft, Plus, X } from '../../components/ui/icons';
+import { ArrowDown, ArrowUp, Plus, X } from '../../components/ui/icons';
 import { Button, EmptyState, Icon, SETTINGS_ROW, SettingsCard, Switch, cn } from '../../components/ui';
+import { PanelCard, PanelScroll } from '../../components/layout/PanelRows';
 import { useNow } from '../../lib/hooks';
 import { updateBot } from '../../lib/actions';
 import { getState, ui, useStore } from '../../lib/store';
@@ -25,7 +26,7 @@ function picked(b: BackupModel, n: ModelPick): BackupModel {
   return { providerId: b.providerId, ...(modelId ? { modelId } : {}), ...(effort ? { effort } : {}) };
 }
 
-export function BackupModels({ bot, onBack }: { bot: Bot; onBack: () => void }) {
+export function BackupModels({ bot }: { bot: Bot }) {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const list = backupsOf(bot, settings);
@@ -35,32 +36,22 @@ export function BackupModels({ bot, onBack }: { bot: Bot; onBack: () => void }) 
   const holds = useStore((s) => !!s.system?.heldMessages);
   const ask = asksFirst(bot, list);
   return (
-    <div className="flex h-full flex-col overflow-y-auto px-3.5 pt-1 pb-24">
-      <div className="mb-2 flex h-8 shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="ab-pill squircle -ms-1.5 inline-flex h-8 items-center gap-1 rounded-control-sm pe-3 ps-1.5 text-copy text-fg outline-none hover:bg-fg/5"
-        >
-          <Icon icon={ChevronLeft} size={15} className="shrink-0 text-muted" />
-          {t('bots.panel.backups')}
-        </button>
-      </div>
+    <PanelScroll>
       {holds ? (
-        <SettingsCard className="mb-3 shrink-0">
-          <div className="flex min-h-11 items-center gap-3 ps-3.5 pe-3">
+        <PanelCard>
+          <div className="flex min-h-12 items-center gap-3 ps-4 pe-3.5">
             <span className="min-w-0 flex-1 truncate text-copy text-fg">{t('bots.backups.ask')}</span>
             <Switch checked={ask} onChange={(v) => void updateBot(bot, { backupAsk: v }, { errorTitle: t('bots.backups.saveFailed') })} label={t('bots.backups.ask')} />
           </div>
-        </SettingsCard>
+        </PanelCard>
       ) : null}
       <BackupList list={list} own={bot} save={save} title={inherited ? t('bots.backups.default') : undefined} />
       {bot.backups?.length && settings?.defaultBackups?.length ? (
-        <div className="mt-2 flex shrink-0 justify-end">
+        <div className="flex shrink-0 justify-end">
           <Button size="sm" variant="ghost" onClick={() => save([])}>{t('bots.backups.useDefault')}</Button>
         </div>
       ) : null}
-    </div>
+    </PanelScroll>
   );
 }
 

@@ -336,7 +336,7 @@ export default {
   'files.kind.documents': 'Belgeler',
   'files.loadFailed': 'Dosyalar yüklenemedi',
   'files.empty.title': 'Henüz dosya yok',
-  'files.empty.body': 'Botlarınızın size gönderdiği dosyalar ve bir sohbete eklediğiniz dosyalar burada görünür.',
+  'files.empty.body': 'Botlarınızın gönderdiği veya oluşturduğu dosyalar burada görünür.',
   'toast.notifications.askFailed': 'Bildirim izni istenemedi',
   'toast.notifications.openFailed': 'Bildirim ayarları açılamadı',
   'memory.loadFailed': 'Bellek yüklenemedi',

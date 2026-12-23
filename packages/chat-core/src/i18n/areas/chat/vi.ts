@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': 'Tài liệu',
   'files.loadFailed': 'Không tải được tệp',
   'files.empty.title': 'Chưa có tệp',
-  'files.empty.body': 'Tệp mà bot gửi cho bạn và tệp bạn đính kèm trong cuộc trò chuyện sẽ xuất hiện ở đây.',
+  'files.empty.body': 'Các tệp bot của bạn gửi hoặc tạo sẽ hiện ở đây.',
   'toast.notifications.askFailed': 'Không xin được quyền thông báo',
   'toast.notifications.openFailed': 'Không mở được cài đặt thông báo',
   'memory.loadFailed': 'Không tải được bộ nhớ',

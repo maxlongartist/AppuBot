@@ -22,6 +22,20 @@
 .usage-title { font-size: var(--page-text-lg); font-weight: 600; letter-spacing: var(--page-tight); color: var(--page-fg); }
 .usage-muted { font-size: var(--page-text-sm); color: var(--page-muted); }
 
+/* a limit's card: its words, and at the other side a short bar of what is used with the percent (under them on a narrow page) */
+.usage-limit { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
+.usage-computer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+.usage-line { font-size: var(--page-text-md); line-height: 1.45; text-wrap: pretty; }
+.usage-limit-used { display: flex; align-items: center; gap: 12px; }
+.usage-bar { flex: 1; height: 8px; overflow: hidden; border-radius: 9999px; background: color-mix(in srgb, var(--page-fg) 12%, transparent); }
+.usage-pct { min-width: 2.75em; text-align: end; font-size: var(--page-text-md); font-variant-numeric: tabular-nums; }
+@container (min-width: 560px) {
+  .usage-limit { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; padding: 20px 24px; }
+  .usage-computer { padding: 20px 24px; }
+  .usage-limit-used { flex: none; }
+  .usage-bar { flex: none; width: 240px; }
+}
+
 /* The Usage page's series colours: one per agent (Codex, Claude, Grok, then the others in order), in both themes. */
 .usage-page {
   --usage-lilac: #8f7cf0;

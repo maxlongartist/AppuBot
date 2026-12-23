@@ -6,7 +6,7 @@
  * own and the brain answers as a gateway, or on a shared plan's or team's brain while that is the cloud connected (`team`).
  *
  * Where the backend keeps several (`computers`, null while it keeps only the one), each bot has its own, and they are
- * listed on the Usage page and beside a room (SandboxList.tsx).
+ * listed on the Usage page and beside a group's room (SandboxList.tsx).
  */
 import { create } from 'zustand';
 import { computerStep, hasComputer, onBrain } from '@appubot/chat-core';

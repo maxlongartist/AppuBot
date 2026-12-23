@@ -1,5 +1,5 @@
 /**
- * The computers the account has now (brainSandbox.ts), on the Usage page and beside a room: whose each is, its time, credits
+ * The computers the account has now (brainSandbox.ts), beside a group's room: whose each is, its time, credits
  * and size. A click opens its screen; Stop saves its files and stops it.
  */
 import { useState } from 'react';
@@ -15,16 +15,16 @@ import { openCloudDesktop } from '../cloud/DesktopView';
 import { computerOfBot, startSandbox, stopSandbox, useBrainComputer, useSandbox } from './brainSandbox';
 
 /** All of them, their count over how many the plan allows; nothing while there are none (or the backend keeps only one). */
-export function SandboxList({ className, titleClass }: { className?: string; titleClass?: string }) {
+export function SandboxList() {
   const t = useT();
   const now = useNow(30_000);
   const list = useSandbox((s) => s.computers);
   if (!useBrainComputer(useSandbox((s) => s.team)) || !list?.computers.length) return null;
   const on = list.computers.filter((c) => c.phase !== 'none').length;
   return (
-    <section className={className ?? 'mt-5'} aria-label={t('nav.computers')}>
+    <section className="mt-5" aria-label={t('nav.computers')}>
       <div className="flex items-baseline justify-between gap-3 px-2 pb-1">
-        <h2 className={titleClass ?? 'text-ui font-medium text-fg-2'}>{t('nav.computers')}</h2>
+        <h2 className="text-ui font-medium text-fg-2">{t('nav.computers')}</h2>
         <span className="text-note text-muted tabular-nums">{t('shared.server.places', { used: on, slots: list.max })}</span>
       </div>
       {list.computers.map((c) => <ComputerRow key={c.id} computer={c} now={now} />)}

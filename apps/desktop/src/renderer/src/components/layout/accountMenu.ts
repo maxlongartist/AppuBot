@@ -14,7 +14,7 @@ import { commandLabel } from '../../lib/keys';
 
 /** the top plan of each kind: there is nothing to upgrade to from it */
 const TOP_PERSONAL = CloudPersonalPlanId.options[CloudPersonalPlanId.options.length - 1];
-const TOP_WORK: CloudWorkPlanId = 'scale';
+export const TOP_WORK: CloudWorkPlanId = 'scale';
 
 export interface AccountPlan {
   /** "Pro", "Team"; "Free" with no plan */

@@ -8,8 +8,8 @@
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import type { CreditEntry, Credits, CreditsHistory } from '@appubot/protocol';
-import { GatewayError, type GatewayLike } from '../../lib/gateway';
+import type { Credits } from '@appubot/protocol';
+import type { GatewayLike } from '../../lib/gateway';
 import { cloudCall, useCloud } from '../cloud/cloudAccount';
 
 /** `account`: whose they are, so another account signed in never sees them; `shared`: the connected shared plan's or team's */
@@ -65,16 +65,4 @@ export function followCredits(client: Pick<GatewayLike, 'call' | 'onAny' | 'onSt
     for (const off of offs) off();
     if (team) { sharedCloud = null; useCreditsStore.setState({ shared: undefined }); }
   };
-}
-
-export function creditsHistory(cursor?: string, team?: string): Promise<CreditsHistory> {
-  if (!team) return cloudCall('cloudAccount.creditsHistory', cursor ? { cursor } : {});
-  if (sharedCloud?.team !== team) return Promise.reject(new GatewayError('disconnected', 'Not connected'));
-  return sharedCloud.client.call('credits.history', cursor ? { cursor } : {});
-}
-
-/** The newest page read again over what was shown: a line still going is said anew, older pages stay. */
-export function mergeNewest(page: readonly CreditEntry[], shown: readonly CreditEntry[]): CreditEntry[] {
-  const ids = new Set(page.map((e) => e.id));
-  return [...page, ...shown.filter((e) => !ids.has(e.id))];
 }

@@ -270,7 +270,7 @@ export function ProvidersSection() {
   const lastCheck = Math.max(0, ...providers.map((p) => p.update?.checkedAt ?? 0));
   const registry = useRegistry();
   const found = useFoundProfiles();
-  // the cloud computer's agents: their own logins there, and no Tailscale of its own to set up
+  // the cloud computer's agents: their own logins there, and no Tailscale of its own to set up (nor on the new cloud, which has no computer to reach)
   const onCloud = useStore((s) => !!s.system?.cloud);
 
   // built-ins in the app's order, each followed by its profiles (by name), then custom agents by name
@@ -341,7 +341,7 @@ export function ProvidersSection() {
         </SettingsGroup>
       ) : null}
 
-      {onCloud ? null : (
+      {onCloud || brain ? null : (
         <SettingsGroup title={t('prefs.providers.services')}>
           <TailscaleSettingRow />
         </SettingsGroup>

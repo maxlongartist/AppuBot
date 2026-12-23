@@ -91,6 +91,30 @@ const LESS_CLEAR = '(prefers-reduced-transparency: reduce)';
 const noop = () => undefined;
 const off = () => noop;
 
+function heard<T>(): { on: (cb: (v: T) => void) => () => void; tell: (v: T) => void } {
+  const all = new Set<(v: T) => void>();
+  return { on: (cb) => { all.add(cb); return () => { all.delete(cb); }; }, tell: (v) => { for (const cb of all) cb(v); } };
+}
+
+/** The support chat (webSupport.ts), fetched the first time it is opened. */
+function support(version: string, platform: Os): Pick<AppuBotDesktopApi, 'supportPanel' | 'onSupportToggle' | 'onSupportUnread' | 'onSupportFailed'> {
+  const toggle = heard<{ open: boolean }>();
+  const unread = heard<{ count: number }>();
+  const failed = heard<{ failed: boolean }>();
+  const tell = { close: () => toggle.tell({ open: false }), unread: (count: number) => unread.tell({ count }), failed: (f: boolean) => failed.tell({ failed: f }) };
+  let chat: Promise<ReturnType<typeof import('./webSupport')['webSupport']>> | undefined;
+  return {
+    supportPanel: (s) => {
+      if (!chat && !s.open) return;
+      chat ??= import('./webSupport').then((m) => m.webSupport({ version, platform }, tell));
+      chat.then((show) => show(s), () => { chat = undefined; tell.failed(true); });
+    },
+    onSupportToggle: toggle.on,
+    onSupportUnread: unread.on,
+    onSupportFailed: failed.on,
+  };
+}
+
 let mic: 'granted' | 'denied' | 'not-asked' | 'unknown' = 'unknown';
 
 export function createWebNative(version: string): AppuBotDesktopApi {
@@ -109,10 +133,7 @@ export function createWebNative(version: string): AppuBotDesktopApi {
       const [{ pushToast }, { t }] = await Promise.all([import('../lib/store'), import('../lib/i18n')]);
       pushToast({ id: 'web-popup', title: t('web.popupBlocked'), level: 'warning', sticky: true, actions: [{ label: t('ctx.open'), primary: true, onClick: () => { window.open(url, '_blank')?.focus(); } }] });
     },
-    supportPanel: noop,
-    onSupportToggle: off,
-    onSupportUnread: off,
-    onSupportFailed: off,
+    ...support(version, os),
     showInFolder: async () => undefined,
     openNotices: async () => { window.open('https://github.com/sarthakguptadev/AppuBot/blob/main/THIRD_PARTY_NOTICES.md', '_blank', 'noopener'); return true; },
     chatPicture: async (req) => {

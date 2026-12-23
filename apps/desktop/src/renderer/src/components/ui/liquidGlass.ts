@@ -4,6 +4,7 @@
 // light along its outline, brightest where it faces up and to the left and dimmer opposite. The look and when it applies
 // are in liquidGlass.css; elsewhere the control keeps its own surface.
 import { useEffect, useState } from 'react';
+import { copyUnder } from './glassCopy';
 import './liquidGlass.css';
 
 export interface GlassShape {
@@ -13,7 +14,8 @@ export interface GlassShape {
 }
 
 /** Firefox and Safari take a lens in a backdrop filter and then draw none of the filter, its blur included, whatever
- *  CSS.supports says: only Chromium gets the lens (Chrome on an iPhone is Safari, and says CriOS). */
+ *  CSS.supports says: only Chromium gets it there (Chrome on an iPhone is Safari, and says CriOS). The others bend a copy
+ *  of what is behind (glassCopy.ts), where the glass says what scrolls under it, and are frosted elsewhere. */
 const LENS = typeof navigator !== 'undefined' && /\bChrome\//.test(navigator.userAgent);
 /** the web app's glass bends more: its chat fades less behind it (features/chat/chatIdentity.css) */
 const BEND = import.meta.env.VITE_APPUBOT_WEB === '1' ? 1.5 : 1;
@@ -188,10 +190,10 @@ function shapeOf(el: HTMLElement): GlassShape | null {
 }
 
 /**
- * Makes the element (class `liquid-glass`, positioned) glass of its own shape, redrawn when its size changes; where the
- * browser has no lens it is frosted (data-frosted). Pass the returned ref to it.
+ * Makes the element (class `liquid-glass`, positioned) glass of its own shape, redrawn when its size changes. `over` is
+ * the chat's frame it floats in: what a browser with no lens for what is behind copies from. Pass the returned ref to it.
  */
-export function useLiquidGlass<T extends HTMLElement>(): (el: T | null) => void {
+export function useLiquidGlass<T extends HTMLElement>(over?: string): (el: T | null) => void {
   const [el, setEl] = useState<T | null>(null);
   useEffect(() => {
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -204,18 +206,20 @@ export function useLiquidGlass<T extends HTMLElement>(): (el: T | null) => void 
       if (!next) { el.style.removeProperty('--lg-lens'); el.style.removeProperty('--lg-rim'); return; }
       const m = take(next);
       if (LENS) el.style.setProperty('--lg-lens', `url(#${m.id})`);
-      else el.dataset.frosted = '';
+      else { el.dataset.frosted = ''; el.style.setProperty('--lg-copy-lens', `url(#${m.id})`); }
       el.style.setProperty('--lg-rim', `url("${m.rim}")`);
     };
     fit();
+    const uncopy = LENS || !over ? undefined : copyUnder(el, over);
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => {
       ro.disconnect();
+      uncopy?.();
       if (shape) give(shape);
       el.style.removeProperty('--lg-lens');
       el.style.removeProperty('--lg-rim');
     };
-  }, [el]);
+  }, [el, over]);
   return setEl;
 }

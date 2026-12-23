@@ -23,5 +23,10 @@ html[data-glass='on']:not([data-inactive]) .liquid-glass::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background: var(--lg-rim, none) 0 0 / 100% 100% no-repeat; opacity: var(--lg-rim-opacity);
 }
-/* no lens in this browser: frosted, so what passes under it stays soft */
-html[data-glass='on']:not([data-inactive]) .liquid-glass.liquid-glass[data-frosted] { --lg-blur: 14px; }
+/* no lens for what is behind in this browser: frosted, so what passes under it stays soft; or, once glassCopy.ts has
+   drawn what is behind inside it, bent there */
+html[data-glass='on']:not([data-inactive]) .liquid-glass.liquid-glass[data-frosted]:not([data-copied]) { --lg-blur: 14px; }
+html[data-glass='on']:not([data-inactive]) .liquid-glass[data-copied] { background: var(--ab-content); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.liquid-glass-copy ab-said::before { content: attr(data-said); }
+.liquid-glass-tint { background: var(--lg-tint); }
+html:is([data-glass='off'], [data-inactive]) .liquid-glass-copy, .liquid-glass:not([data-copied]) > .liquid-glass-copy { display: none; }

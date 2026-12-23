@@ -27,8 +27,8 @@ export function toggleBotPanel(): void {
 export function ChatHeader({ bot, thread }: { bot: Bot; thread: Thread | undefined }) {
   const t = useT();
   const reduce = useReducedMotion();
-  const orbGlass = useLiquidGlass<HTMLSpanElement>();
-  const nameGlass = useLiquidGlass<HTMLSpanElement>();
+  const orbGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
+  const nameGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
   const browserGlass = useLiquidGlass<HTMLButtonElement>();
   const panelOpen = useStore((s) => s.rightOpen);
   const work = useWorkMood(bot.id);

@@ -102,7 +102,6 @@ export default {
   'nav.account.support': 'Support',
   'nav.account.chat': 'Chat met ons',
   'nav.account.email': 'Mail ons',
-  'nav.help.report': 'Probleem melden',
   'nav.account.logOut': 'Uitloggen',
   'app.error.generic': 'Er ging iets mis',
   'app.error.tooLong': 'Te lang om te versturen. De limiet is {max} tekens.',

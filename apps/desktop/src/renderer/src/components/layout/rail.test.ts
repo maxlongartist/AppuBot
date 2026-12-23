@@ -1,6 +1,6 @@
 /**
- * The rail at the window's left edge: AppuBot's icon, its tabs (Bots, for now), the pages pinned and the ⋯ of every page, then Chat with us and who is signed
- * in (Settings and the account in its menu). The computers moved to the sidebar's top strip: a filter of All, each
+ * The rail at the window's left edge: AppuBot's icon, its tabs (Bots, for now), the pages pinned and the ⋯ of every page, then who is signed in
+ * (Settings, Support and the account in its menu). The computers moved to the sidebar's top strip: a filter of All, each
  * computer's icon (a computer off screen with a bot waiting, or on hold, carries the attention dot) and Add a computer,
  * left of search and +. Connect apps is a full-width pill at the sidebar's foot with four apps' logos after its name.
  */
@@ -343,20 +343,25 @@ describe('rail', async () => {
     expect(html.replace(/<[^>]*>/g, '')).not.toMatch(/Settings|Computer/);
   });
 
-  it('has Chat with us right above the account, signed in or not', async () => {
+  it('has the account alone at its foot, signed in or not, with a blue dot only while a support reply waits', async () => {
+    const first = useStore.getInitialState();
     for (const state of ['running', 'signed-out'] as const) {
       show(await mockCloudView(state), { computer: 'local' });
-      const html = rail();
-      const foot = html.slice(html.indexOf('min-h-2 flex-1'));
-      const labels = [...foot.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
-      expect(labels).toHaveLength(2);
-      expect(labels[0]).toBe('Chat with us');
-      expect(labels[1]).toMatch(/Settings$/);
-      expect(foot).not.toContain('data-dot');
+      for (const waiting of [0, 2]) {
+        first.supportUnread = waiting;
+        try {
+          const html = rail();
+          const foot = html.slice(html.indexOf('min-h-2 flex-1'));
+          const labels = [...foot.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
+          expect(labels).toHaveLength(1);
+          expect(labels[0]).toMatch(waiting ? /Settings · Support: Unread$/ : /Settings$/);
+          expect(foot.includes('data-dot="unread"')).toBe(waiting > 0);
+        } finally { first.supportUnread = 0; }
+      }
     }
   });
 
-  it('dresses Chat with us and the account as the Dashboard but round, with its 20px icons (the signed-in picture fills the 36px circle), filled as the picked tab while open', async () => {
+  it('dresses the account as the Dashboard but round, with its 20px icon (the signed-in picture fills the 36px circle), filled as the picked tab while open', async () => {
     const classOf = (b: string) => new Set(/class="([^"]*)"/.exec(b)![1]!.split(' '));
     /** a tab's classes as the rail's foot wears them: a circle, not a rounded square */
     const rounded = (c: Set<string>) => new Set([...c].filter((x) => x !== 'squircle' && x !== 'rounded-control').concat('rounded-full'));
@@ -366,24 +371,20 @@ describe('rail', async () => {
       const at = [...html.matchAll(/<button[^>]*>.*?<\/button>/g)].map((m) => m[0]);
       const tag = (b: string) => /<button[^>]*>/.exec(b)![0];
       const dash = at.find((b) => b.includes('aria-label="Dashboard"'))!;
-      const chat = at.find((b) => b.includes('aria-label="Chat with us"'))!;
       const account = at.find((b) => /aria-label="[^"]*Settings"/.test(b))!;
-      for (const b of [chat, account]) expect(classOf(tag(b))).toEqual(rounded(classOf(tag(dash))));
-      expect(chat).toMatch(/width(="|:)20(px)?/);
+      expect(classOf(tag(account))).toEqual(rounded(classOf(tag(dash))));
       expect(account).toMatch(state === 'running' ? /width(="|:)36(px)?/ : /width(="|:)20(px)?/);
-      expect(tag(chat)).toContain('aria-expanded="false"');
     }
     const bots = (html: string) => /<button[^>]*aria-label="Bots"[^>]*>/.exec(html)![0];
     // server rendering reads the store's first state, so that is where the open panel goes
     const first = useStore.getInitialState();
-    const rest = { supportOpen: first.supportOpen, settingsSection: first.settingsSection, billingOpen: first.billingOpen };
-    for (const open of [{ supportOpen: true }, { settingsSection: 'general' as const }, { billingOpen: true }]) {
+    const rest = { settingsSection: first.settingsSection, billingOpen: first.billingOpen };
+    for (const open of [{ settingsSection: 'general' as const }, { billingOpen: true }]) {
       Object.assign(first, open);
       try {
         const html = rail();
-        const on = open.supportOpen ? /<button[^>]*aria-label="Chat with us"[^>]*>/.exec(html)![0] : /<button[^>]*aria-label="[^"]*Settings"[^>]*>/.exec(html)![0];
+        const on = /<button[^>]*aria-label="[^"]*Settings"[^>]*>/.exec(html)![0];
         expect(classOf(on)).toEqual(rounded(classOf(bots(html))));
-        if (open.supportOpen) expect(on).toContain('aria-expanded="true"');
       } finally {
         Object.assign(first, rest);
       }

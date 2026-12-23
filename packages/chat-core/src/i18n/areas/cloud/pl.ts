@@ -278,7 +278,6 @@ export default {
   'billing.fact.billedYearly': 'Płatne rocznie',
   'billing.fact.billedMonthly': 'Płatne miesięcznie',
   'billing.fact.saveYearly': 'Oszczędź {amount} rocznie',
-  'billing.fact.launchBonus': 'Claude w cenie',
   'billing.manage': 'Zarządzaj płatnościami',
   'billing.switchYearlySave': 'Przejdź na rozliczenie roczne (oszczędzasz {amount})',
   'billing.cancelPlan': 'Anuluj plan',

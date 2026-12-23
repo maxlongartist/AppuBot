@@ -6,7 +6,7 @@ import type { BrainStatus, Credits, LimitWindow, ProviderLimits } from '@appubot
 import { brainMeters, type BrainMeter } from './brainUsage';
 import { bytes } from './format';
 import { t, tn } from './i18n';
-import { backInText, carriesOn, extraUsageText, limitTone, limitsStatusText, resetText, windowLeft, windowOut, type LimitTone } from './limits';
+import { backInText, carriesOn, extraUsageText, limitTone, limitsStatusText, resetText, runsOutText, windowLeft, windowOut, type LimitTone } from './limits';
 import { creditMeters, creditsLeftOf, creditsNumber, creditsRenewal, type CreditMeter } from './usageCredits';
 import { shortDate } from './cloud';
 
@@ -87,12 +87,14 @@ export function brainCards(status: BrainStatus | null | undefined, reach: PlanRe
 
 function windowCard(l: ProviderLimits, w: LimitWindow, name: string, now: number): UsageCard {
   const left = windowLeft(w, now);
-  const out = windowOut(w, now);
-  const tone = limitTone(left, out, carriesOn(l));
+  const used = windowOut(w, now);
+  // a workspace's spending cap holds every window, whatever is left of it, until someone raises the cap
+  const out = used || !!l.spendLimitReached;
+  const tone = l.spendLimitReached ? 'out' : limitTone(left, out, carriesOn(l));
   return {
     id: `${l.providerId}:${w.id}`,
     title: `${name} · ${w.label}`,
-    line: l.status === 'error' ? limitsStatusText(l, now) : tone === 'out' ? backInText(w.resetsAt, now) : resetText(w.resetsAt, now),
+    line: l.status === 'error' ? limitsStatusText(l, now) : l.spendLimitReached ? t('shared.limit.reached') : tone === 'out' ? backInText(w.resetsAt, now) : [resetText(w.resetsAt, now), runsOutText(w, now)].filter(Boolean).join(' · '),
     used: out ? 100 : usedOf(Math.max(left, 1), 100),
     tone,
     ...(tone === 'low' ? { note: t('usage.card.limitLow') } : tone === 'out' ? { note: t('usage.card.limitOut') } : {}),

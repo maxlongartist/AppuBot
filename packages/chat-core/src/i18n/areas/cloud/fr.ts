@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'Facturé chaque année',
   'billing.fact.billedMonthly': 'Facturé chaque mois',
   'billing.fact.saveYearly': 'Économisez {amount} par an',
-  'billing.fact.launchBonus': 'Claude inclus',
   'billing.manage': 'Gérer la facturation',
   'billing.switchYearlySave': 'Passer à l’annuel (économie de {amount})',
   'billing.cancelPlan': 'Résilier le forfait',

@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'Facturación anual',
   'billing.fact.billedMonthly': 'Facturación mensual',
   'billing.fact.saveYearly': 'Ahorra {amount} al año',
-  'billing.fact.launchBonus': 'Claude incluido',
   'billing.manage': 'Gestionar facturación',
   'billing.switchYearlySave': 'Pasar a anual (ahorra {amount})',
   'billing.cancelPlan': 'Cancelar plan',

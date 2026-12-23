@@ -50,6 +50,8 @@ export interface AccountMenu {
   plan: AccountPlan;
   /** the person, for the Account row: their name or email, and their picture */
   who?: { label: string; leading?: ReactNode };
+  /** the dot on Support while a reply waits in the support chat */
+  supportUnread?: ReactNode;
   on: {
     signIn: () => void; createAccount: () => void; account: () => void; billing: () => void; upgrade: () => void; invite: () => void;
     phone: () => void; chat: () => void; email: () => void; settings: () => void; logOut: () => void;
@@ -83,7 +85,7 @@ export function accountMenuItems(a: AccountMenu): MenuItems {
     ...account,
     ...(account.length ? [sep] : []),
     { label: t('nav.account.mobile'), icon: Smartphone, onSelect: a.on.phone },
-    { label: t('nav.account.support'), icon: Headset, onSelect: () => {}, items: [
+    { label: t('nav.account.support'), icon: Headset, ...(a.supportUnread ? { hint: a.supportUnread } : {}), onSelect: () => {}, items: [
       { label: t('nav.account.chat'), icon: MessageCircle, onSelect: a.on.chat },
       { label: t('nav.account.email'), icon: Mail, onSelect: a.on.email },
     ] },

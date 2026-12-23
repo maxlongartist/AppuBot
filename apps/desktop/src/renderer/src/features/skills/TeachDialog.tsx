@@ -6,9 +6,9 @@ import { featureUsed } from '../../lib/analytics';
 import { rpc } from '../../lib/gateway';
 import { IS_MAC } from '../../lib/platform';
 import { activeComputer } from '../../lib/gateway';
-import { openCloudDesktop } from '../cloud/DesktopView';
 import { useCloudLink } from '../cloud/cloudClient';
 import { SANDBOX_TEACH_WAIT_MS, useBrainComputer } from '../brain/brainSandbox';
+import { openBotComputer } from '../brain/SandboxList';
 import { setState, ui, useStore } from '../../lib/store';
 import { PERMISSIONS_TITLE, settingAnchorId } from '../settings/nav';
 import { t, useT } from '../../lib/i18n';
@@ -100,7 +100,7 @@ export function TeachDialog({ open, onClose }: { open: boolean; onClose: () => v
     featureUsed('teach');
     onClose();
     // the demo is given on your AppuBot computer's screen: it opens here, taken over, mirroring what you do
-    if (throughScreen) openCloudDesktop(useCloudLink.getState().team, { teach: true });
+    if (throughScreen) void openBotComputer(botId, { teach: true });
   };
 
   const openPermissions = () => {

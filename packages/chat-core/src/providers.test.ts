@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ProviderSchema, type Provider } from '@appubot/protocol';
-import { PROVIDER_MARKS, agentDisplayName, modelMarkId, deviceSignIn, signsInHere, agentProfileLabel, genericModeId, permissionModeKind, pickerAgents, plansToConnect, providerInitials, providerLogin, providerLoginLine, providerMark, shownMode, modeText, REGISTRY_MARKS } from './providers';
+import { PROVIDER_MARKS, agentDisplayName, modelMarkId, deviceSignIn, signsInHere, agentProfileLabel, genericModeId, permissionModeKind, pickerAgents, plansToConnect, providerInitials, providerLogin, providerLoginLine, providerMark, shownMode, modeText, offeredInCloud, REGISTRY_MARKS } from './providers';
 import { effortText, shownEffortSteps } from './efforts';
 import { addTranslations, setLocale } from './i18n';
 import { TRANSLATIONS } from './i18n/translations';
@@ -184,10 +184,21 @@ describe('what a picker lists', () => {
     expect(ids(pickerAgents([ai, claude, codex, grok], { cloud: true, current: 'grok' }))).toEqual(['appubot-ai', 'codex', 'grok']);
   });
 
-  it('leaves out one whose sign-in nobody has read, unless it needs none or has a key', () => {
+  it('leaves out one whose sign-in nobody has read, unless it has a key', () => {
     const unread: Partial<Provider> = { authStatus: 'unknown', auth: undefined };
-    const list = [ai, agent('claude-code', unread), agent('opencode', unread), agent('codex', { ...unread, keysSaved: ['OPENAI_API_KEY'] })];
-    expect(ids(pickerAgents(list, { cloud: true }))).toEqual(['appubot-ai', 'opencode', 'codex']);
+    const list = [ai, agent('claude-code', unread), agent('codex', { ...unread, keysSaved: ['OPENAI_API_KEY'] })];
+    expect(ids(pickerAgents(list, { cloud: true }))).toEqual(['appubot-ai', 'codex']);
+  });
+
+  it('has the free agent on the new cloud only with a key saved for it, or in use', () => {
+    const free = agent('opencode', { authStatus: 'authenticated', auth: { state: 'logged_in', account: 'Free models', checkedAt: 1 } });
+    const keyed = { ...free, keysSaved: ['OPENROUTER_API_KEY'] };
+    expect([free, keyed, credit, codex].map(offeredInCloud)).toEqual([false, true, false, true]);
+    expect(ids(pickerAgents([ai, free], { cloud: true }))).toEqual(['appubot-ai']);
+    expect(ids(pickerAgents([ai, { ...free, locked: true as const }], { cloud: true }))).toEqual(['appubot-ai']);
+    expect(ids(pickerAgents([ai, keyed], { cloud: true }))).toEqual(['appubot-ai', 'opencode']);
+    expect(ids(pickerAgents([ai, free], { cloud: true, current: 'opencode' }))).toEqual(['appubot-ai', 'opencode']);
+    expect(ids(pickerAgents([free]))).toEqual(['opencode']);
   });
 
   it('leaves out a server without its key, and an agent switched off', () => {

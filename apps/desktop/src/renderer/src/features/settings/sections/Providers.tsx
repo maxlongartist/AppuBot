@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowUp, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from '../../../components/ui/icons';
 import type { ModelEndpoint, PlanId, Provider, RegistryAgent } from '@appubot/protocol';
-import { intlLocale, providerLogin } from '@appubot/chat-core';
+import { intlLocale, offeredInCloud, providerLogin } from '@appubot/chat-core';
 import { Badge, Button, Icon, Input, Switch, cn } from '../../../components/ui';
 import { call, confirm, toastCallError } from '../../../lib/actions';
 import { updateAgent, updateFailureText, type AgentUpdateResult } from '../../providers/agentUpdates';
@@ -254,8 +254,8 @@ export function ProvidersSection() {
   const t = useT();
   const every = useStore((s) => s.providers);
   const brain = useBrainCloud();
-  // on the new cloud AppuBot AI has its own row, and its old profile of Claude Code has nothing to sign in to
-  const providers = useMemo(() => (brain ? every.filter((p) => p.profile?.source !== 'credit') : every), [every, brain]);
+  // on the new cloud AppuBot AI has its own row (its old profile of Claude Code has nothing to sign in to), and OpenCode one once a key is saved for it (Add has it until then)
+  const providers = useMemo(() => (brain ? every.filter(offeredInCloud) : every), [every, brain]);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
   const [dialog, setDialog] = useState<{ edit?: ModelEndpoint; plan?: PlanId } | null>(null);

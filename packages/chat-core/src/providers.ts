@@ -188,23 +188,31 @@ export function providerLogin(p: LoginFields): ProviderLoginView {
 type ListedFields = LoginFields & Pick<Provider, 'id' | 'enabled' | 'keysSaved' | 'locked' | 'profile'>;
 
 /**
+ * Whether the new cloud offers this agent at all: not AppuBot AI's credit profile of Claude Code (AppuBot AI is an agent
+ * of its own there), and the free agent only with a key saved for it (Settings' Add still has it, to save one).
+ */
+export function offeredInCloud(p: Pick<Provider, 'id' | 'keysSaved' | 'profile'>): boolean {
+  return p.profile?.source !== 'credit' && (!isFreeAgent(p.id) || p.keysSaved.length > 0);
+}
+
+/**
  * Whether an agent of the new cloud can answer this person now: signed in (a plan of theirs, a key, a model server), or
- * one whose sign-in nobody has read yet that needs none (the free agent) or has a key saved.
+ * one whose sign-in nobody has read yet that has a key saved.
  */
 export function answersInCloud(p: ListedFields): boolean {
   if (!p.installed || !p.enabled) return false;
   const { kind } = providerLogin(p);
-  return kind === 'logged_in' || (kind === 'unknown' && (isFreeAgent(p.id) || p.keysSaved.length > 0));
+  return kind === 'logged_in' || (kind === 'unknown' && p.keysSaved.length > 0);
 }
 
 /**
  * The agents a picker lists, with the one in use (`current`) always among them, and the ones the account's plan doesn't
  * have (`locked`: they open the plans). A computer's are those installed and on, signed out ones too: they say so and a
- * pick signs them in. The new cloud (`cloud`) names every agent it can run, so only those that can answer are listed,
- * and never AppuBot AI's credit profile of Claude Code: AppuBot AI is an agent of its own there.
+ * pick signs them in. The new cloud (`cloud`) names every agent it can run, so only those it offers this person
+ * (`offeredInCloud`) that can answer are listed.
  */
 export function pickerAgents<P extends ListedFields>(providers: readonly P[], o: { current?: string; cloud?: boolean } = {}): P[] {
-  return providers.filter((p) => p.id === o.current || (o.cloud ? p.profile?.source !== 'credit' && (p.locked || answersInCloud(p)) : p.locked || (p.installed && p.enabled)));
+  return providers.filter((p) => p.id === o.current || (o.cloud ? offeredInCloud(p) && (p.locked || answersInCloud(p)) : p.locked || (p.installed && p.enabled)));
 }
 
 /** Whether the new cloud has an AI plan left to connect: an agent that runs there, on, that the person isn't signed in to. */

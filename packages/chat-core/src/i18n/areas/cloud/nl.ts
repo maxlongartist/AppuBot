@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'Jaarlijks gefactureerd',
   'billing.fact.billedMonthly': 'Maandelijks gefactureerd',
   'billing.fact.saveYearly': 'Bespaar {amount} per jaar',
-  'billing.fact.launchBonus': 'Claude inbegrepen',
   'billing.manage': 'Facturering beheren',
   'billing.switchYearlySave': 'Overstappen op jaarlijks (bespaar {amount})',
   'billing.cancelPlan': 'Abonnement opzeggen',

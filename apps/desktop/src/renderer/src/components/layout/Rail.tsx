@@ -17,7 +17,6 @@ import { accountMenuItems, accountPlan } from './accountMenu';
 import { PersonAvatar } from '../../features/cloud/CloudTeams';
 import { RAIL_TABS, pickRailTab, useRailTab, type RailTabItem } from './railTabs';
 import { RAIL_PAGES, isRailPage, railPinned, railShown, setRailPin, useRailPins, type RailPageItem, type RailRule } from './railPages';
-import { UsageRings } from './UsageRings';
 import { useWindowEntry } from '../../features/dashboard/windowEntry';
 
 /**
@@ -27,7 +26,7 @@ import { useWindowEntry } from '../../features/dashboard/windowEntry';
  */
 const RAIL_BUTTON = 'ab-press squircle no-drag relative grid size-[36px] shrink-0 place-items-center rounded-control text-fg-2 outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] hover:text-fg active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
 const RAIL_ON = 'ab-edge bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] text-fg hover:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
-/** the rail's foot (the account): a circle, like the usage rings above it */
+/** the rail's foot (the account): a circle */
 const RAIL_ROUND = RAIL_BUTTON.replace('squircle ', '').replace('rounded-control', 'rounded-full');
 /** the rail's icons: 20px, with a 1.67px line */
 const RAIL_ICON = { size: 20, strokeWidth: 2 } as const;
@@ -214,7 +213,6 @@ export function Rail() {
         <MoreButton rule={rule} on={isRailPage(page) && !shown.some((x) => x.page === page)} />
       </div>
       <div className="min-h-2 flex-1" />
-      <UsageRings />
       <AccountButton />
     </div>
   );

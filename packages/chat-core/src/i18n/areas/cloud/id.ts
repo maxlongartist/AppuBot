@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': 'Ditagih tahunan',
   'billing.fact.billedMonthly': 'Ditagih bulanan',
   'billing.fact.saveYearly': 'Hemat {amount} per tahun',
-  'billing.fact.launchBonus': 'Termasuk Claude',
   'billing.manage': 'Kelola tagihan',
   'billing.switchYearlySave': 'Beralih ke tahunan (hemat {amount})',
   'billing.cancelPlan': 'Batalkan paket',

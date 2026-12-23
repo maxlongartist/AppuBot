@@ -278,7 +278,6 @@ export default {
   'billing.fact.billedYearly': 'Оплата раз на рік',
   'billing.fact.billedMonthly': 'Оплата раз на місяць',
   'billing.fact.saveYearly': 'Економія {amount} на рік',
-  'billing.fact.launchBonus': 'Claude включено',
   'billing.manage': 'Керувати оплатою',
   'billing.switchYearlySave': 'Перейти на річний (економія {amount})',
   'billing.cancelPlan': 'Скасувати план',

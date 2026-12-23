@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': 'เรียกเก็บรายปี',
   'billing.fact.billedMonthly': 'เรียกเก็บรายเดือน',
   'billing.fact.saveYearly': 'ประหยัด {amount} ต่อปี',
-  'billing.fact.launchBonus': 'รวม Claude',
   'billing.manage': 'จัดการการเรียกเก็บเงิน',
   'billing.switchYearlySave': 'เปลี่ยนเป็นรายปี (ประหยัด {amount})',
   'billing.cancelPlan': 'ยกเลิกแพ็กเกจ',

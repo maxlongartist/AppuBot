@@ -248,7 +248,6 @@ export default {
   'billing.fact.billedYearly': 'Thanh toán theo năm',
   'billing.fact.billedMonthly': 'Thanh toán theo tháng',
   'billing.fact.saveYearly': 'Tiết kiệm {amount} mỗi năm',
-  'billing.fact.launchBonus': 'Đã có Claude',
   'billing.manage': 'Quản lý thanh toán',
   'billing.switchYearlySave': 'Chuyển sang theo năm (tiết kiệm {amount})',
   'billing.cancelPlan': 'Hủy gói',

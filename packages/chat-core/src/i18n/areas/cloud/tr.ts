@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'Yıllık faturalandırılır',
   'billing.fact.billedMonthly': 'Aylık faturalandırılır',
   'billing.fact.saveYearly': 'Yıllık {amount} tasarruf edin',
-  'billing.fact.launchBonus': 'Claude dahil',
   'billing.manage': 'Faturalandırmayı yönet',
   'billing.switchYearlySave': 'Yıllığa geç ({amount} tasarruf)',
   'billing.cancelPlan': 'Planı iptal et',

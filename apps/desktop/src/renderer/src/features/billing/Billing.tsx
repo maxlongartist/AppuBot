@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CloudAccountView, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
-import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, creditMeters, creditsLeftOf, creditsRenewal, ownServers, planAlone, planGivesText, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
+import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, ownServers, planAlone, planGivesText, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
 import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users } from '../../components/ui/icons';
 import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
@@ -8,13 +8,12 @@ import { machineParams, t, useT } from '../../lib/i18n';
 import { getState, ui, type PlansTarget } from '../../lib/store';
 import { busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
 import { CloudSignIn } from '../cloud/CloudSignIn';
-import { openCredits, useCredits } from '../brain/credits';
 import { addComputer } from '../cloud/computers';
 import { InviteCard, SeatsDialog } from '../cloud/CloudTeams';
 import { Band, CloudTile, LinkRow, MacTile, PlanCardBox, QuietLink, RowIcon, ServerTile, TeamTile, type Fact } from '../cloud/PlanParts';
 import { RemoveServerDialog } from '../cloud/RemoveServer';
 import {
-  cloudPhase, computerAsView, creditFact, extraComputers, hasPersonalPlan, mayAddComputer, perText, phaseWords, planCard, planName, planStatus, seatsBreakdown, seatsFree,
+  cloudPhase, computerAsView, extraComputers, hasPersonalPlan, mayAddComputer, perText, phaseWords, planCard, planName, planStatus, seatsBreakdown, seatsFree,
   teamAsView, teamCard, yearlySaving, type CloudPhase,
 } from '../cloud/cloudView';
 import { exportOnlyText, teamComputerLong, yourComputerCap } from '../cloud/names';
@@ -29,10 +28,10 @@ import { SectionLoading, SettingsEmptyState } from '../settings/sections/shared'
  * which Billing opens in its place while it would hold nothing else.
  *  - invites waiting for this person on top, each a card with Decline / Join;
  *  - Your plan(s): a card per computer: the person's own ("Sarthak’s Cloud Computer"), each more of their own where the account lists them (its own
- *    plan, billing and Claude allowance; Add a computer beside the title while one more may be added) and each team's with a cloud tile (a team's in its colour), or Free
+ *    plan and billing; Add a computer beside the title while one more may be added) and each team's with a cloud tile (a team's in its colour), or Free
  *    on this Mac. A card has a status badge, one action (Change plan, opening the Plans screen on it) and a ⋯ menu, a coloured band when something
  *    needs the person (a failed payment: Update card; ending: Keep my plan; a downgrade waiting: Keep <plan>), and a
- *    strip of facts: price (a team's as base + extra seats), next charge, seats with a meter, the launch bonus with one;
+ *    strip of facts: price (a team's as base + extra seats), next charge, seats with a meter (what is used of a plan is on the Usage page);
  *  - no live plan of their own: one row that opens the Plans screen;
  *  - Payments: payment method and invoices, both on Dodo's secure page. Cancel plan lives in each plan card's ⋯ menu.
  */
@@ -96,8 +95,6 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const t = useT();
   const now = useNow();
   const busy = useCloud((s) => s.busy);
-  const credits = useCredits();
-  useEffect(() => { void openCredits(); }, []);
   const card = planCard(view, phase, now);
   const sub = view.account?.subscription;
   if (!card || !sub) return null;
@@ -107,8 +104,6 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const save = sub.interval === 'monthly' && phase !== 'ending' && !card.attention ? yearlySaving(view, sub.plan) : '';
   const trialPrice = trialPriceOf(view.catalog);
   const status = planStatus(phase, !!sub.trialEndsAt, trialPrice);
-  const credit = view.computer?.credit;
-  const month = credits ? creditMeters(credits).find((m) => m.id === 'month') : undefined;
   const { band, fact } = phaseParts(phase, {
     plan: name, periodEnd: sub.periodEnd, ...(sub.trialEndsAt ? { trialEndsAt: sub.trialEndsAt } : {}), ...(trialPrice ? { trialPrice } : {}), ...(sub.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}), ...(view.account?.exportUntil ? { exportUntil: view.account.exportUntil } : {}),
     scheduled: card.scheduled ? [card.scheduled] : [], onKeep: () => void cancelPlanChange(), keepLoading: !!busy.cancelPlanChange, portalLoading: !!busy.portal,
@@ -116,8 +111,6 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const facts: Fact[] = ended ? [] : [
     { label: t('billing.fact.price'), value: price ? perText(price) : card.price || name, sub: sub.interval === 'yearly' ? t('billing.fact.billedYearly') : <>{t('billing.fact.billedMonthly')}{save ? <> · <QuietLink onClick={onYearly}>{t('billing.fact.saveYearly', { amount: save })}</QuietLink></> : null}</> },
     ...(fact ? [fact] : []),
-    ...(month && credits ? [{ label: t('credits.title'), value: creditsLeftOf(month), meter: month.percent / 100, accent: true, sub: creditsRenewal(credits, now) } satisfies Fact] : []),
-    ...(credit ? [(() => { const c = creditFact(credit, now); return { label: t('billing.fact.launchBonus'), value: c.value, meter: c.fraction, accent: true, sub: c.sub } satisfies Fact; })()] : []),
   ];
   const menu: (MenuItem | 'separator')[] = ended ? [] : [
     { label: t('billing.manage'), icon: ExternalLink, onSelect: () => void openBilling() },
@@ -149,7 +142,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
 
 /**
  * One more computer of the person's own (the account lists them where it sells them): its own plan, state, price, next
- * charge and Claude allowance, and its own billing page, as the first one's card has them. It never has a trial.
+ * charge, and its own billing page, as the first one's card has them. It never has a trial.
  */
 function ExtraPlanCard({ view, entry, onChange, onYearly }: { view: CloudAccountView; entry: CloudWorkspaceView; onChange: () => void; onYearly: () => void }) {
   const t = useT();
@@ -166,7 +159,6 @@ function ExtraPlanCard({ view, entry, onChange, onYearly }: { view: CloudAccount
   const price = entry.computer?.plan?.price;
   const save = sub.interval === 'monthly' && phase !== 'ending' && !card.attention ? yearlySaving(view, sub.plan) : '';
   const status = planStatus(phase);
-  const credit = entry.computer?.credit;
   const { band, fact } = phaseParts(phase, {
     plan: name, slot, periodEnd: sub.periodEnd, ...(sub.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}), ...(entry.computer?.exportUntil ? { exportUntil: entry.computer.exportUntil } : {}),
     scheduled: card.scheduled ? [card.scheduled] : [], onKeep: () => void cancelPlanChange(slot), keepLoading: !!busy[busyKey('cancelPlanChange', slot)], portalLoading: !!busy[busyKey('portal', slot)],
@@ -174,7 +166,6 @@ function ExtraPlanCard({ view, entry, onChange, onYearly }: { view: CloudAccount
   const facts: Fact[] = ended ? [] : [
     { label: t('billing.fact.price'), value: price ? perText(price) : card.price || name, sub: sub.interval === 'yearly' ? t('billing.fact.billedYearly') : <>{t('billing.fact.billedMonthly')}{save ? <> · <QuietLink onClick={onYearly}>{t('billing.fact.saveYearly', { amount: save })}</QuietLink></> : null}</> },
     ...(fact ? [fact] : []),
-    ...(credit ? [(() => { const c = creditFact(credit, now); return { label: t('billing.fact.launchBonus'), value: c.value, meter: c.fraction, accent: true, sub: c.sub } satisfies Fact; })()] : []),
   ];
   const menu: (MenuItem | 'separator')[] = ended ? [] : [
     { label: t('billing.manage'), icon: ExternalLink, onSelect: () => void openBilling(slot) },
@@ -242,7 +233,6 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
   const status = planStatus(phase, !!sub?.trialEndsAt, trialPrice);
   const free = seatsFree(team);
   const work = team.plan ? view.catalog?.work?.plans.find((p) => p.id === team.plan) : undefined;
-  const credit = entry.computer?.credit;
   const { band, fact } = phaseParts(phase, {
     plan: plan || t('billing.teamPlan'), team: team.id, ...(sub ? { periodEnd: sub.periodEnd } : {}), ...(sub?.trialEndsAt ? { trialEndsAt: sub.trialEndsAt } : {}), ...(trialPrice ? { trialPrice } : {}), ...(sub?.pastDueEndsAt ? { pastDueEndsAt: sub.pastDueEndsAt } : {}),
     scheduled: card.scheduled, onKeep: () => void cancelPlanChange(team.id), keepLoading: !!busy[busyKey('cancelPlanChange', team.id)], portalLoading: !!busy[busyKey('portal', team.id)],
@@ -255,7 +245,6 @@ function TeamPlanCard({ view, entry, onChange, onSeats }: { view: CloudAccountVi
       sub: <><QuietLink onClick={onSeats}>{t('billing.changeSeats')}</QuietLink>{free ? ` · ${t('billing.seatsOpen', { count: free })}` : ''}</>,
     } satisfies Fact] : []),
     ...(fact ? [fact] : []),
-    ...(credit ? [(() => { const c = creditFact(credit, now); return { label: t('billing.fact.launchBonus'), value: c.value, meter: c.fraction, accent: true, sub: c.sub } satisfies Fact; })()] : []),
   ] : [];
   const menu: (MenuItem | 'separator')[] = [
     { label: t('billing.manage'), icon: ExternalLink, onSelect: () => void openBilling(team.id) },

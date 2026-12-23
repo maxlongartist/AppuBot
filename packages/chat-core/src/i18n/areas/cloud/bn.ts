@@ -258,7 +258,6 @@ export default {
   'billing.fact.billedYearly': 'বার্ষিক বিল',
   'billing.fact.billedMonthly': 'মাসিক বিল',
   'billing.fact.saveYearly': 'বছরে {amount} সাশ্রয় করুন',
-  'billing.fact.launchBonus': 'Claude অন্তর্ভুক্ত',
   'billing.manage': 'বিলিং পরিচালনা করুন',
   'billing.switchYearlySave': 'বার্ষিকে যান ({amount} সাশ্রয়)',
   'billing.cancelPlan': 'প্ল্যান বাতিল করুন',

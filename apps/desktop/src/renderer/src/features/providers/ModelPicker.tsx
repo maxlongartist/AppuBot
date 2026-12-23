@@ -30,7 +30,7 @@ import { AGENT_DEFAULT_EFFORT, DEFAULT_VARIANT_CHOICE_ID, FAST_MODE_OPTION_IDS, 
 import {
   DEFAULT_MODEL_PICKER_SETTINGS, adjacentModelPickerProvider, agentDisplayName, agentInstanceEntries, buildModelPickerList, columnControls, describeComposerEffort, describeModelPickerSidebarItem,
   effortText, getAppModelOptionsForInstance, getDisplayModelName, getTraitsSelection, getTriggerDisplayModelName, giftModelName, resolveModelPickerInitialState,
-  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, modelRowLimits, planLine, resetText, limitsForModel, modelLimitText, modelMarkId, plansToConnect, providerInitials, providerLogin, providerMark, formatTokens,
+  selectableProviderOptionChoices, splitSpeed, toggleModelPickerSection, agentOutText, resetText, limitsForModel, modelLimitText, modelMarkId, offeredInCloud, plansToConnect, providerInitials, providerLogin, providerMark, formatTokens,
   type MessageResolver, type ModelLimits, type ModelPickerInput, type ModelPickerRow, type ModelPickerTab, type ModelPickerViewState, type TraitsSelectionInput,
 } from '@appubot/chat-core';
 import { Check, ChevronDown, ChevronRight, Plus, RefreshCw, RotateCcw, Search, Star, Workflow, Zap } from '../../components/ui/icons';
@@ -45,7 +45,7 @@ import { usePickerAgents, withKnownModels } from './pickerAgents';
 import { t, useT } from '../../lib/i18n';
 import { LockedMark } from '../billing/Locked';
 import { useBrainCloud } from '../brain/BrainChatNotice';
-import { ModelLimitBadge, ModelLimitsCard, PlanLineRow, TONE_TEXT } from './LimitMeter';
+import { ModelLimitBadge, TONE_TEXT } from './LimitMeter';
 import { refreshLimits, useNow } from './useLimits';
 import { rememberPick, rememberedPick, type KeptPick } from './modelPicks';
 
@@ -678,9 +678,6 @@ type Row =
   | { kind: 'default'; key: string; providerId: string; name: string }
   | ModelPickerRow;
 
-/** how long the pointer rests on a row before its limits card shows */
-const HOVER_CARD_MS = 300;
-
 /** A model's options with its level names in the app's language. */
 function shownCapabilities(capabilities: ServerProviderModel['capabilities']): ServerProviderModel['capabilities'] {
   const select = reasoningSelect(capabilities?.optionDescriptors);
@@ -830,7 +827,7 @@ export function ModelPicker({
   const agents = useAgents(providerId, allowAgentSwitch);
   const cloud = useBrainCloud();
   // AppuBot AI's credit profile is no second account of the person's there
-  const providers = useMemo(() => (cloud ? every.filter((p) => p.profile?.source !== 'credit') : every), [every, cloud]);
+  const providers = useMemo(() => (cloud ? every.filter(offeredInCloud) : every), [every, cloud]);
   const catalogs = useMemo(() => (cloud ? withKnownModels(read, agents) : read), [cloud, read, agents]);
   const agent = agents.find((a) => a.id === providerId) ?? { id: providerId, name: providerId };
   const withDefault = context !== 'thread';
@@ -933,7 +930,7 @@ export function ModelPicker({
   /** a row's name as the list shows it */
   const rowName = (r: Row): string => (r.kind === 'model' ? getDisplayModelName(r.model) : r.kind === 'legacy' ? '' : r.name);
 
-  /* plan limits: what's left of each agent's subscription, per model (features/providers/useLimits.ts) */
+  /* plan limits, per model (features/providers/useLimits.ts): here only that one is used up. What is left is on Usage. */
   const now = useNow(30_000);
   // usage only for an agent that can run: a logged-out one shows none
   const limitsOf = (pid: string) => {
@@ -943,22 +940,6 @@ export function ModelPicker({
   const rowLimits = (r: Row): ModelLimits | undefined => (
     r.kind === 'model' ? limitsForModel(limitsOf(r.model.instanceId), { id: r.model.slug, name: r.model.name, description: catalogs[r.model.instanceId]?.models.find((m) => m.id === r.model.slug)?.description }, now) : undefined
   );
-  const [hoverCard, setHoverCard] = useState<{ key: string; top: number; left: number; right: boolean } | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelHover = () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); hoverTimer.current = null; };
-  const armHover = (r: Row, el: HTMLElement) => {
-    cancelHover();
-    if (!rowLimits(r)) { setHoverCard(null); return; }
-    hoverTimer.current = setTimeout(() => {
-      const rect = el.getBoundingClientRect();
-      const panel = el.closest('[role="dialog"]')?.getBoundingClientRect() ?? rect;
-      // the card sits beside the panel, on the side with room
-      const right = panel.left < 320;
-      setHoverCard({ key: r.key, top: rect.top, left: right ? panel.right + 8 : panel.left - 8, right });
-    }, HOVER_CARD_MS);
-  };
-  useEffect(() => { if (!open) { cancelHover(); setHoverCard(null); } }, [open]);
-  useEffect(() => { setHoverCard(null); }, [tab, query]);
 
   const focusSearch = () => window.requestAnimationFrame(() => search.current?.focus({ preventScroll: true }));
   /** focus the checked level, else the first; `any`: else the column's first row. False when nothing took the focus. */
@@ -1277,9 +1258,9 @@ export function ModelPicker({
   const levelWord = suffix?.word === AGENT_DEFAULT_EFFORT ? tr('agents.model.default') : suffix?.word === 'Unknown' ? (modelId || !withDefault ? tr('agents.model.unknown') : '') : suffix?.word ?? '';
   const ultracodeName = suffix?.ultracode ? traits?.models[0]?.capabilities?.optionDescriptors?.find((d) => d.id === 'ultracode')?.label ?? 'Ultracode' : '';
   const prof = profileLabel(agent, providers);
-  // what's left for this model, only when it matters: "· 18% left" in amber at 20% or under, "· back in 47m" in red
+  // a model whose limit is used up says when it is back: "· back in 47m" in red ("· extra usage" when it carries on billed)
   const curLimits = modelId || context === 'thread' ? limitsForModel(limitsOf(providerId), { id: chosen?.slug || modelId || 'default', name: chosen?.name ?? modelName, description: catalogs[providerId]?.models.find((m) => m.id === chosen?.slug)?.description }, now) : undefined;
-  const limitSuffix = curLimits && curLimits.tone !== 'ok' ? (curLimits.tone === 'out' ? modelLimitText(curLimits, now).replace(/^Back/, 'back').replace(/^Used/, 'used') : curLimits.tone === 'extra' ? tr('agents.model.extraUsage') : tr('agents.model.left', { percent: curLimits.left })) : '';
+  const limitSuffix = curLimits?.tone === 'out' ? modelLimitText(curLimits, now).replace(/^Back/, 'back').replace(/^Used/, 'used') : curLimits?.tone === 'extra' ? tr('agents.model.extraUsage') : '';
   // When room runs short the profile's name gives way first (it truncates, and a narrow chat hides it), then the
   // context size. The model's name and its level stay: they are what the trigger is for (the side panel's row lets the
   // name truncate before the level goes). A very long custom model id is capped so it can't push everything else out.
@@ -1308,7 +1289,7 @@ export function ModelPicker({
       <Icon icon={ChevronDown} size={variant === 'chrome' ? 12 : 14} className={cn('shrink-0 text-muted', variant === 'chrome' ? 'ms-0.5 opacity-70' : 'ms-auto')} />
     </>
   );
-  const fullTitle = [agentTitle(agent, providers), chosen && (modelId || !withDefault) ? getDisplayModelName(chosen) : modelName, [levelWord, suffix?.fast ? tr('agents.model.fastShort') : '', ultracodeName, suffix?.contextWindow ?? ''].filter(Boolean).join(' · '), contextSize ? `(${formatTokens(contextSize)})` : '', curLimits ? modelLimitText(curLimits, now).replace(/^(\d+)%$/, (_, n: string) => tr('agents.model.left', { percent: n })) : ''].filter(Boolean).join(' · ');
+  const fullTitle = [agentTitle(agent, providers), chosen && (modelId || !withDefault) ? getDisplayModelName(chosen) : modelName, [levelWord, suffix?.fast ? tr('agents.model.fastShort') : '', ultracodeName, suffix?.contextWindow ?? ''].filter(Boolean).join(' · '), contextSize ? `(${formatTokens(contextSize)})` : '', limitSuffix && curLimits ? modelLimitText(curLimits, now) : ''].filter(Boolean).join(' · ');
 
   const railItems = [
     { id: 'favorites', label: tr('agents.model.favourites'), disabled: false, mark: <Icon icon={Star} size={17} className={cn(tab === 'favorites' ? 'text-accent' : 'text-fg-2', '[&_path]:fill-current')} /> },
@@ -1324,8 +1305,6 @@ export function ModelPicker({
   const showRail = !searching && agents.length > 0;
   const why = tabAgent ? unavailableWhy(tabAgent) : '';
   const tabSignedOut = !searching && signedOut(tabAgent);
-  // what's left of a plan shows only for an agent that can run (a logged-out one has no usage to speak of)
-  const hasPlanLine = !searching && tab !== 'favorites' && !!planLine(limitsOf(tab), now);
   // the rail names the agent; rows show its mark only where they mix agents (Favourites, a search)
   const mixed = searching || tab === 'favorites';
   const readError = !searching && tabCatalog?.error && !tabCatalog.models.length ? tabCatalog.error : '';
@@ -1439,8 +1418,7 @@ export function ModelPicker({
                 const model = r.kind === 'model' ? r.model : undefined;
                 const rowAgent = model ? agents.find((a) => a.id === model.instanceId) : undefined;
                 const lim = rowLimits(r);
-                // the plan line says what every model shares: a row's meter only where its own window says more
-                const badge = model && !mixed ? modelRowLimits(limitsOf(model.instanceId), lim, now) : lim;
+                const usedUp = lim?.tone === 'out' || lim?.tone === 'extra' ? lim : undefined;
                 const fav = r.kind === 'model' && r.isFavorite;
                 const locked = isLocked(r);
                 return (
@@ -1450,9 +1428,7 @@ export function ModelPicker({
                     aria-selected={cur}
                     aria-disabled={locked || (r.kind === 'model' && !!r.disabledReason) || undefined}
                     title={r.kind === 'model' ? r.disabledReason ?? undefined : undefined}
-                    onMouseEnter={(e) => armHover(r, e.currentTarget)}
                     onMouseMove={(e) => { if (pointerMoved(e)) hoverRow(i); }}
-                    onMouseLeave={() => { cancelHover(); setHoverCard((h) => (h?.key === r.key ? null : h)); }}
                     className={rowClass}
                   >
                     {mixed && rowAgent ? <AgentMark agent={rowAgent} all={providers} size={15} inRow /> : null}
@@ -1462,7 +1438,7 @@ export function ModelPicker({
                     >
                       {name}
                       {mixed && rowAgent ? <span className="sr-only">, {agentName(rowAgent, providers)}</span> : null}
-                      {/* still pickable: a used-up model says so, and when it's back, even where the plan line carries the meter */}
+                      {/* still pickable: a used-up model says so, and when it's back */}
                       {lim?.tone === 'out' ? <span className="sr-only">, {[tr('chat.limit.out'), resetText(lim.backAt, now)].filter(Boolean).join(', ')}</span> : null}
                     </span>
                     {model ? (
@@ -1476,7 +1452,7 @@ export function ModelPicker({
                     ) : null}
                     {cur ? <Icon icon={Check} size={14} className="shrink-0 text-accent" /> : null}
                     {locked ? <LockedMark /> : null}
-                    {badge ? <ModelLimitBadge limits={badge} now={now} /> : null}
+                    {usedUp ? <ModelLimitBadge limits={usedUp} now={now} /> : null}
                     {r.kind === 'model' ? (
                       <button
                         type="button"
@@ -1493,7 +1469,8 @@ export function ModelPicker({
                         <Icon icon={Star} size={13} className={fav ? '[&_path]:fill-current' : undefined} />
                       </button>
                     ) : null}
-                    {r.kind === 'model' && r.jumpIndex !== null ? <kbd className="shrink-0 rounded-[5px] bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] px-1 font-sans text-[11px] leading-[16px] text-muted">{shortcut(String(r.jumpIndex + 1))}</kbd> : null}
+                    {/* the name needs the room beside when it is back */}
+                    {r.kind === 'model' && r.jumpIndex !== null && !usedUp ? <kbd className="shrink-0 pointer-coarse:hidden rounded-[5px] bg-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] px-1 font-sans text-[11px] leading-[16px] text-muted">{shortcut(String(r.jumpIndex + 1))}</kbd> : null}
                   </div>
                 );
               })}
@@ -1524,8 +1501,6 @@ export function ModelPicker({
                 </div>
               ) : null}
             </div>
-            {/* the plan's shared windows, for agents with limits */}
-            {hasPlanLine ? <PlanLineRow limits={limitsOf(tab)} now={now} className="hairline-t" /> : null}
           </div>
 
           {showOptions ? (
@@ -1543,27 +1518,6 @@ export function ModelPicker({
          </div>
           <OptionsFooter traits={traits} onSelect={pickOption} onToggle={toggleOption} />
         </div>
-
-        {/* the windows that count the hovered model */}
-        {hoverCard ? (() => {
-          const r = rows.find((x) => x.key === hoverCard.key);
-          const lim = r && rowLimits(r);
-          const l = r?.kind === 'model' ? limitsOf(r.model.instanceId) : undefined;
-          if (!r || r.kind !== 'model' || !lim || !l) return null;
-          const a = agents.find((x) => x.id === r.model.instanceId);
-          return createPortal(
-            <ModelLimitsCard
-              title={`${rowName(r)} · ${modelLimitText(lim, now).replace(/^(\d+)%$/, (_, n: string) => tr('agents.model.left', { percent: n }))}`}
-              subtitle={[a ? agentName(a, providers) : r.model.instanceId, l.plan].filter(Boolean).join(' · ')}
-              limits={l}
-              model={lim}
-              now={now}
-              className="fixed z-[80]"
-              style={{ top: Math.max(8, Math.min(hoverCard.top - 12, window.innerHeight - 320)), ...(hoverCard.right ? { left: hoverCard.left } : { left: hoverCard.left, transform: 'translateX(-100%)' }) }}
-            />,
-            document.body,
-          );
-        })() : null}
       </Popover>
     </>
   );

@@ -313,7 +313,6 @@ export const en = {
   'billing.fact.billedMonthly': 'Billed monthly',
   // a link; {amount} is money, like “$20”
   'billing.fact.saveYearly': 'Save {amount} yearly',
-  'billing.fact.launchBonus': 'Claude included',
   'billing.manage': 'Manage billing',
   'billing.switchYearlySave': 'Switch to yearly (save {amount})',
   'billing.cancelPlan': 'Cancel plan',

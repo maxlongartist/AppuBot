@@ -102,7 +102,6 @@ export default {
   'nav.account.support': 'Suporte',
   'nav.account.chat': 'Fale com a gente',
   'nav.account.email': 'Envie um e-mail',
-  'nav.help.report': 'Relatar um problema',
   'nav.account.logOut': 'Sair',
   'app.error.generic': 'Algo deu errado',
   'app.error.tooLong': 'Longo demais para enviar. O limite é de {max} caracteres.',

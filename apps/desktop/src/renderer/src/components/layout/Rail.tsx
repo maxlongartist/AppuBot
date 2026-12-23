@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { useT } from '../../lib/i18n';
 import type { Dashboard } from '@appubot/protocol';
-import { AppWindow, MoreHorizontal, PinOff, Plus, Search, SupportBubble, User } from '../ui/icons';
+import { AppWindow, MoreHorizontal, PinOff, Plus, Search, User } from '../ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu } from '../ui';
-import { IS_WEB, PLATFORM } from '../../lib/platform';
+import { IS_WEB } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
 import { RAIL_WIDTH, getState, setState, ui, useStore } from '../../lib/store';
 import { rpc } from '../../lib/gateway';
@@ -11,11 +11,7 @@ import { useRemembered } from '../../lib/remembered';
 import { forgetCloud } from '../../features/cloud/cloudClient';
 import { openPageHere, openSettingsHere } from '../../features/cloud/allComputers';
 import { paywallStart, signInToCloud, signOutOfCloud, useCloud } from '../../features/cloud/cloudAccount';
-import { SUPPORT_EMAIL, emailSupport, openSupport } from '../../features/support/support';
-import { RELEASES } from '@appubot/chat-core';
-import { ALL_RELEASES_URL, openWhatsNew } from '../../features/whatsNew/WhatsNew';
-import { native } from '../../lib/native';
-import { helpMenuItems, problemReportMail } from './helpMenu';
+import { emailSupport, openSupport } from '../../features/support/support';
 import { teamInviteTarget } from '../../features/settings/nav';
 import { accountMenuItems, accountPlan } from './accountMenu';
 import { PersonAvatar } from '../../features/cloud/CloudTeams';
@@ -25,13 +21,13 @@ import { UsageRings } from './UsageRings';
 import { useWindowEntry } from '../../features/dashboard/windowEntry';
 
 /**
- * The rail's buttons, every one of them (RailButton), rounded squares (circles at its foot: `round`): quiet on the window's coat (no fill at rest), a light
+ * The rail's buttons, every one of them (RailButton), rounded squares (a circle at its foot: `round`): quiet on the window's coat (no fill at rest), a light
  * fill under the pointer, the darker one while pressed and for what is on screen or open, the app's focus ring for the
  * keyboard only. 36px, 6px apart.
  */
 const RAIL_BUTTON = 'ab-press squircle no-drag relative grid size-[36px] shrink-0 place-items-center rounded-control text-fg-2 outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,transparent)] hover:text-fg active:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
 const RAIL_ON = 'ab-edge bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)] text-fg hover:bg-[color-mix(in_srgb,var(--ab-fg)_12%,transparent)]';
-/** the rail's foot (Support and the account): circles, like the usage rings above them */
+/** the rail's foot (the account): a circle, like the usage rings above it */
 const RAIL_ROUND = RAIL_BUTTON.replace('squircle ', '').replace('rounded-control', 'rounded-full');
 /** the rail's icons: 20px, with a 1.67px line */
 const RAIL_ICON = { size: 20, strokeWidth: 2 } as const;
@@ -39,6 +35,8 @@ const RAIL_ICON = { size: 20, strokeWidth: 2 } as const;
 const RAIL_AVATAR = 36;
 /** a dot on a button's bottom-right corner, ringed in the window's colour like an avatar's presence dot */
 const RAIL_DOT = 'ab-dot pointer-events-none absolute -end-px -bottom-px size-2.5 rounded-full ring-2 ring-[var(--ab-coat-solid,var(--ab-bg))]';
+/** the same mark at the end of a menu's row */
+const MENU_DOT = 'ab-dot ms-4 size-[7px] shrink-0 rounded-full bg-unread';
 
 /** One rail button: its icon in a rounded square (a circle with `round`, the rail's foot), its name in the tooltip beside it (`tip`, else its label); filled while `on`. */
 function RailButton({ label, tip = label, on, round, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & { label: string; tip?: string; on: boolean; round?: boolean }) {
@@ -131,42 +129,11 @@ function MoreButton({ rule, on }: { rule: RailRule; on: boolean }) {
 }
 
 /**
- * The support chat, over who is signed in: opens the chat panel, filled while it is open; a blue dot while a reply waits in
- * it. A right-click opens the help menu (helpMenu.tsx): What's new and the latest releases, every update, the chat, email
- * and a problem report.
- */
-function SupportButton() {
-  const t = useT();
-  const open = useStore((s) => s.supportOpen);
-  const unread = useStore((s) => s.supportUnread) > 0;
-  const label = unread ? `${t('nav.account.chat')} · ${t('sidebar.unread')}` : t('nav.account.chat');
-  return (
-    <RailButton
-      round
-      label={label}
-      on={open}
-      aria-expanded={open}
-      onClick={openSupport}
-      onContextMenu={contextMenu(helpMenuItems({
-        releases: RELEASES,
-        openRelease: openWhatsNew,
-        openAllReleases: () => void native().openExternal(ALL_RELEASES_URL),
-        chat: openSupport,
-        email: emailSupport,
-        report: () => void native().openExternal(problemReportMail(SUPPORT_EMAIL, native().version, PLATFORM)),
-      }))}
-    >
-      <Icon icon={SupportBubble} {...RAIL_ICON} />
-      {unread ? <span aria-hidden data-dot="unread" className={cn(RAIL_DOT, 'bg-unread')} /> : null}
-    </RailButton>
-  );
-}
-
-/**
  * Who is using AppuBot, at the rail's foot: their picture (or initials) filling the button's circle, signed in; else a person. Its
  * name is in the tooltip; filled while its menu, Settings or Billing is open. A click or a right-click opens the account menu (accountMenu.ts `accountMenuItems`): Sign in
  * and Create account while signed out; signed in, the plan's Upgrade and Invite where they apply, the account and
- * Billing, and Log out last. How much is used lives in Settings › Usage.
+ * Billing, and Log out last. A blue dot on it, and on the menu's Support, while a reply waits in the support chat. How
+ * much is used lives in Settings › Usage.
  */
 function AccountButton() {
   const t = useT();
@@ -177,6 +144,7 @@ function AccountButton() {
   const plan = accountPlan(view);
   const signingIn = useCloud((s) => !!s.view?.signingIn);
   const shown = useStore((s) => s.settingsSection !== null || s.billingOpen);
+  const unread = useStore((s) => s.supportUnread) > 0;
   const upgrade = () => {
     paywallStart.kind = plan.upgrade ?? 'personal';
     ui.openPlans(plan.upgrade === 'work' ? { kind: 'auto', prefer: 'team' } : undefined);
@@ -186,6 +154,7 @@ function AccountButton() {
     supported,
     signingIn,
     plan,
+    ...(unread ? { supportUnread: <span role="img" aria-label={t('sidebar.unread')} data-dot="unread" className={MENU_DOT} /> } : {}),
     ...(email && name ? { who: { label: name, leading: <PersonAvatar email={email} name={view?.account?.name} size={16} photoUrl={view?.account?.photoUrl} /> } } : {}),
     on: {
       signIn: () => void signInToCloud(),
@@ -201,7 +170,8 @@ function AccountButton() {
       logOut: () => { void signOutOfCloud().then((ok) => { if (ok) forgetCloud(); }); },
     },
   });
-  const label = name ? `${name}, ${t('common.settings')}` : t('common.settings');
+  const own = name ? `${name}, ${t('common.settings')}` : t('common.settings');
+  const label = unread ? `${own} · ${t('nav.account.support')}: ${t('sidebar.unread')}` : own;
   return (
     <Menu
       align="start"
@@ -214,6 +184,7 @@ function AccountButton() {
             // signed in, the picture fills the button: the same circle as its hover fill (owner, 18 Dec)
             ? <PersonAvatar email={email} name={view?.account?.name} size={RAIL_AVATAR} photoUrl={view?.account?.photoUrl} />
             : <Icon icon={User} {...RAIL_ICON} />}
+          {unread ? <span aria-hidden data-dot="unread" className={cn(RAIL_DOT, 'bg-unread')} /> : null}
         </RailButton>
       )}
     />
@@ -223,7 +194,7 @@ function AccountButton() {
 /**
  * The window's left edge, a quiet column of buttons on the sidebar's own background: the tabs at the top (railTabs.ts:
  * Bots, for now; the first level with the sidebar's first row, under macOS's traffic lights; on the web, which has none, level with the sidebar's round buttons), the one picked filled, the pages
- * pinned below them (railPages.ts) and the ⋯ with every page; at the foot, the support chat and who is signed in (Settings and the account in its menu). No words: each
+ * pinned below them (railPages.ts) and the ⋯ with every page; at the foot, who is signed in (Settings, Support and the account in its menu). No words: each
  * name is in its tooltip. The computers are the sidebar's filter now (ComputerFilter.tsx). The room between drags the
  * window.
  */
@@ -244,10 +215,7 @@ export function Rail() {
       </div>
       <div className="min-h-2 flex-1" />
       <UsageRings />
-      <div className="flex flex-col items-center gap-1.5">
-        <SupportButton />
-        <AccountButton />
-      </div>
+      <AccountButton />
     </div>
   );
 }

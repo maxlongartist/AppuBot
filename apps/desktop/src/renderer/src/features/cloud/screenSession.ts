@@ -92,6 +92,8 @@ let running = false;
 let runningTeam: string | undefined;
 let runningScreen: string | undefined;
 let runningSandbox: string | undefined;
+/** the bot's screen asked for can't be had: the computer's first is shown, where its bot works then too, until it is asked for again */
+let onFirst = false;
 /** every link fetch and connection belongs to one generation; anything from an older one is ignored */
 let gen = 0;
 let client: RFB | null = null;
@@ -184,8 +186,8 @@ function reconcile(list: Want[]): void {
   const wasFull = useScreen.getState().full;
   set({ full, team, screen, sandbox });
   if (!running) { start(team, screen, sandbox); return; }
-  // opened again after it failed: asked for anew, not shown failed
-  if (full && !wasFull && useScreen.getState().phase === 'failed') { retryScreen(); return; }
+  // opened again after it failed, or on the first screen in a bot's place: asked for anew
+  if (full && !wasFull && (onFirst || useScreen.getState().phase === 'failed')) { retryScreen(); return; }
   applyMode(full);
   if (wasFull && !full) giveBack();
   if (takeOnConnect && useScreen.getState().phase === 'connected') { takeOnConnect = false; takeControl(); }
@@ -268,7 +270,8 @@ function dispose(): void {
   socket = null;
 }
 
-async function fetchLink(): Promise<void> {
+async function fetchLink(first = false): Promise<void> {
+  onFirst = first;
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   const my = ++gen;
   // a computer on demand that went isn't made again to reconnect: Try again (or Wake) starts one
@@ -361,9 +364,9 @@ async function connect(link: CloudDesktopLink, my: number): Promise<void> {
   target.replaceChildren();
   // the socket is ours: what comes through it is measured for the auto quality, and its text frames are the control
   // channel (who has control; this view's input reaches the screen only while it has it)
-  const sock = new WebSocket(screenUrl(link.websocketUrl, runningScreen));
+  const sock = new WebSocket(screenUrl(link.websocketUrl, onFirst ? undefined : runningScreen));
   socket = sock;
-  // a bot's screen that couldn't start: the computer says why, then closes for good (before noVNC hears the close)
+  // a bot's screen that can't be had: the computer says why, then closes for good (before noVNC hears the close)
   let said: string | undefined;
   let refused: string | null = null;
   sock.addEventListener('close', (e) => { if (my === gen) refused = screenRefused(e.code, said); });
@@ -435,6 +438,7 @@ async function connect(link: CloudDesktopLink, my: number): Promise<void> {
   });
   c.addEventListener('disconnect', (e) => {
     if (my !== gen) return;
+    if (refused && !onFirst) { dispose(); void fetchLink(true); return; }
     if (refused) { refuse(refused); return; }
     const clean = !!(e as CustomEvent<{ clean: boolean }>).detail?.clean;
     lost(clean ? t('cloud.screen.closed') : t('cloud.screen.dropped'));

@@ -49,6 +49,13 @@ describe('the credits’ cards', () => {
     expect(bought).toEqual({ id: 'credits:bought', title: 'Bought credits', line: '860 left', tone: 'ok' });
   });
 
+  it('leave out what a paid account has left of its free credit, and keep the ones support added for computers', () => {
+    const paid = (...restricted: Credits['restricted']) => creditCards(pro(496, 'ok', { restricted }), 'own', NOW).map((c) => [c.title, c.line]);
+    const month = ['Usage Credits', `496 of 500 left · Renews ${renews}`];
+    expect(paid({ left: 0.97, total: 1, kinds: ['computer'] })).toEqual([month]);
+    expect(paid({ left: 0.97, total: 1, kinds: ['computer'] }, { left: 20, total: 25, kinds: ['computer'] }, { left: 1, total: 1, kinds: ['computer'], endsAt: RENEWS })).toEqual([month, ['Added by support', '20 of 25 left'], ['Added by support', '1 of 1 left']]);
+  });
+
   it('show Free’s one credit', () => {
     expect(creditCards(free(0.62), 'own', NOW)).toEqual([{ id: 'credits:computer:0', title: 'Free credit', line: '0.62 of 1 left', used: 38, tone: 'ok' }]);
     expect(creditCards(free(0, 'empty'), 'own', NOW)[0]).toMatchObject({ used: 100, note: 'You’ve used your free credit. Choose a plan to keep going.', plans: true });

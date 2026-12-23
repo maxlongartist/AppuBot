@@ -8,7 +8,7 @@ import { machineParams, t, useT } from '../../lib/i18n';
 import { getState, ui, type PlansTarget } from '../../lib/store';
 import { busyKey, cancelPlanChange, changePlan, openBilling, previewPlanChange, useCloud } from '../cloud/cloudAccount';
 import { CloudSignIn } from '../cloud/CloudSignIn';
-import { loadCredits, useCredits } from '../brain/credits';
+import { openCredits, useCredits } from '../brain/credits';
 import { addComputer } from '../cloud/computers';
 import { InviteCard, SeatsDialog } from '../cloud/CloudTeams';
 import { Band, CloudTile, LinkRow, MacTile, PlanCardBox, QuietLink, RowIcon, ServerTile, TeamTile, type Fact } from '../cloud/PlanParts';
@@ -96,7 +96,7 @@ function OwnPlanCard({ view, phase, onChange, onYearly }: { view: CloudAccountVi
   const now = useNow();
   const busy = useCloud((s) => s.busy);
   const credits = useCredits();
-  useEffect(() => { void loadCredits(); }, []);
+  useEffect(() => { void openCredits(); }, []);
   const card = planCard(view, phase, now);
   const sub = view.account?.subscription;
   if (!card || !sub) return null;

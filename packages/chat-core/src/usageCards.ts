@@ -45,7 +45,7 @@ function creditNote(m: CreditMeter, c: Credits, reach: PlanReach, now: number): 
   return { note: t(m.tone === 'out' ? 'usage.card.creditsOut' : 'usage.card.creditsLow'), plans: true };
 }
 
-const CREDIT_TITLE = { month: 'credits.title', computer: 'credits.entry.free', other: 'credits.title' } as const;
+const creditTitle = (m: CreditMeter): string => t(m.free ? 'credits.entry.free' : m.id === 'computer' ? 'credits.entry.added' : 'credits.title');
 
 /** The month's credits, Free's one, and the ones bought. */
 export function creditCards(c: Credits, reach: PlanReach, now = Date.now()): UsageCard[] {
@@ -53,7 +53,7 @@ export function creditCards(c: Credits, reach: PlanReach, now = Date.now()): Usa
   return [
     ...creditMeters(c).map((m, i): UsageCard => ({
       id: `credits:${m.id}:${i}`,
-      title: t(CREDIT_TITLE[m.id]),
+      title: creditTitle(m),
       line: [creditsLeftOf(m), m.id === 'month' ? renewal : undefined].filter(Boolean).join(' · '),
       used: usedOf(m.left, m.total),
       tone: m.tone,

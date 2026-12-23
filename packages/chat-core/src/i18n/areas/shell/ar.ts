@@ -106,7 +106,6 @@ export default {
   'nav.account.support': 'الدعم',
   'nav.account.chat': 'دردش معنا',
   'nav.account.email': 'راسلنا',
-  'nav.help.report': 'الإبلاغ عن مشكلة',
   'nav.account.logOut': 'تسجيل الخروج',
   'app.error.generic': 'حدث خطأ ما',
   'app.error.tooLong': 'أطول من أن يُرسل. الحد {max} حرف.',

@@ -101,7 +101,6 @@ export default {
   'nav.account.support': 'Hỗ trợ',
   'nav.account.chat': 'Trò chuyện với chúng tôi',
   'nav.account.email': 'Gửi email cho chúng tôi',
-  'nav.help.report': 'Báo cáo sự cố',
   'nav.account.logOut': 'Đăng xuất',
   'app.error.generic': 'Đã xảy ra lỗi',
   'app.error.tooLong': 'Quá dài để gửi. Giới hạn là {max} ký tự.',

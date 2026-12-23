@@ -692,6 +692,7 @@ export default {
   'main.backup.failed': 'Backup fehlgeschlagen: {error}',
   'main.backup.damaged': 'Dieses Backup ist beschädigt.',
   'main.backup.notBackup': 'Das ist kein AppuBot-Backup.',
+  'main.backup.partial': 'In diesem Backup fehlt ein privater Bot einer anderen Person, daher kann es hier nicht wiederhergestellt werden.',
   'main.backup.wrongPassword': 'Falsches Passwort.',
   'main.backup.noPassword': 'Lege zuerst ein Backup-Passwort fest.',
   'main.cloudPages.tooBig': 'Diese Seite ist zu groß zum Aufbewahren.',

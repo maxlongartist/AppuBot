@@ -34,7 +34,7 @@ import {
   checkPasses, readAnswer, readYesNo, replyTextOf, runScope, stepFailure, usesModel, answersMessage, listensTo, originProblem, upstreamOf, valueProblemsText, valuesInto, workflowNodeProblem, workflowNodeText, type FieldValues,
 } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
-import { botsToRunFor, hasTeam, workflowBots } from '../memberAccess';
+import { anyoneSees, botsToRunFor, hasTeam, resting, workflowBots } from '../memberAccess';
 import { publicDoor } from '../mode';
 import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
@@ -307,7 +307,7 @@ export class WorkflowsService {
   private schedule(w: Workflow, emit = false): Workflow {
     this.unschedule(w.id);
     let nextRunAt: number | undefined;
-    if (this.started && w.enabled) {
+    if (this.started && w.enabled && !this.rests(w)) {
       for (const n of w.nodes) {
         if (n.kind !== 'trigger' || n.trigger.type !== 'schedule' || n.locked) continue;
         try {
@@ -329,10 +329,36 @@ export class WorkflowsService {
     return w;
   }
 
+  /** It uses a bot of a removed member's, has no bot and is theirs, or is seen by nobody here: it runs again when they are back. */
+  private rests(w: Pick<Workflow, 'id' | 'nodes'>): boolean {
+    const bots = workflowBots(w.nodes);
+    if (bots.some((id) => resting(this.ctx, this.ctx.s.bots.get(id))) || !anyoneSees(this.ctx, w)) return true;
+    const whose = this.whose(w.id);
+    return !bots.length && !!whose && publicDoor(this.ctx.deps) && this.ctx.s.devices.memberRemoved(whose);
+  }
+
+  /** Someone was removed or came back: what is scheduled follows, and what a removed one's bots were running stops. */
+  peopleChanged(): void {
+    if (!this.started) return;
+    for (const w of this.list()) this.schedule(w);
+    this.stopResting();
+  }
+
+  private stopResting(): void {
+    const resting = new Set(this.list().filter((w) => this.rests(w)).map((w) => w.id));
+    // the newest first: stopping one starts the next that waits
+    for (const r of [...this.allRuns()].reverse()) {
+      if (resting.has(r.workflowId) && ['queued', 'running', 'waiting'].includes(r.status)) {
+        try { this.cancelRun(r.id); } catch (e) { this.ctx.log.warn(`workflow ${r.workflowId}: stopping a run failed`, errMsg(e)); }
+      }
+    }
+  }
+
   /** A schedule trigger's time came (croner): a run from it, unless the computer is paused or the queue is full. */
   due(id: string, nodeId: string): void {
     const w = this.list().find((x) => x.id === id);
     if (!w) return;
+    if (this.rests(w)) { this.schedule(w); return; }
     try {
       if (!this.ctx.s.system.cloudWorking()) this.ctx.log.info(`workflow ${w.name} skipped: the computer is ${this.ctx.s.system.cloudState()}`);
       else { this.versionBeforeRun(w); this.enqueue(w, { trigger: 'schedule', from: nodeId, person: this.personOf(w) }); }
@@ -424,7 +450,7 @@ export class WorkflowsService {
     this.notePlace(m);
     let took = false;
     for (const w of this.list()) {
-      if (!w.enabled) continue;
+      if (!w.enabled || this.rests(w)) continue;
       for (const n of w.nodes) {
         if (n.kind !== 'trigger' || n.locked || !listensTo(n.trigger, m)) continue;
         const input = m.text.slice(0, WORKFLOW_TEXT_MAX);
@@ -699,6 +725,9 @@ export class WorkflowsService {
       }
     }
   }
+
+  /** the person a workflow (or a run) is kept for, as `Bot.memberId` names them; undefined where nobody is known */
+  whose(id: string): string | undefined { return this.peopleFile.get()[id]; }
 
   private setPerson(id: string, person: string | undefined): void {
     if (!publicDoor(this.ctx.deps)) return;
@@ -1038,6 +1067,7 @@ export class WorkflowsService {
     // an AppuBot Cloud computer starts and stops with its work: a scheduled run whose minute passed while it was asleep
     // or starting (within CATCH_UP_MS, as routines) runs now, once
     if (o.catchUp ?? !!this.ctx.deps.cloud) this.catchUp(o.now ?? Date.now());
+    this.stopResting();
     for (const r of this.allRuns()) {
       if (r.status !== 'running' && r.status !== 'waiting') continue;
       r.stepRuns.forEach((s, i) => {
@@ -1052,6 +1082,11 @@ export class WorkflowsService {
       this.advance(r.id);
     }
     for (const w of this.list()) this.pump(w.id);
+  }
+
+  /** what is in memory goes to disk (a copy of the data is about to be made) */
+  flush(): void {
+    for (const f of [this.file, this.runsFile, this.placesFile, this.foldersFile, this.versionsFile, this.peopleFile]) (f as JsonFile<unknown>).flush();
   }
 
   stop(): void {

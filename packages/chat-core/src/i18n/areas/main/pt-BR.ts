@@ -704,6 +704,7 @@ export default {
   'main.backup.failed': 'Falha no backup: {error}',
   'main.backup.damaged': 'Este backup está danificado.',
   'main.backup.notBackup': 'Este não é um backup do AppuBot.',
+  'main.backup.partial': 'Este backup não inclui o bot particular de outra pessoa, então não pode ser restaurado aqui.',
   'main.backup.wrongPassword': 'Senha incorreta.',
   'main.backup.noPassword': 'Defina primeiro uma senha de backup.',
   'main.cloudPages.tooBig': 'Essa página é grande demais para guardar.',

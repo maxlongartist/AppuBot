@@ -253,8 +253,11 @@ export interface StoredDirectApp {
   /** the app no longer takes the sign-in: connect it again */
   expired?: boolean;
 }
-/** `hidden`: a document's preview page, shown with its file and left out of the Files list */
-export interface FileRecord extends FileAttachment { storedPath: string; threadId?: string; createdAt: number; hidden?: boolean }
+/**
+ * `hidden`: a document's preview page, shown with its file and left out of the Files list. `person`: who made a file of
+ * no chat (an upload, a download), as `Bot.memberId` names them, on a computer several people use
+ */
+export interface FileRecord extends FileAttachment { storedPath: string; threadId?: string; createdAt: number; hidden?: boolean; person?: string }
 
 /** An archived chunk of a thread's older messages: `<n>.json` in its archive folder, with their time range. */
 export interface ArchiveRef { n: number; count: number; first: number; last: number }

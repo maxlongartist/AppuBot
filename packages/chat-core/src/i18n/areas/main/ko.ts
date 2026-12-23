@@ -698,6 +698,7 @@ export default {
   'main.backup.failed': '백업 실패: {error}',
   'main.backup.damaged': '이 백업이 손상되었습니다.',
   'main.backup.notBackup': 'AppuBot 백업이 아닙니다.',
+  'main.backup.partial': '이 백업에는 다른 사람의 비공개 봇이 빠져 있어 여기서 복원할 수 없습니다.',
   'main.backup.wrongPassword': '비밀번호가 틀렸습니다.',
   'main.backup.noPassword': '먼저 백업 비밀번호를 설정하세요.',
   'main.cloudPages.tooBig': '그 페이지는 너무 커서 저장할 수 없습니다.',

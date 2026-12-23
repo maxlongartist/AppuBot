@@ -704,6 +704,7 @@ export default {
   'main.backup.failed': 'ব্যাকআপ ব্যর্থ: {error}',
   'main.backup.damaged': 'এই ব্যাকআপ ক্ষতিগ্রস্ত।',
   'main.backup.notBackup': 'এটি AppuBot-এর ব্যাকআপ নয়।',
+  'main.backup.partial': 'এই ব্যাকআপে অন্য একজনের ব্যক্তিগত বট নেই, তাই এটি এখানে ফিরিয়ে আনা যাবে না।',
   'main.backup.wrongPassword': 'পাসওয়ার্ড ভুল।',
   'main.backup.noPassword': 'আগে একটি ব্যাকআপ পাসওয়ার্ড সেট করুন।',
   'main.cloudPages.tooBig': 'পেজটি রাখার জন্য অনেক বড়।',

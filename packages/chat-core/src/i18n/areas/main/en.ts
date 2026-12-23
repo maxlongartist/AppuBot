@@ -703,6 +703,7 @@ export const en = {
   'main.backup.noPassword': 'Set a backup password first.',
   'main.backup.wrongPassword': 'Wrong password.',
   'main.backup.notBackup': 'This isn’t an AppuBot backup.',
+  'main.backup.partial': 'This backup leaves out someone else’s private bot, so it can’t be restored here.',
   'main.backup.damaged': 'This backup is damaged.',
   'main.backup.failed': 'Backup failed: {error}',
   'main.backup.cantRestore': 'This computer can’t restore backups yet.',

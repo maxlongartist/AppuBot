@@ -19,6 +19,7 @@ import { inflateRawSync } from 'node:zlib';
 import { basename, dirname, join, normalize, sep } from 'node:path';
 import { BotBundleManifestSchema, BotSchema, LEVEL_MODE_ID, approvalLevel, CharacterSchema, MessageSchema, RoutineSchema, ThreadSchema, newId, type Bot, type BotBundleManifest, type BotExportInclude, type BotExportIncluded, type BotImportResult, type Character, type Exportable, type ExportableBot, type FileAttachment, type Message, type SharedSkill, type SharedSkillText, type Thread } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
+import { onTeam } from '../memberAccess';
 import type { FileRecord } from '../store';
 import { errMsg, RpcError } from '../util';
 import { userFilesOf } from '../userFiles';
@@ -183,7 +184,7 @@ export class BotBundleService {
         'Left out on purpose: agent keys and logins, the Vault, connected apps’ tokens, Telegram tokens.', '',
       ].join('\n')));
       await zip.finish();
-      const rec: FileRecord = { id, name, mimeType: 'application/zip', size: statSync(storedPath).size, url: `/files/${id}`, storedPath, createdAt: Date.now() };
+      const rec: FileRecord = { id, name, mimeType: 'application/zip', size: statSync(storedPath).size, url: `/files/${id}`, storedPath, createdAt: Date.now(), ...(bot.memberId || onTeam(this.ctx) ? { person: bot.memberId ?? '' } : {}) };
       this.ctx.store.files.update((l) => [...l, rec]);
       this.ctx.store.files.flush();
       const att = this.ctx.s.files.toAttachment(rec);

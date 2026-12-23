@@ -174,14 +174,15 @@ describe('a team member reaches only their own bots and shared ones', () => {
     return expect(bridge.messageBot(a, { bot: boBot.id, text: 'hi', wait: false })).rejects.toThrow(/No bot/);
   });
 
-  it('an admin may hand a removed member’s bot to someone, and nothing more of it', async () => {
+  it('an admin may hand a removed member’s shared bot to someone, and nothing more of it', async () => {
+    await bo.call('bots.update', { id: boBot.id, patch: { shared: true } });
     core.services.devices.revokeMember('acc_bo');
     expect(((await ada.call('bots.list')).result as Bot[]).map((b) => b.id)).toContain(boBot.id);
-    expect((await ada.call('threads.messages', { id: boThread })).error?.code).toBe('forbidden');
     expect((await ada.call('bots.update', { id: boBot.id, patch: { instructions: 'x' } })).error?.code).toBe('forbidden');
     expect((await cy.call('bots.update', { id: boBot.id, patch: { memberId: 'acc_cy' } })).error?.code).toBe('forbidden');
     expect((await ada.call('bots.update', { id: boBot.id, patch: { memberId: 'acc_ada' } })).ok).toBe(true);
     expect((await ada.call('threads.messages', { id: boThread })).ok).toBe(true);
+    expect((await ada.call('bots.update', { id: boBot.id, patch: { shared: false } })).ok).toBe(true);
   });
 });
 
@@ -472,11 +473,13 @@ describe('a notice reaches the people who may use the bot it is about', () => {
       await share(di, diBot, true);
       expect(await pressed(cy, id)).toBe('acc_di');
       await share(di, diBot, false);
-      // once removed, their own bot isn't used either, though the workflow goes on
+      // once removed, their own bot isn't used either, and their workflow starts by itself no more
       expect((await cy.call('bots.create', { name: 'Cy bot', providerId: 'claude-code' })).ok).toBe(true);
       expect(await due(id)).toBe('acc_cy2');
       core.services.devices.revokeMember('acc_cy2');
-      expect(await due(id)).toBe('Add a bot first');
+      const last = newest(id).id;
+      core.services.workflows.due(id, 'start');
+      expect(newest(id).id).toBe(last);
     });
   });
 

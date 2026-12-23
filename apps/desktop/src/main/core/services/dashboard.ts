@@ -24,6 +24,7 @@ import {
 } from '@appubot/protocol';
 import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
+import { callerOfBot, resting, seesCard } from '../memberAccess';
 import { JsonFile } from '../store';
 import { errMsg, RpcError } from '../util';
 import { userFilesOf } from '../userFiles';
@@ -273,6 +274,8 @@ export class DashboardService {
     this.timer.unref?.();
   }
 
+  flush(): void { this.file.flush(); }
+
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
@@ -287,6 +290,9 @@ export class DashboardService {
     if (!c) throw new RpcError('not_found', `No card "${id}" on the Dashboard`);
     return c;
   }
+  /** the bot that made a card (one just removed too, for its Undo) */
+  botOf(id: string): string | undefined { return (this.cards().find((c) => c.id === id) ?? this.removed.get(id)?.card)?.botId; }
+
   /** whether the person allowed the card's source as it is now */
   isAllowed(c: StoredCard): boolean {
     return !!c.source && this.file.get().allowed[c.id] === dashboardSourceKey(c.source);
@@ -441,6 +447,7 @@ export class DashboardService {
     for (const c of this.cards()) {
       if (this.running.size >= RUNNING_MAX) return;
       if (!c.source || this.running.has(c.id)) continue;
+      if (resting(this.ctx, this.ctx.s.bots.get(c.botId ?? ''))) { this.due.delete(c.id); continue; }
       if (!this.isAllowed(c)) { this.due.delete(c.id); continue; }
       let d = this.due.get(c.id);
       if (!d) {
@@ -496,7 +503,7 @@ export class DashboardService {
 
   /** `dashboard_list_cards`: each card in a line */
   agentList(a: AgentContext, id?: string): MethodResult<'agent.dashboard.list'> {
-    const cards = this.cards();
+    const cards = this.cards().filter((c) => this.botSees(a, c));
     const line = (c: StoredCard, whole: boolean) => {
       const where = `${c.w}×${c.h}, number ${cards.indexOf(c) + 1}`;
       const target = c.source && (c.source.kind === 'url' || c.botId === a.botId) ? ` ${c.source.target}` : '';
@@ -519,6 +526,11 @@ export class DashboardService {
     return { text: `${cards.length} of ${DASHBOARD_CARDS_MAX} card(s), ${DASHBOARD_COLUMNS} columns wide:\n${cards.map((c) => line(c, false)).join('\n')}` };
   }
 
+  /** whether a bot sees a card: its own, and one of a bot it may reach (`seesCard`) */
+  private botSees(a: AgentContext, c: StoredCard): boolean {
+    return c.botId === a.botId || seesCard(this.ctx, c, callerOfBot(this.ctx, this.ctx.s.bots.get(a.botId)));
+  }
+
   /** who made a card, as a bot reads it */
   private maker(a: AgentContext, c: StoredCard): string {
     if (!c.botId) return 'made by the user';
@@ -536,8 +548,10 @@ export class DashboardService {
 
   /** `dashboard_set_card`: a new card, or a change to one; its source, new or changed, waits for the person's Allow */
   agentSet(a: AgentContext, p: DashboardSetParams): MethodResult<'agent.dashboard.set'> {
-    const id = p.id?.trim() || newId('card');
+    let id = p.id?.trim() || newId('card');
     if (!CARD_ID.test(id)) throw new RpcError('invalid_params', 'A card id is letters, digits, - and _ (60 at most).');
+    // an id a card the bot can't see already has: its own card gets another
+    for (let n = 2, base = id.slice(0, 55); this.cards().some((c) => c.id === id && !this.botSees(a, c)); n++) id = `${base}-${n}`;
     const old = this.cards().find((c) => c.id === id);
     if (!old && this.cards().length >= DASHBOARD_CARDS_MAX) throw new RpcError('limit', `The Dashboard is full (${DASHBOARD_CARDS_MAX} cards). Remove one first.`);
     if (!p.title.trim()) throw new RpcError('invalid_params', 'A card needs a title.');
@@ -552,7 +566,7 @@ export class DashboardService {
     const size = this.sizeOf(p, old, data);
     const changedSource = !!source && (!old?.source || dashboardSourceKey(old.source) !== dashboardSourceKey(source));
     const now = this.now();
-    const anchor = p.before !== undefined ? this.cards().find((c) => c.id === p.before && c.id !== id) : undefined;
+    const anchor = p.before !== undefined ? this.cards().find((c) => c.id === p.before && c.id !== id && this.botSees(a, c)) : undefined;
     if (p.before !== undefined && !anchor) throw new RpcError('not_found', `No other card "${p.before}" to put it before`);
     const request = p.request === null ? undefined : p.request !== undefined ? p.request.trim().slice(0, DASHBOARD_REQUEST_MAX) || undefined : old?.request;
     const board = this.save((f) => {
@@ -570,8 +584,9 @@ export class DashboardService {
     });
     if (!source || changedSource) this.due.delete(id);
     const card = board.cards.find((c) => c.id === id)!;
-    const at = board.cards.findIndex((c) => c.id === id) + 1;
-    let text = `Card "${card.title}" (id ${id}) is on the Dashboard: ${card.w}×${card.h}, number ${at} of ${board.cards.length} in its order.${this.othersNote(a, old)}`;
+    const seen = board.cards.filter((c) => c.id === id || seesCard(this.ctx, c, callerOfBot(this.ctx, this.ctx.s.bots.get(a.botId))));
+    const at = seen.findIndex((c) => c.id === id) + 1;
+    let text = `Card "${card.title}" (id ${id}) is on the Dashboard: ${card.w}×${card.h}, number ${at} of ${seen.length} in its order.${this.othersNote(a, old)}`;
     if (old && old.kind === p.kind && (p.w === undefined && p.h === undefined) && (old.w !== card.w || old.h !== card.h)) text += ` It grew to ${card.w}×${card.h} to fit what it shows now.`;
     if (card.source) {
       const what = `${card.source.kind === 'url' ? 'reading' : 'running'} ${card.source.target} every ${minutes(card.source.everyS)}`;
@@ -591,6 +606,7 @@ export class DashboardService {
   /** `dashboard_remove_card` */
   agentRemove(a: AgentContext, id: string): MethodResult<'agent.dashboard.remove'> {
     const c = this.card(id);
+    if (!this.botSees(a, c)) throw new RpcError('not_found', `No card "${id}" on the Dashboard`);
     this.remove(id);
     return { text: `Removed "${c.title}" (id ${id}) from the Dashboard.${this.othersNote(a, c).replace('changed', 'removed')}` };
   }

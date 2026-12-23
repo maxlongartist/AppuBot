@@ -8,6 +8,7 @@ import type { Message as TgMessage } from 'grammy/types';
 import { VOICE_SPEAK_MAX_CHARS, type Thread, type FileAttachment, type Part, type QuestionForm } from '@appubot/protocol';
 import { botAvatarSvg, botFigure, botPhotoSvg, effortText, escapeHtml as esc, htmlToPlain, modeText, telegramChunks } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
+import { resting } from '../memberAccess';
 import { hosted } from '../mode';
 import type { StoredChannel, TelegramProfileSync } from '../store';
 import { errMsg, RpcError } from '../util';
@@ -100,7 +101,7 @@ export class TelegramRunner {
     if (!retry) this.retries = 0;
     await this.stop(false);
     const c = this.stored();
-    if (!c.enabled || !c.token) return;
+    if (!c.enabled || !c.token || resting(this.ctx, this.ctx.s.bots.get(c.botId ?? ''))) return;
     // tests give the core a fetch of their own (`deps.fetch`): Telegram's API goes through it too
     const bot = new TgBot(c.token, { client: { baseFetchConfig: { agent: telegramAgent }, ...(this.ctx.deps.fetch ? { fetch: this.ctx.deps.fetch } : {}) } });
     try {

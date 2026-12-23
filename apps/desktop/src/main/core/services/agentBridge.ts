@@ -10,7 +10,7 @@ import { mimeFromName, notFound, RpcError } from '../util';
 import { userFilesOf } from '../userFiles';
 import { cleanBotName, cleanBotTitle } from './bots';
 import { validateCron } from './routines';
-import { botMayReach } from '../memberAccess';
+import { botMayReach, callerOfBot, seesGroup } from '../memberAccess';
 import { machineParams, t } from '../i18n';
 
 /** Images a page may build in: each, and all together. */
@@ -73,16 +73,16 @@ export class AgentBridgeService {
   }
 
   private bot(a: AgentContext) { return this.ctx.s.bots.require(a.botId); }
-  /** the bots the caller may reach: on a team's computer its own person's and shared ones; elsewhere every bot */
+  /** the bots the caller may reach: on a team's computer shared ones, and its person's while it is private; elsewhere every bot */
   private reachable(a: AgentContext): Bot[] {
     const me = this.bot(a);
-    return this.ctx.s.bots.list().filter((b) => b.id === me.id || botMayReach(me, b));
+    return this.ctx.s.bots.list().filter((b) => b.id === me.id || botMayReach(this.ctx, me, b));
   }
   /** a bot the caller may reach, by id (`change`: one it may change too, its own person's, never only shared) */
   private reach(a: AgentContext, id: string, o: { change?: boolean } = {}): Bot {
     const me = this.bot(a);
     const bot = this.ctx.s.bots.get(id);
-    const ok = bot && (bot.id === me.id || (o.change ? (bot.memberId ?? '') === (me.memberId ?? '') : botMayReach(me, bot)));
+    const ok = bot && (bot.id === me.id || (botMayReach(this.ctx, me, bot) && (!o.change || (bot.memberId ?? '') === (me.memberId ?? ''))));
     if (!ok) throw new RpcError('not_found', `No bot "${id}". list_bots shows them.`);
     return bot;
   }
@@ -463,9 +463,10 @@ export class AgentBridgeService {
   }
 
   /** a group whose every bot the caller may reach (posting to it starts their turns) */
-  private reachesGroup(a: AgentContext, g: { botIds: string[] }): boolean {
+  private reachesGroup(a: AgentContext, g: { id: string; botIds: string[] }): boolean {
     const me = this.bot(a);
-    return g.botIds.every((id) => { const b = this.ctx.s.bots.get(id); return !b || b.id === me.id || botMayReach(me, b); });
+    if (!seesGroup(this.ctx, g, callerOfBot(this.ctx, me))) return false;
+    return g.botIds.every((id) => { const b = this.ctx.s.bots.get(id); return !b || b.id === me.id || botMayReach(this.ctx, me, b); });
   }
 
   /** Post to a group from the caller's own chat (in a group turn its reply is posted by itself). */

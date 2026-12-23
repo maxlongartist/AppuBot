@@ -704,6 +704,7 @@ export default {
   'main.backup.failed': 'Yedekleme başarısız: {error}',
   'main.backup.damaged': 'Bu yedek hasarlı.',
   'main.backup.notBackup': 'Bu bir AppuBot yedeği değil.',
+  'main.backup.partial': 'Bu yedekte başka birinin özel botu yok, bu yüzden burada geri yüklenemez.',
   'main.backup.wrongPassword': 'Yanlış parola.',
   'main.backup.noPassword': 'Önce bir yedek parolası ayarlayın.',
   'main.cloudPages.tooBig': 'Bu sayfa saklanamayacak kadar büyük.',

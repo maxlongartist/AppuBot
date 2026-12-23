@@ -716,6 +716,7 @@ export default {
   'main.backup.failed': 'Kopia nie powiodła się: {error}',
   'main.backup.damaged': 'Ta kopia zapasowa jest uszkodzona.',
   'main.backup.notBackup': 'To nie jest kopia zapasowa AppuBot.',
+  'main.backup.partial': 'W tej kopii nie ma prywatnego bota innej osoby, więc nie można jej tu przywrócić.',
   'main.backup.wrongPassword': 'Nieprawidłowe hasło.',
   'main.backup.noPassword': 'Najpierw ustaw hasło kopii zapasowej.',
   'main.cloudPages.tooBig': 'Ta strona jest za duża, by ją zachować.',

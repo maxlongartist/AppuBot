@@ -574,6 +574,9 @@ export class BotsService {
     if (next.providerId !== prev.providerId) this.ctx.s.promo?.botMoved(prev, next);
     // generated files follow the profile; a CLAUDE.md/AGENTS.md the user made their own stays theirs
     this.scaffold(next, false);
+    if (next.shared && !prev.shared) this.ctx.s.threads.dropLentCommands(id);
+    // who sees a workflow with it may have changed, and one nobody sees rests
+    if (!!next.shared !== !!prev.shared || next.memberId !== prev.memberId) this.ctx.s.workflows?.peopleChanged();
     this.ctx.bus.emit('bot.updated', next);
     // its main thread goes by its name
     const main = next.name !== prev.name ? this.ctx.s.threads.mainOf(id) : undefined;
@@ -610,6 +613,7 @@ export class BotsService {
     for (const t of this.ctx.s.threads.list({ limit: 100_000 }).filter((t) => t.botId === id)) await this.ctx.s.threads.delete(t.id, { withBot: true }).catch(() => undefined);
     for (const r of this.ctx.s.routines.list().filter((r) => r.botId === id)) this.ctx.s.routines.delete(r.id);
     this.ctx.s.dashboard.forgetBot(id);
+    this.ctx.s.past?.deleted(bot);
     this.ctx.store.bots.update((l) => l.filter((b) => b.id !== id));
     this.ctx.s.memory?.forget(id);
     if (deleteWorkspace && (bot.workspace.startsWith(this.ctx.paths.botsRoot) || this.placed(bot.workspace))) rmSync(bot.workspace, { recursive: true, force: true });

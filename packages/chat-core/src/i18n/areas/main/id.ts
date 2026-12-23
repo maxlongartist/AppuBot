@@ -698,6 +698,7 @@ export default {
   'main.backup.failed': 'Pencadangan gagal: {error}',
   'main.backup.damaged': 'Cadangan ini rusak.',
   'main.backup.notBackup': 'Ini bukan cadangan AppuBot.',
+  'main.backup.partial': 'Cadangan ini tidak memuat bot pribadi milik orang lain, jadi tidak bisa dipulihkan di sini.',
   'main.backup.wrongPassword': 'Kata sandi salah.',
   'main.backup.noPassword': 'Setel kata sandi cadangan dulu.',
   'main.cloudPages.tooBig': 'Halaman itu terlalu besar untuk disimpan.',

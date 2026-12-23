@@ -1,9 +1,9 @@
 /** RPC method table + role gating + hello snapshot. */
 import type { z } from 'zod';
-import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, heyAppuOn, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot } from '@appubot/protocol';
+import { ACP_REGISTRY, HEY_APPU_SETTINGS_DEFAULTS, VOICE_PCM_RATE, computerUseSupported, heyAppuIdle, heyAppuOn, providerBase, stripCitations, type MethodName, type MethodResult, type Methods, type Snapshot, type Thread } from '@appubot/protocol';
 import type { AgentContext, Role } from './auth';
 import type { CoreCtx } from './context';
-import { personFor } from './memberAccess';
+import { checked, personFor, seesChat, seesFile } from './memberAccess';
 import { RpcError } from './util';
 import { t } from './i18n';
 import { controlKey, type Watcher } from './services/liveView';
@@ -233,6 +233,8 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     const slot = on(p);
     return { ...rest, ...(slot ? { team: slot } : {}) };
   };
+  /** the chats the caller may read, where that is checked (a computer several people use) */
+  const chatsOf = (cx: CallCtx) => (checked(cx) ? (t: Thread) => seesChat(ctx, t, cx) : undefined);
   /** whose logins a device's call works with (a team member's own on a team's computer set so, §6.11; else the computer's) */
   const scopeOf = (cx: CallCtx): string => s.logins.scopeOfCall(cx);
   /** the connected apps of the caller's scope */
@@ -641,9 +643,9 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'connect.reset': () => s.connect.reset(),
     'pairing.cancel': () => s.devices.cancelPairing(),
 
-    'files.list': (p) => s.files.list({ threadId: p.threadId, botId: p.botId, limit: p.limit }),
-    'files.library': (p) => s.search.library(p),
-    'files.libraryPlaces': (p) => s.search.libraryPlaces(p.recentSince),
+    'files.list': (p, cx) => s.files.list({ threadId: p.threadId, botId: p.botId, limit: p.limit }, checked(cx) ? (f) => seesFile(ctx, f, cx) : undefined),
+    'files.library': (p, cx) => s.search.library(p, chatsOf(cx)),
+    'files.libraryPlaces': (p, cx) => s.search.libraryPlaces(p.recentSince, chatsOf(cx)),
     'files.picture': (p) => s.search.picture(p.messageId, p.part),
     'files.delete': (p) => s.files.remove(p.ids),
     'files.saveToDownloads': (p) => s.files.saveToDownloads(p.id),
@@ -725,13 +727,13 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'agent.routines.create': (p, cx) => s.agentBridge.createRoutine(agentCtx(cx), p),
     'agent.routines.update': (p, cx) => s.agentBridge.updateRoutine(agentCtx(cx), p.id, p.patch),
     'agent.routines.delete': (p, cx) => s.agentBridge.deleteRoutine(agentCtx(cx), p.id),
-    'agent.workflows.list': () => s.workflowTools.list(),
-    'agent.workflows.get': (p) => s.workflowTools.get(p.id),
+    'agent.workflows.list': (_p, cx) => s.workflowTools.list(agentCtx(cx)),
+    'agent.workflows.get': (p, cx) => s.workflowTools.get(agentCtx(cx), p.id),
     'agent.workflows.create': (p, cx) => s.workflowTools.create(agentCtx(cx), p),
     'agent.workflows.update': (p, cx) => s.workflowTools.update(agentCtx(cx), p.id, p.patch),
     'agent.workflows.edit': (p, cx) => s.workflowChat.edit(agentCtx(cx), p),
     'agent.workflows.run': (p, cx) => s.workflowTools.run(agentCtx(cx), p),
-    'agent.workflows.runs': (p) => s.workflowTools.runs(p.id, p.limit),
+    'agent.workflows.runs': (p, cx) => s.workflowTools.runs(agentCtx(cx), p.id, p.limit),
     'agent.library.folders': (p, cx) => s.libraryTools.folders(agentCtx(cx), p),
     'agent.library.organize': (p, cx) => s.libraryTools.organize(agentCtx(cx), p),
     'agent.bots.message': (p, cx) => s.agentBridge.messageBot(agentCtx(cx), { ...p, text: stripCitations(p.text) }),
@@ -769,7 +771,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'promo.use': (p) => s.promo.useBot(p.botId, p.on),
     'system.checkForUpdate': () => s.appUpdate.check(),
     'system.installUpdate': () => s.appUpdate.install(),
-    'usage.summary': (p) => s.usage.summary(p.range, p.scope, undefined, p.bot),
+    'usage.summary': (p, cx) => s.usage.summary(p.range, p.scope, undefined, p.bot, checked(cx) ? cx : undefined),
     'storage.summary': () => s.storage.summary(),
     'storage.clean': () => s.storage.clean(),
     'storage.list': async (p, cx) => ({ entries: await s.storage.list(p.part, cx) }),
@@ -779,8 +781,8 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'backup.configure': (p) => s.backup.configure(p),
     'backup.run': () => s.backup.run(),
     'backup.delete': (p) => s.backup.delete(p.id),
-    'backup.download': (p) => s.backup.download(p.id),
-    'backup.restore': (p) => s.backup.restore(p),
+    'backup.download': (p, cx) => s.backup.download(p.id, cx),
+    'backup.restore': (p, cx) => s.backup.restore(p, cx),
 
     // the first switch-on asks for the Mac's password, so only the Mac itself can do that part
     'power.setLidClosed': (p, cx) => s.power.setLidClosed(p.on, { forgetRule: p.forgetRule, onMac: cx.role === 'owner' }),
@@ -858,9 +860,9 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'credits.get': () => { throw new RpcError('unknown_method', 'Unknown method credits.get'); },
     'credits.history': () => { throw new RpcError('unknown_method', 'Unknown method credits.history'); },
     'cloudAccount.serverConnection': (p) => s.cloudAccount.serverConnection(p.computer),
-    'cloud.export': async () => {
+    'cloud.export': async (_p, cx) => {
       if (!ctx.deps.cloud) throw new RpcError('unsupported', t('main.handlers.exportCloudOnly'));
-      const r = await s.cloudExport.export();
+      const r = await s.cloudExport.export(cx);
       return { fileId: r.id, name: r.name, size: r.size };
     },
 
@@ -869,7 +871,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'voice.models.cancel': (p) => s.voice.cancel(p.id),
     'voice.models.remove': (p) => s.voice.remove(p.id),
     'voice.prepare': (p) => s.voice.prepare(p.only),
-    'voice.transcribe': async (p) => {
+    'voice.transcribe': async (p, cx) => {
       const audio = Buffer.from(p.audio, 'base64');
       const r = await s.voice.transcribe({ audio: new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength), format: p.format, mimeType: p.mimeType, language: p.language });
       if (!p.keep) return r;
@@ -879,7 +881,7 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
       const ext = p.format === 'ogg' || ogg ? 'ogg' : extForMime(p.mimeType);
       const mime = p.format === 'ogg' || ogg ? 'audio/ogg' : p.mimeType || 'application/octet-stream';
       const bytes = ogg ? encodeOggOpus(new Int16Array(audio.buffer, audio.byteOffset, audio.byteLength >> 1), VOICE_PCM_RATE) : new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength);
-      const recording = s.files.upload(bytes, `voice-${new Date().toISOString().replace(/[:.]/g, '-')}.${ext}`, mime);
+      const recording = s.files.upload(bytes, `voice-${new Date().toISOString().replace(/[:.]/g, '-')}.${ext}`, mime, undefined, personFor(cx));
       return { ...r, recording };
     },
     'voice.warm': (p) => s.voice.warm(p.only),

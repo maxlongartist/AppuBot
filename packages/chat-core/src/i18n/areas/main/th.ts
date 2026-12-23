@@ -698,6 +698,7 @@ export default {
   'main.backup.failed': 'สำรองข้อมูลไม่สำเร็จ: {error}',
   'main.backup.damaged': 'ข้อมูลสำรองนี้เสียหาย',
   'main.backup.notBackup': 'นี่ไม่ใช่ข้อมูลสำรองของ AppuBot',
+  'main.backup.partial': 'ข้อมูลสำรองนี้ไม่มีบอทส่วนตัวของคนอื่น จึงกู้คืนที่นี่ไม่ได้',
   'main.backup.wrongPassword': 'รหัสผ่านไม่ถูกต้อง',
   'main.backup.noPassword': 'ตั้งรหัสผ่านสำรองข้อมูลก่อน',
   'main.cloudPages.tooBig': 'หน้านั้นใหญ่เกินกว่าจะเก็บไว้ได้',

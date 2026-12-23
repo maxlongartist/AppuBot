@@ -728,6 +728,7 @@ export default {
   'main.backup.failed': 'فشل النسخ الاحتياطي: {error}',
   'main.backup.damaged': 'هذه النسخة الاحتياطية تالفة.',
   'main.backup.notBackup': 'هذا ليس نسخة احتياطية من AppuBot.',
+  'main.backup.partial': 'لا تتضمن هذه النسخة الاحتياطية روبوتًا خاصًا بشخص آخر، لذا لا يمكن استعادتها هنا.',
   'main.backup.wrongPassword': 'كلمة المرور خاطئة.',
   'main.backup.noPassword': 'عيّن كلمة مرور للنسخ الاحتياطي أولًا.',
   'main.cloudPages.tooBig': 'هذه الصفحة أكبر من أن تُحفظ.',

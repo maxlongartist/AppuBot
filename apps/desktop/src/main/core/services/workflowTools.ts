@@ -8,6 +8,7 @@ import { AgentWorkflowNodeSchema, WORKFLOW_NODE_SIZE, WORKFLOW_OUTPUT_MAX, newId
 import { cronToHuman, feedsOf, workflowNodeProblem } from '@appubot/chat-core';
 import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
+import { botMayReach, callerOfBot, seesRun, seesWorkflow } from '../memberAccess';
 import { RpcError } from '../util';
 import { t } from '../i18n';
 import { shapeOf, stepName } from './workflows';
@@ -40,8 +41,14 @@ export class WorkflowTools {
 
   private botName = (id: string): string | undefined => this.ctx.s.bots.get(id)?.name;
 
-  private workflow(id: string): Workflow {
-    const w = this.ctx.s.workflows.list().find((x) => x.id === id);
+  /** the workflows a bot sees: those with only bots it may reach */
+  private seen(a: AgentContext): Workflow[] {
+    const who = callerOfBot(this.ctx, this.ctx.s.bots.require(a.botId));
+    return this.ctx.s.workflows.list().filter((w) => seesWorkflow(this.ctx, w, who));
+  }
+
+  private workflow(a: AgentContext, id: string): Workflow {
+    const w = this.seen(a).find((x) => x.id === id);
     if (!w) throw new RpcError('not_found', `No workflow ${id}. list_workflows shows them.`);
     return w;
   }
@@ -57,7 +64,8 @@ export class WorkflowTools {
    * (each step joined to the one before when it gave none).
    */
   private board(a: AgentContext, given: MethodParams<'agent.workflows.create'>['nodes'], givenEdges?: MethodParams<'agent.workflows.create'>['edges']): { nodes: WorkflowNode[]; edges: WorkflowEdge[] } {
-    const bots = this.ctx.s.bots.list();
+    const me = this.ctx.s.bots.require(a.botId);
+    const bots = this.ctx.s.bots.list().filter((b) => b.id === me.id || botMayReach(this.ctx, me, b));
     const parsed = AgentWorkflowNodeSchema.array().parse(given).map((n) => ({ ...n, id: n.id ?? newId('wfn') }));
     const edges: WorkflowEdge[] = (givenEdges ?? parsed.slice(1).map((n, i): Pick<WorkflowEdge, 'from' | 'to' | 'branch'> => ({ from: parsed[i]!.id, to: n.id }))).map((e) => ({ id: newId('wfe'), from: e.from, to: e.to, ...(e.branch ? { branch: e.branch } : {}) }));
     const depth = new Map<string, number>();
@@ -120,13 +128,13 @@ export class WorkflowTools {
     return `- ${w.name} (id ${w.id}): ${triggers.length ? triggers.join(' / ') : 'no trigger'}, ${w.enabled ? 'on' : 'paused'}, ${steps} step${steps === 1 ? '' : 's'}${last}${next}`;
   }
 
-  list(): MethodResult<'agent.workflows.list'> {
-    const l = this.ctx.s.workflows.list();
+  list(a: AgentContext): MethodResult<'agent.workflows.list'> {
+    const l = this.seen(a);
     return { text: l.length ? l.map((w) => this.line(w)).join('\n') : 'No workflows yet.' };
   }
 
-  get(id: string): MethodResult<'agent.workflows.get'> {
-    const w = this.workflow(id);
+  get(a: AgentContext, id: string): MethodResult<'agent.workflows.get'> {
+    const w = this.workflow(a, id);
     const bots = [...new Set(w.nodes.flatMap((n) => (n.kind === 'agent' && n.botId ? [n.botId] : [])))].map((b) => `${this.botName(b) ?? '(a bot that is gone)'} = ${b}`);
     const problems = w.nodes.flatMap((n) => { const p = workflowNodeProblem(n, this.botName, feedsOf(w.edges, n.id).length > 0); return p ? [`${stepName(n)} (${n.id}) can't run: ${p}`] : []; });
     const json = JSON.stringify({ name: w.name, enabled: w.enabled, nodes: w.nodes, edges: w.edges.map((e) => ({ from: e.from, to: e.to, ...(e.branch ? { branch: e.branch } : {}) })) }, null, 2);
@@ -146,7 +154,7 @@ export class WorkflowTools {
 
   async update(a: AgentContext, id: string, patch: MethodParams<'agent.workflows.update'>['patch']): Promise<MethodResult<'agent.workflows.update'>> {
     this.notInStep(a);
-    const w = this.workflow(id);
+    const w = this.workflow(a, id);
     const board = patch.nodes ? this.board(a, patch.nodes, patch.edges ?? w.edges.map((e) => ({ from: e.from, to: e.to, ...(e.branch ? { branch: e.branch } : {}) })).filter((e) => patch.nodes!.some((n) => n.id === e.from) && patch.nodes!.some((n) => n.id === e.to))) : patch.edges ? { nodes: w.nodes, edges: this.board(a, w.nodes as MethodParams<'agent.workflows.create'>['nodes'], patch.edges).edges } : undefined;
     const lines: string[] = [];
     if (board && shapeOf(board.nodes, board.edges) !== shapeOf(w.nodes, w.edges)) lines.push(`${t('main.agentBridge.label.steps')}:`, ...this.lines(board.nodes, board.edges));
@@ -163,7 +171,7 @@ export class WorkflowTools {
   }
 
   async run(a: AgentContext, p: MethodParams<'agent.workflows.run'>): Promise<MethodResult<'agent.workflows.run'>> {
-    const w = this.workflow(p.id);
+    const w = this.workflow(a, p.id);
     const input = p.input?.trim() || undefined;
     if (p.dryRun) {
       const r = this.ctx.s.workflows.run(w.id, { dryRun: true, ...(input ? { input } : {}) });
@@ -182,9 +190,10 @@ export class WorkflowTools {
     return { runId: r.id, text: `${r.status === 'queued' ? `Run #${r.number} of ${w.name} waits its turn (${ahead} ahead).` : `Run #${r.number} of ${w.name} started.`} list_workflow_runs shows how it goes.` };
   }
 
-  runs(id: string, limit = 3): MethodResult<'agent.workflows.runs'> {
-    const w = this.workflow(id);
-    const runs = this.ctx.s.workflows.runs(w.id, limit);
+  runs(a: AgentContext, id: string, limit = 3): MethodResult<'agent.workflows.runs'> {
+    const w = this.workflow(a, id);
+    const who = callerOfBot(this.ctx, this.ctx.s.bots.require(a.botId));
+    const runs = this.ctx.s.workflows.runs(w.id).filter((r) => seesRun(this.ctx, r, who)).slice(0, limit);
     return { text: runs.length ? runs.map((r) => this.account(r)).join('\n\n') : `${w.name} hasn't run yet.` };
   }
 

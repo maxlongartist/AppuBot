@@ -704,6 +704,7 @@ export default {
   'main.backup.failed': 'Back-up mislukt: {error}',
   'main.backup.damaged': 'Deze back-up is beschadigd.',
   'main.backup.notBackup': 'Dit is geen AppuBot-back-up.',
+  'main.backup.partial': 'In deze back-up ontbreekt een privébot van iemand anders, dus je kunt hem hier niet terugzetten.',
   'main.backup.wrongPassword': 'Verkeerd wachtwoord.',
   'main.backup.noPassword': 'Stel eerst een back-upwachtwoord in.',
   'main.cloudPages.tooBig': 'Die pagina is te groot om te bewaren.',

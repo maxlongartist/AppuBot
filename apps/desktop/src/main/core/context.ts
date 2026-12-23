@@ -56,6 +56,7 @@ import type { VoiceEngine, VoiceRuntime, VoiceService } from './services/voice';
 import type { CodexCli, LiveCallService } from './services/liveCall';
 import type { Embedder } from './services/memoryEmbedder';
 import type { MemorySearchService } from './services/memorySearch';
+import type { BotPastService } from './services/botPast';
 import type { MessageSearchService } from './services/messageSearch';
 import type { LibraryFoldersService } from './services/libraryFolders';
 import type { TodayDigestService } from './services/todayDigest';
@@ -498,6 +499,8 @@ export interface Services {
   memory: MemorySearchService;
   /** search across every chat's messages (`services/messageSearch.ts`) */
   search: MessageSearchService;
+  /** whose the bots that are gone were, and what they were in (`services/botPast.ts`) */
+  past: BotPastService;
   /** the Library's folders (`services/libraryFolders.ts`) */
   libraryFolders: LibraryFoldersService;
   /** the morning notification of what the bots did (`services/todayDigest.ts`) */

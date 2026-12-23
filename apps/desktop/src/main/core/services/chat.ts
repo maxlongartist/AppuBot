@@ -21,6 +21,7 @@ import { AGENT_IMAGE_TYPES, FollowUpsStream, agentDisplayName, approvalTitle, as
 import { elicitationContent, permissionChoice, toOfferedMode } from '@appubot/agent-runtime';
 import type { ElicitationAnswer, ElicitationAsk, PermissionAsk, PromptBlock, RuntimeHooks, SessionInfo, TurnOp } from '@appubot/agent-runtime';
 import type { CoreCtx } from '../context';
+import { notYours, resting } from '../memberAccess';
 import type { Role } from '../auth';
 import { systemDirOf } from '../context';
 import type { FileRecord } from '../store';
@@ -420,6 +421,8 @@ export class ChatService {
     }
     const thread = this.target(p);
     const bot = this.ctx.s.bots.require(thread.botId);
+    // a removed member's bot runs nothing until they are back
+    if (resting(this.ctx, bot)) throw notYours();
     const text = p.text ?? '';
     const attachments: FileRecord[] = (p.attachments ?? []).map((a) => {
       const rec = this.ctx.s.files.getRecord(a.id);
@@ -520,6 +523,7 @@ export class ChatService {
   }
 
   private start(threadId: string, job: Job): void {
+    if (resting(this.ctx, this.ctx.s.bots.get(this.ctx.s.threads.get(threadId)?.botId ?? ''))) { this.markUnread(threadId, job); return; }
     const run = this.run(threadId);
     if (this.closing || run.held) { run.queue.push(job); return; }
     if (!run.inflight) { void this.runTurn(run, job); return; }
@@ -1125,7 +1129,9 @@ export class ChatService {
     if (!held) return;
     clearTimeout(held.timer);
     run.held = undefined;
-    if (!this.ctx.s.threads.get(run.threadId)) return;
+    const thread = this.ctx.s.threads.get(run.threadId);
+    if (!thread) return;
+    if (resting(this.ctx, this.ctx.s.bots.get(thread.botId))) { this.ctx.s.threads.update(thread.id, { held: undefined }, false); this.markUnread(thread.id, held.job); return; }
     if (run.inflight || this.closing) run.queue.unshift(held.job);
     else void this.runTurn(run, held.job);
   }
@@ -1232,7 +1238,7 @@ export class ChatService {
       modelOptions: back?.modelOptions ?? [],
       efforts: threads.knownEfforts(to.providerId, to.modelId),
       fallback,
-      ...(sameAgent ? {} : { acpSessionId: undefined, modes: known?.modes ?? [], models: known?.models ?? [], commands: known?.commands ?? [], fastAvailable: known?.fastAvailable ?? false }),
+      ...(sameAgent ? {} : { acpSessionId: undefined, modes: known?.modes ?? [], models: known?.models ?? [], commands: threads.lentCommands(bot, known), fastAvailable: known?.fastAvailable ?? false }),
     }, false);
     if (run.sessionId) {
       if (sameAgent) run.restart = true;
@@ -2438,6 +2444,15 @@ export class ChatService {
     if (this.ctx.s.threads.get(threadId)?.acpSessionId) this.ctx.s.threads.update(threadId, { acpSessionId: undefined }, false);
   }
 
+  /** Someone was removed: what their bots were doing stops, and their agents close. Their chats stay as they are. */
+  async peopleChanged(): Promise<void> {
+    const theirs = [...this.runs.keys()].filter((id) => resting(this.ctx, this.ctx.s.bots.get(this.ctx.s.threads.get(id)?.botId ?? '')));
+    await Promise.all(theirs.map(async (id) => {
+      await this.cancel(id).catch((e) => this.ctx.log.warn(`stopping ${id} failed`, errMsg(e)));
+      await this.closeThread(id);
+    }));
+  }
+
   async closeThread(threadId: string): Promise<void> {
     const run = this.runs.get(threadId);
     if (!run) return;
@@ -2463,7 +2478,7 @@ export class ChatService {
     for (const t of threads.list({ limit: 10_000 }).filter((x) => x.botId === bot.id && (x.providerId !== bot.providerId || x.fallback))) {
       threads.update(t.id, {
         providerId: bot.providerId, acpSessionId: undefined, fallback: undefined, startError: undefined, modeId: bot.modeId, modelId: bot.modelId, effortId: bot.effort, fast: bot.fast, modelOptions: bot.modelOptions ?? [],
-        modes: known?.modes ?? [], models: known?.models ?? [], efforts: threads.knownEfforts(bot.providerId, bot.modelId), fastAvailable: known?.fastAvailable ?? false, commands: known?.commands ?? [],
+        modes: known?.modes ?? [], models: known?.models ?? [], efforts: threads.knownEfforts(bot.providerId, bot.modelId), fastAvailable: known?.fastAvailable ?? false, commands: threads.lentCommands(bot, known),
       }, false);
       const run = this.runs.get(t.id);
       if (!run || run.inflight || !run.sessionId) continue;

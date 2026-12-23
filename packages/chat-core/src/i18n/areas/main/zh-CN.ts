@@ -698,6 +698,7 @@ export default {
   'main.backup.failed': '备份失败：{error}',
   'main.backup.damaged': '此备份已损坏。',
   'main.backup.notBackup': '这不是 AppuBot 备份。',
+  'main.backup.partial': '此备份不含他人的私有机器人，因此无法在这里恢复。',
   'main.backup.wrongPassword': '密码错误。',
   'main.backup.noPassword': '请先设置备份密码。',
   'main.cloudPages.tooBig': '该页面太大，无法保存。',

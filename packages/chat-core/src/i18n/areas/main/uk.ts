@@ -716,6 +716,7 @@ export default {
   'main.backup.failed': 'Не вдалося створити копію: {error}',
   'main.backup.damaged': 'Ця копія пошкоджена.',
   'main.backup.notBackup': 'Це не резервна копія AppuBot.',
+  'main.backup.partial': 'У цій копії немає приватного бота іншої людини, тому відновити її тут не можна.',
   'main.backup.wrongPassword': 'Хибний пароль.',
   'main.backup.noPassword': 'Спершу задайте пароль копії.',
   'main.cloudPages.tooBig': 'Сторінка завелика, щоб її зберегти.',

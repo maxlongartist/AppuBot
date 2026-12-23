@@ -698,6 +698,7 @@ export default {
   'main.backup.failed': 'Sao lưu thất bại: {error}',
   'main.backup.damaged': 'Bản sao lưu này bị hỏng.',
   'main.backup.notBackup': 'Đây không phải bản sao lưu AppuBot.',
+  'main.backup.partial': 'Bản sao lưu này thiếu bot riêng của người khác nên không thể khôi phục ở đây.',
   'main.backup.wrongPassword': 'Sai mật khẩu.',
   'main.backup.noPassword': 'Hãy đặt mật khẩu sao lưu trước.',
   'main.cloudPages.tooBig': 'Trang đó quá lớn để lưu giữ.',

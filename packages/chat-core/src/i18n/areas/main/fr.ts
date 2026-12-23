@@ -692,6 +692,7 @@ export default {
   'main.backup.failed': 'Échec de la sauvegarde : {error}',
   'main.backup.damaged': 'Cette sauvegarde est endommagée.',
   'main.backup.notBackup': 'Ce n’est pas une sauvegarde AppuBot.',
+  'main.backup.partial': 'Il manque à cette sauvegarde le bot privé d’une autre personne : elle ne peut pas être restaurée ici.',
   'main.backup.wrongPassword': 'Mot de passe incorrect.',
   'main.backup.noPassword': 'Définissez d’abord un mot de passe de sauvegarde.',
   'main.cloudPages.tooBig': 'Cette page est trop grande pour être conservée.',

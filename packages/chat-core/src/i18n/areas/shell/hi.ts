@@ -919,6 +919,7 @@ export default {
   'agents.model.off': 'बंद',
   'agents.model.signedOut': 'साइन आउट',
   'agents.model.signIn': '{agent} में साइन इन करें',
+  'agents.model.connectPlan': 'AI प्लान कनेक्ट करें',
   'agents.model.fast': 'फ़ास्ट मोड',
   'agents.model.effort': 'गहराई',
   'agents.model.noLevels': 'गहराई के कोई स्तर नहीं',

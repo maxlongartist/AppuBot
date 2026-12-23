@@ -919,6 +919,7 @@ export default {
   'agents.model.off': 'Kapalı',
   'agents.model.signedOut': 'Oturum kapalı',
   'agents.model.signIn': '{agent} hesabında oturum aç',
+  'agents.model.connectPlan': 'Yapay zekâ planı bağla',
   'agents.model.fast': 'Hızlı mod',
   'agents.model.effort': 'Çaba',
   'agents.model.noLevels': 'Çaba düzeyi yok',

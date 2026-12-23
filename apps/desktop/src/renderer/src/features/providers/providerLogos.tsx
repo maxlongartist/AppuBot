@@ -3,8 +3,8 @@
  * the text colour so they flip with the theme. Custom agents get their initials.
  */
 import type { Provider } from '@appubot/protocol';
-import { connectionMark, providerInitials, providerMark, type ProviderMark as Mark } from '@appubot/chat-core';
-import { Icon, cn } from '../../components/ui';
+import { CLOUD_AI_ID, connectionMark, providerInitials, providerMark, type ProviderMark as Mark } from '@appubot/chat-core';
+import { FlatLogo, Icon, cn } from '../../components/ui';
 import { Server, Terminal } from '../../components/ui/icons';
 
 /** The bare mark, `size` px square (nothing for agents without one). */
@@ -59,6 +59,8 @@ export function AddMark({ mark, name, size = 28, className }: { mark: { agentId?
 /** The mark on a tile (rows, onboarding); a registry agent's own icon, else initials for custom agents. */
 export function ProviderMark({ provider, size = 36, className }: { provider: Pick<Provider, 'id' | 'name'> & { iconSvg?: string }; size?: number; className?: string }) {
   const mark = providerMark(provider.id);
+  // AppuBot AI's mark is a tile already
+  if (provider.id === CLOUD_AI_ID) return <FlatLogo size={size} className={cn('rounded-[10px]', className)} />;
   return (
     <span className={cn(TILE, className)} style={{ width: size, height: size }}>
       {mark ? (

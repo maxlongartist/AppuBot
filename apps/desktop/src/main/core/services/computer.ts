@@ -227,6 +227,8 @@ export class ComputerService {
    * raised, real input) and take turns on it; there is no background mode there. A person steps in through live view.
    */
   get onScreenOnly(): boolean { return !!this.ctx.deps.cloud; }
+  /** several bots share this screen, one at a time (not a bot's own, nor the one of a computer that is one bot's) */
+  private get takesTurns(): boolean { return this.onScreenOnly && !this.own && !this.ctx.deps.oneBot; }
   /** background mode as it applies here (never on your AppuBot computer) */
   private get background(): boolean { return !this.onScreenOnly && this.cfg.background; }
 
@@ -462,7 +464,7 @@ export class ComputerService {
         if (stopped || over?.()) throw new RpcError('stopped', TURN_ENDED);
         const c = this.control.current();
         const idle = this.screenIdleMs ?? SCREEN_IDLE_MS;
-        const other = this.onScreenOnly && !this.own && this.lease && this.lease.threadId !== threadId && Date.now() - this.lease.lastAt < idle ? this.lease : null;
+        const other = this.takesTurns && this.lease && this.lease.threadId !== threadId && Date.now() - this.lease.lastAt < idle ? this.lease : null;
         if (!c && !other) break;
         const kind: ScreenWait['for'] = c ? 'control' : 'screen';
         const who = c ? c.name : this.botName(other!.threadId);
@@ -492,7 +494,7 @@ export class ComputerService {
       const got = this.actors.acquire({ kind: 'bot', name: this.botName(threadId), threadId });
       if (!got.ok) throw new RpcError('screen_busy', `${got.holder.name} is using the computer. Try again in a while.`);
     }
-    if (this.onScreenOnly && !this.own) {
+    if (this.takesTurns) {
       const fresh = this.lease?.threadId !== threadId;
       this.lease = { threadId, lastAt: Date.now() };
       if (fresh) this.emitStatus();

@@ -919,6 +919,7 @@ export default {
   'agents.model.off': 'Uit',
   'agents.model.signedOut': 'Afgemeld',
   'agents.model.signIn': 'Aanmelden bij {agent}',
+  'agents.model.connectPlan': 'AI-abonnement koppelen',
   'agents.model.fast': 'Snelle modus',
   'agents.model.effort': 'Inspanning',
   'agents.model.noLevels': 'Geen inspanningsniveaus',

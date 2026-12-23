@@ -957,6 +957,7 @@ export default {
   'agents.model.off': 'Wył.',
   'agents.model.signedOut': 'Wylogowano',
   'agents.model.signIn': 'Zaloguj się do {agent}',
+  'agents.model.connectPlan': 'Połącz plan AI',
   'agents.model.fast': 'Tryb szybki',
   'agents.model.effort': 'Wysiłek',
   'agents.model.noLevels': 'Brak poziomów wysiłku',

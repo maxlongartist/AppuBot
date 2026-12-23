@@ -85,6 +85,23 @@ export async function kvKeys(): Promise<string[]> {
   });
 }
 
+/** the Marketplace's lists are read once in this long, however often its page opens */
+const LIST_KEPT_MS = 30 * 60_000;
+/** a list this host doesn't have (one with no site beside the app) isn't asked for again for this long */
+const LIST_MISSING_MS = 5 * 60_000;
+const lists = new Map<string, { until: number; body: Promise<unknown> }>();
+class NoSuchList extends Error {}
+
+function keptList(path: string, read: (path: string) => Promise<unknown>): Promise<unknown> {
+  const have = lists.get(path);
+  if (have && Date.now() < have.until) return have.body;
+  const entry = { until: Date.now() + LIST_KEPT_MS, body: read(path) };
+  lists.set(path, entry);
+  // a failure that may pass (offline, the site down) is asked again the next time
+  entry.body.catch((e: unknown) => { entry.until = e instanceof NoSuchList ? Date.now() + LIST_MISSING_MS : 0; });
+  return entry.body;
+}
+
 const noop = () => undefined;
 const off = () => noop;
 
@@ -149,11 +166,12 @@ export function createWebNative(version: string): AppuBotDesktopApi {
       const { BOT_SLUG, parseBotFile, parseDirectoryIndex, parseSkillsIndex } = await import('@appubot/protocol');
       const read = async (path: string) => {
         const res = await fetch(path, { cache: 'no-cache', credentials: 'omit' });
+        if (res.status === 404) throw new NoSuchList('HTTP 404');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<unknown>;
       };
-      if (req.kind === 'index') return parseDirectoryIndex(await read('/bots/index.json').catch(() => read('/directory/index.json')));
-      if (req.kind === 'skills') return parseSkillsIndex(await read('/skills/index.json'));
+      if (req.kind === 'index') return parseDirectoryIndex(await keptList('/bots/index.json', read).catch(() => keptList('/directory/index.json', read)));
+      if (req.kind === 'skills') return parseSkillsIndex(await keptList('/skills/index.json', read));
       const slug = String(req.slug ?? '');
       if (!BOT_SLUG.test(slug)) throw new Error('not a directory slug');
       if (req.kind === 'bot') return parseBotFile(await read(`/directory/${slug}.appubot`));

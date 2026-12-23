@@ -1067,6 +1067,13 @@ export const Methods = {
     }),
     result: z.object({ ok: z.literal(true), theme: z.string(), name: z.string(), mode: z.enum(['system', 'light', 'dark']) }),
   },
+  /** the person's own devices a bot of an AppuBot Cloud computer may work on now, in words */
+  'agent.devices.list': { params: Empty, result: z.object({ text: z.string() }) },
+  /** one thing done on one of them: a tool by its name with that tool's own input, checked where it is run. No `device`: a file of the chat brought to the bot's own computer */
+  'agent.devices.use': {
+    params: z.object({ device: z.string().min(1).max(200).optional(), tool: z.string().min(1).max(60), input: z.record(z.string(), z.unknown()).default({}) }),
+    result: z.object({ text: z.string(), isError: z.literal(true).optional(), image: z.object({ mimeType: z.string(), data: z.string() }).optional() }),
+  },
   'agent.sendFile': { params: z.object({ path: z.string(), caption: z.string().optional() }), result: FileAttachmentSchema },
   /** A visual reply: self-contained HTML shown in the chat (`page` part); local images by path are built in. */
   'agent.showPage': { params: z.object({ title: z.string().min(1).max(120), html: z.string().min(1).max(PAGE_HTML_MAX) }), result: z.object({ ok: z.literal(true), bytes: z.number() }) },

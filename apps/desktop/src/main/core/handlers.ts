@@ -81,7 +81,7 @@ const AGENT_ALLOWED = new Set<MethodName>([
   'agent.bots.message', 'agent.bots.broadcast', 'agent.groups.list', 'agent.groups.post', 'agent.groups.create', 'agent.goal.start', 'agent.goal.finish',
   'agent.vault.list', 'agent.vault.fill', 'agent.vault.key', 'agent.vault.request',
   'agent.connectors.tools', 'agent.connectors.call',
-  'agent.mac.list', 'agent.mac.find', 'agent.mac.fetch', 'agent.mac.put', 'agent.desktop.control',
+  'agent.mac.list', 'agent.mac.find', 'agent.mac.fetch', 'agent.mac.put', 'agent.desktop.control', 'agent.devices.list', 'agent.devices.use',
   'computer.act', 'computer.batch', 'computer.screenshot', 'computer.status', 'files.sendToDevices', 'system.ping',
   'browser.act',
 ]);
@@ -753,6 +753,9 @@ export function buildHandlers(ctx: CoreCtx): Handlers {
     'agent.mac.fetch': (p, cx) => s.macFiles.agentFetch(agentCtx(cx), p.path),
     'agent.mac.put': (p, cx) => s.macFiles.agentPut(agentCtx(cx), p),
     'agent.desktop.control': (p, cx) => s.macFiles.agentControl(agentCtx(cx), p.op),
+    // answered by AppuBot Cloud for the bots it runs; a computer of the user's has none to offer
+    'agent.devices.list': () => { throw new RpcError('unavailable', 'Devices are for bots in AppuBot Cloud.'); },
+    'agent.devices.use': () => { throw new RpcError('unavailable', 'Devices are for bots in AppuBot Cloud.'); },
     'agent.vault.request': (p, cx) => s.vault.request(agentCtx(cx), p),
     'agent.react': (p, cx) => s.agentBridge.react(agentCtx(cx), p.emoji, p.messageId),
 

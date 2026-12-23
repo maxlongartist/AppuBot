@@ -79,6 +79,8 @@ const APPUBOT_TOOL_TITLES: Record<string, string> = {
   desktop_window: 'Look at a window on your computer',
   desktop_list_windows: 'List windows on your computer',
   desktop_batch: 'Use your computer',
+  list_devices: 'Look at your devices',
+  use_device: 'Use your device',
   create_bot: 'Make a bot',
   browser_open: 'Open a page',
   browser_go: 'Go back',

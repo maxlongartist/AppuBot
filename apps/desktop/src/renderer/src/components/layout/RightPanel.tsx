@@ -76,8 +76,8 @@ function PageBody({ id }: { id: RightTab }) {
 function BotSide({ bot, page, screen, browsing }: { bot: Bot; page: RightTab | null; screen: boolean; browsing: boolean }) {
   const t = useT();
   const working = useStore((s) => { const th = selectSelectedThread(s); return !!th && th.botId === bot.id && th.status === 'running'; });
-  const inUse = useBotComputers(bot);
-  const computers = screen ? inUse : [];
+  const all = useBotComputers(bot);
+  const computers = screen ? all : [];
   const [host, setHost] = useState<HTMLElement | null>(null);
   const { covered, layer } = usePanelLayer(host);
   // the page last open, kept while it slides away
@@ -115,10 +115,10 @@ function BotSide({ bot, page, screen, browsing }: { bot: Bot; page: RightTab | n
 /**
  * The bot's panel beside its chat, opened by the bot in the chat's header (⌥⌘B) and closed by the round × in its top
  * corner, and the one place a bot is set up (there is no editor dialog). No bar: the bot's avatar, name and job, each
- * changed where it stands (features/bots/BotHero.tsx), then its rows (PanelRows.tsx): the computer it is at work on and
- * its browser, each only while it uses one, then Configuration (everything it runs on and its instructions), Skills,
- * Memory, Routines and Files, each a page over the panel (PanelPage.tsx). A group's room has no bot of its own, so only
- * the computer's screen (a remote computer) shows beside it, bare, and the × hides it.
+ * changed where it stands (features/bots/BotHero.tsx), then its rows (PanelRows.tsx): the computer's screen (one made
+ * on demand only while the bot is at work on it), its browser while it browses, then Configuration (everything it runs
+ * on and its instructions), Skills, Memory, Routines and Files, each a page over the panel (PanelPage.tsx). A group's
+ * room has no bot of its own, so only the computer's screen (a remote computer) shows beside it, bare, and the × hides it.
  */
 export function RightPanel() {
   const t = useT();

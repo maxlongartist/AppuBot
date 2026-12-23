@@ -354,6 +354,7 @@ export default {
   'shared.turn.network.body': '必要なものが応答しませんでした。たいていはすぐ直ります。',
   'shared.turn.stopped.title': '{agent}は完了前に停止しました',
   'shared.turn.stopped.body': '次のメッセージで再開します。',
+  'shared.turn.plan.title': '{bot}とチャットするにはプランへの加入が必要です',
   'shared.turn.other.title': '{bot}は完了できませんでした',
   'shared.turn.other.body': '途中で問題が発生しました。',
   'shared.approval.run': 'コマンドを実行',

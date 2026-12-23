@@ -379,6 +379,7 @@ export default {
   'shared.turn.network.body': 'जिस चीज़ की ज़रूरत थी उसने जवाब नहीं दिया। आमतौर पर यह ठीक हो जाता है।',
   'shared.turn.stopped.title': '{agent} पूरा होने से पहले रुक गया',
   'shared.turn.stopped.body': 'आपके अगले संदेश के साथ यह फिर शुरू होगा।',
+  'shared.turn.plan.title': '{bot} से चैट करने के लिए कोई प्लान लें',
   'shared.turn.other.title': '{bot} पूरा नहीं कर सका',
   'shared.turn.other.body': 'बीच में कुछ गड़बड़ हो गई।',
   'shared.approval.run': 'एक कमांड चलाना',

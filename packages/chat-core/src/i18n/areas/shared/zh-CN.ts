@@ -354,6 +354,7 @@ export default {
   'shared.turn.network.body': '它需要的某个服务没有响应。通常很快就会恢复。',
   'shared.turn.stopped.title': '{agent} 在完成前停止了',
   'shared.turn.stopped.body': '你发送下一条消息时它会重新开始。',
+  'shared.turn.plan.title': '加入套餐即可与 {bot} 聊天',
   'shared.turn.other.title': '{bot} 未能完成',
   'shared.turn.other.body': '过程中出了点问题。',
   'shared.approval.run': '运行一条命令',

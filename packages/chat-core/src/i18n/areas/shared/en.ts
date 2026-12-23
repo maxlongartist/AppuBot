@@ -423,6 +423,7 @@ export const en = {
   'shared.turn.network.body': 'Something it needed didn’t answer. It usually passes.',
   'shared.turn.stopped.title': '{agent} stopped before it finished',
   'shared.turn.stopped.body': 'It starts again with your next message.',
+  'shared.turn.plan.title': 'Join a plan to chat with {bot}',
   'shared.turn.other.title': '{bot} couldn’t finish',
   'shared.turn.other.body': 'Something went wrong on the way.',
 

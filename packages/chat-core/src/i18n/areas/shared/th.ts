@@ -354,6 +354,7 @@ export default {
   'shared.turn.network.body': 'บางอย่างที่จำเป็นไม่ตอบสนอง มักจะหายไปเอง',
   'shared.turn.stopped.title': '{agent} หยุดก่อนทำเสร็จ',
   'shared.turn.stopped.body': 'จะเริ่มใหม่เมื่อคุณส่งข้อความถัดไป',
+  'shared.turn.plan.title': 'สมัครแพ็กเกจเพื่อแชทกับ {bot}',
   'shared.turn.other.title': '{bot} ทำไม่เสร็จ',
   'shared.turn.other.body': 'เกิดข้อผิดพลาดระหว่างทาง',
   'shared.approval.run': 'เรียกใช้คำสั่ง',

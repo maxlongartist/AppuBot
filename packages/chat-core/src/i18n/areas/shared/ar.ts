@@ -479,6 +479,7 @@ export default {
   'shared.turn.network.body': 'شيء كان يحتاجه لم يستجب. عادةً ما يزول ذلك.',
   'shared.turn.stopped.title': 'توقف {agent} قبل أن ينتهي',
   'shared.turn.stopped.body': 'يبدأ من جديد مع رسالتك التالية.',
+  'shared.turn.plan.title': 'انضم إلى خطة للدردشة مع {bot}',
   'shared.turn.other.title': 'لم يتمكن {bot} من الإنهاء',
   'shared.turn.other.body': 'حدث خطأ في الطريق.',
   'shared.approval.run': 'تشغيل أمر',

@@ -2,7 +2,7 @@
 // cards instead of a red error, with the ability to fix, like a model pick"; rules and words in chat-core
 // `turnFailure.ts`): what went wrong in plain words, then the fixes for it right there: the chat's own model picker,
 // Try again (the same message once more), Sign in (the agent's sign-in, started on its row in Settings › Agents) /
-// Install (Settings › Agents), New thread. The agent's own words sit under them, small, to read or copy. The card shows
+// Install (Settings › Agents), New thread, the plans where the account's has no AI for the bot. The agent's own words sit under them, small, to read or copy. The card shows
 // only while its message is the chat's latest (once the chat moves on it leaves), and never for a session the app
 // closed itself ("Session closed").
 import { useState } from 'react';
@@ -38,7 +38,7 @@ export function FailureCard({ msg, botName }: { msg: Message; botName: string })
   const latest = useStore((s) => { const c = s.convo[msg.threadId]; return !!c && c.ids[c.ids.length - 1] === msg.id; });
   const [busy, setBusy] = useState(false);
   // its bot's chats carry on: a try again starts a fresh session (the computer's), never a new chat
-  const f = turnFailure(msg.error, { botName, agentName: provider ? agentDisplayName(provider, providers) : undefined, asked: !!asked, fresh: true });
+  const f = turnFailure(msg.error, { botName, agentName: provider ? agentDisplayName(provider, providers) : undefined, asked: !!asked, fresh: true, stopReason: msg.stopReason });
   const fixes: FailureFix[] = latest && thread ? f.fixes : [];
   // the same message once more, its pictures and files too; always a message (never the answer to a question)
   const retry = async () => {
@@ -93,6 +93,7 @@ export function FixCard({ f, fixes, thread, provider, busy, onRetry }: {
           <div className="flex flex-wrap items-center gap-2">
             {buttons.map((fix, i) => {
               const variant = i === 0 ? 'primary' : 'secondary';
+              if (fix === 'plans') return <Button key={fix} size="sm" variant={variant} onClick={() => ui.openPlans()}>{t('billing.choosePlan')}</Button>;
               if (fix === 'retry') return <Button key={fix} size="sm" variant={variant} icon={RefreshCw} loading={busy} onClick={retry}>{t('chat.failure.retry')}</Button>;
               // Sign in starts the agent's sign-in on its row in Settings › Agents; Install opens the page
               if (fix === 'agents') return <Button key={fix} size="sm" variant={variant} icon={LogIn} onClick={() => (f.kind === 'sign-in' && provider ? ui.signInToAgent(provider.id) : ui.openSettings('providers'))}>{f.agentsLabel}</Button>;

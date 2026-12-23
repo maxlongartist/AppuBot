@@ -379,6 +379,7 @@ export default {
   'shared.turn.network.body': 'Qualcosa di cui aveva bisogno non ha risposto. Di solito passa.',
   'shared.turn.stopped.title': '{agent} si è fermato prima di finire',
   'shared.turn.stopped.body': 'Riparte con il tuo prossimo messaggio.',
+  'shared.turn.plan.title': 'Attiva un piano per chattare con {bot}',
   'shared.turn.other.title': '{bot} non è riuscito a finire',
   'shared.turn.other.body': 'Qualcosa è andato storto lungo la strada.',
   'shared.approval.run': 'eseguire un comando',

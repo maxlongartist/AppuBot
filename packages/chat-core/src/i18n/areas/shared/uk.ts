@@ -429,6 +429,7 @@ export default {
   'shared.turn.network.body': 'Щось потрібне не відповіло. Зазвичай це минає саме.',
   'shared.turn.stopped.title': '{agent} зупинився, не завершивши',
   'shared.turn.stopped.body': 'Він почне знову з вашим наступним повідомленням.',
+  'shared.turn.plan.title': 'Підключіть план, щоб спілкуватися з {bot}',
   'shared.turn.other.title': '{bot} не зміг завершити',
   'shared.turn.other.body': 'Щось пішло не так дорогою.',
   'shared.approval.run': 'виконати команду',

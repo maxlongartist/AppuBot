@@ -354,6 +354,7 @@ export default {
   'shared.turn.network.body': '필요한 무언가가 응답하지 않았습니다. 보통은 곧 해결됩니다.',
   'shared.turn.stopped.title': '{agent}이(가) 끝내기 전에 멈췄습니다',
   'shared.turn.stopped.body': '다음 메시지를 보내면 다시 시작합니다.',
+  'shared.turn.plan.title': '{bot}와(과) 채팅하려면 요금제에 가입하세요',
   'shared.turn.other.title': '{bot}이(가) 끝내지 못했습니다',
   'shared.turn.other.body': '진행 중에 문제가 생겼습니다.',
   'shared.approval.run': '명령 실행',

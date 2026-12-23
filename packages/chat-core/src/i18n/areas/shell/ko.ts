@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': '{name}의 AppuBot에서 허용하세요',
   'dashboard.every': '{time}마다',
   'dashboard.reload': '새로고침',
+  'app.partFailed': 'AppuBot의 일부를 불러오지 못했어요',
   'dashboard.paused': '일시 정지됨',
   'dashboard.size.wide': '넓게',
   'dashboard.size.tile': '작게',

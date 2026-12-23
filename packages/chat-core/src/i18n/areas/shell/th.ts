@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': 'อนุญาตใน AppuBot บน {name}',
   'dashboard.every': 'ทุก {time}',
   'dashboard.reload': 'โหลดใหม่',
+  'app.partFailed': 'โหลดบางส่วนของ AppuBot ไม่สำเร็จ',
   'dashboard.paused': 'หยุดชั่วคราว',
   'dashboard.size.wide': 'กว้าง',
   'dashboard.size.tile': 'เล็ก',

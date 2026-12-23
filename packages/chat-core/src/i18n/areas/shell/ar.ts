@@ -1330,6 +1330,7 @@ export default {
   'dashboard.allowThere': 'اسمح بذلك في AppuBot على {name}',
   'dashboard.every': 'كل {time}',
   'dashboard.reload': 'إعادة التحميل',
+  'app.partFailed': 'لم يتم تحميل جزء من AppuBot',
   'dashboard.paused': 'متوقفة مؤقتًا',
   'dashboard.size.wide': 'عريض',
   'dashboard.size.tile': 'صغير',

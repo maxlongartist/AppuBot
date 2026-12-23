@@ -1276,6 +1276,7 @@ export default {
   'dashboard.allowThere': 'Разрешите в AppuBot на {name}',
   'dashboard.every': 'Каждые {time}',
   'dashboard.reload': 'Перезагрузить',
+  'app.partFailed': 'Часть AppuBot не загрузилась',
   'dashboard.paused': 'Приостановлена',
   'dashboard.size.wide': 'Широкая',
   'dashboard.size.tile': 'Маленькая',

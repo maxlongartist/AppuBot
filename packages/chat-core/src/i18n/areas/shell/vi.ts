@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': 'Cho phép trong AppuBot trên {name}',
   'dashboard.every': 'Mỗi {time}',
   'dashboard.reload': 'Tải lại',
+  'app.partFailed': 'Một phần của AppuBot chưa tải được',
   'dashboard.paused': 'Đã tạm dừng',
   'dashboard.size.wide': 'Rộng',
   'dashboard.size.tile': 'Nhỏ',

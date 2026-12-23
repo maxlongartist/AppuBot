@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': '请在{name}上的 AppuBot 中允许',
   'dashboard.every': '每 {time}',
   'dashboard.reload': '重新加载',
+  'app.partFailed': 'AppuBot 的部分内容未能加载',
   'dashboard.paused': '已暂停',
   'dashboard.size.wide': '宽',
   'dashboard.size.tile': '小',

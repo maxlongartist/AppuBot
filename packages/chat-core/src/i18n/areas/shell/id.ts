@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': 'Izinkan di AppuBot pada {name}',
   'dashboard.every': 'Setiap {time}',
   'dashboard.reload': 'Muat ulang',
+  'app.partFailed': 'Sebagian AppuBot tidak termuat',
   'dashboard.paused': 'Dijeda',
   'dashboard.size.wide': 'Lebar',
   'dashboard.size.tile': 'Kecil',

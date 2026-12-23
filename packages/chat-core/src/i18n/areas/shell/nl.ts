@@ -1222,6 +1222,7 @@ export default {
   'dashboard.allowThere': 'Sta het toe in AppuBot op {name}',
   'dashboard.every': 'Elke {time}',
   'dashboard.reload': 'Opnieuw laden',
+  'app.partFailed': 'Een deel van AppuBot is niet geladen',
   'dashboard.paused': 'Gepauzeerd',
   'dashboard.size.wide': 'Breed',
   'dashboard.size.tile': 'Klein',

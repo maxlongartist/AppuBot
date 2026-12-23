@@ -1222,6 +1222,7 @@ export default {
   'dashboard.allowThere': 'Permítelo en AppuBot en {name}',
   'dashboard.every': 'Cada {time}',
   'dashboard.reload': 'Recargar',
+  'app.partFailed': 'Una parte de AppuBot no se ha cargado',
   'dashboard.paused': 'En pausa',
   'dashboard.size.wide': 'Ancha',
   'dashboard.size.tile': 'Pequeña',

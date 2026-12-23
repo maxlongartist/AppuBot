@@ -1195,6 +1195,7 @@ export default {
   'dashboard.allowThere': '{name}のAppuBotで許可してください',
   'dashboard.every': '{time}ごと',
   'dashboard.reload': '再読み込み',
+  'app.partFailed': 'AppuBot の一部を読み込めませんでした',
   'dashboard.paused': '一時停止中',
   'dashboard.size.wide': '横長',
   'dashboard.size.tile': '小',

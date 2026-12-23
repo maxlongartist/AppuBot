@@ -1222,6 +1222,7 @@ export default {
   'dashboard.allowThere': '{name}-এর AppuBot-এ অনুমতি দিন',
   'dashboard.every': 'প্রতি {time}',
   'dashboard.reload': 'আবার লোড করুন',
+  'app.partFailed': 'AppuBot-এর একটি অংশ লোড হয়নি',
   'dashboard.paused': 'থামানো',
   'dashboard.size.wide': 'চওড়া',
   'dashboard.size.tile': 'ছোট',

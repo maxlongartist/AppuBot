@@ -1222,6 +1222,7 @@ export default {
   'dashboard.allowThere': '{name} üzerindeki AppuBot\'ta izin verin',
   'dashboard.every': 'Her {time}',
   'dashboard.reload': 'Yeniden yükle',
+  'app.partFailed': 'AppuBot’un bir bölümü yüklenmedi',
   'dashboard.paused': 'Duraklatıldı',
   'dashboard.size.wide': 'Geniş',
   'dashboard.size.tile': 'Küçük',

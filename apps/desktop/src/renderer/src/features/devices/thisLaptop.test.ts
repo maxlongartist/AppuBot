@@ -16,7 +16,7 @@ vi.mock('../../lib/gateway', async (real) => ({
     },
   }),
 }));
-vi.mock('./workDevices', async (real) => ({
+vi.mock('./deviceStore', async (real) => ({
   ...(await real<object>()),
   linkLaptop: async (p: unknown) => { here.calls.push(['macFiles.link', p]); if (here.refuse) throw new Error('no'); },
 }));

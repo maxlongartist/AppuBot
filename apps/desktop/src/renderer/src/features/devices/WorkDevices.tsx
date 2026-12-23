@@ -17,7 +17,7 @@ import { InfoRow, SectionLoading, SettingRow, SettingsEmptyState, SettingsError,
 import { AddDeviceDialog } from './AddDevice';
 import { LaptopFolders, controlThisLaptop, loadThisLaptop, revokeThisLaptop, useThisLaptop } from './ThisLaptop';
 import { useDevicesCloud } from './devicesPage';
-import { deleteDevice, loadWorkDevices, sleepDevice, updateDevice, useWorkDevices, wakeDevice } from './workDevices';
+import { deleteDevice, loadWorkDevices, sleepDevice, updateDevice, useWorkDevices, wakeDevice } from './deviceStore';
 
 /** Reads the list as Settings opens. */
 export function useLoadDevices(open: boolean): void {

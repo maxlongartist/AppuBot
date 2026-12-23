@@ -46,7 +46,7 @@ import { brainTransport, brainWireClient, brainWireOn, isBrainWireClient } from 
 import { withSandboxLive } from '../brain/sandboxLive';
 import { computerOfBot, followSandbox, sandboxReady, useSandbox } from '../brain/brainSandbox';
 import { followCredits } from '../brain/credits';
-import { followWorkDevices } from '../devices/workDevices';
+import { followWorkDevices } from '../devices/deviceStore';
 import { loadWebBrainStatus } from '../brain/webBrainStatus';
 
 export { IDLE_CLOSE_MS };

@@ -16,7 +16,7 @@ import { GatewayError, type GatewayLike } from '../../lib/gateway';
 import type { CloudPhase } from '../cloud/cloudView';
 import type { LinkConn } from '../cloud/screenView';
 import { cloudCall, useCloud } from '../cloud/cloudAccount';
-import { deviceStatus, loadWorkDevices, wakeDevice } from '../devices/workDevices';
+import { deviceStatus, loadWorkDevices, wakeDevice } from '../devices/deviceStore';
 
 /** how long `teach.start` may take where a computer on demand has to be made for it (the brain gives it as long) */
 export const SANDBOX_TEACH_WAIT_MS = 10 * 60_000;

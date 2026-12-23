@@ -15,7 +15,7 @@ import { t, useT } from '../../lib/i18n';
 import { IS_WEB } from '../../lib/platform';
 import { SettingRow, SettingsGroup } from '../settings/sections/shared';
 import { LentFolders } from '../transfer/CarryGroups';
-import { linkLaptop } from './workDevices';
+import { linkLaptop } from './deviceStore';
 
 export const useThisLaptop = create<{ status: MacLinkStatus | null }>()(() => ({ status: null }));
 const setStatus = (status: MacLinkStatus): void => useThisLaptop.setState({ status });

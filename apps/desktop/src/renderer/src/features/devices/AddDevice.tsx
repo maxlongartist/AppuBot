@@ -14,7 +14,7 @@ import { native } from '../../lib/native';
 import { ui } from '../../lib/store';
 import { DeviceTile } from './WorkDevices';
 import { addThisLaptop, useThisLaptop } from './ThisLaptop';
-import { makeDevice, useWorkDevices } from './workDevices';
+import { makeDevice, useWorkDevices } from './deviceStore';
 
 export function AddDeviceDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
   const [step, setStep] = useState<'pick' | 'stays'>('pick');

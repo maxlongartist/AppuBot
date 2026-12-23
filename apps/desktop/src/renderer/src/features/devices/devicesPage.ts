@@ -7,7 +7,7 @@ import { setDevicesPage } from '../../lib/store';
 import { brainComputerView, useBrainComputer } from '../brain/brainSandbox';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
-import { useWorkDevices } from './workDevices';
+import { useWorkDevices } from './deviceStore';
 
 /** Such a cloud is on screen. */
 export function useDevicesCloud(): boolean {

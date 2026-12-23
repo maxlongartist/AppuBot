@@ -101,7 +101,6 @@ export default {
   'nav.account.support': 'Bantuan',
   'nav.account.chat': 'Chat dengan kami',
   'nav.account.email': 'Email kami',
-  'nav.help.report': 'Laporkan masalah',
   'nav.account.logOut': 'Keluar',
   'app.error.generic': 'Terjadi kesalahan',
   'app.error.tooLong': 'Terlalu panjang untuk dikirim. Batasnya {max} karakter.',

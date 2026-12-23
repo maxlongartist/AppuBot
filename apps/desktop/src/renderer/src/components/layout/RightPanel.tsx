@@ -224,7 +224,7 @@ export function RightPanel() {
                   sub={botComputer ? computerText(botComputer, now).detail : several && connected ? t('cloud.view.asleep') : onDemand && connected ? computerStep(onDemand.phase) ?? t(onDemand.phase === 'ready' ? 'shared.server.online' : 'cloud.view.asleep') : remote ? t(connected ? 'shared.server.online' : 'shared.server.offline') : undefined}
                   open={false}
                   action={remote ? Maximize2 : ChevronRight}
-                  onToggle={(from) => (several && remote ? void openBotComputer(bot.id, from) : remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}
+                  onToggle={(from) => (several && remote ? void openBotComputer(bot.id, { from }) : remote ? openCloudDesktop(cloudTeam, { screen: ownScreen, from }) : ui.openBilling())}
                 />
               ) : null}
               {browsing ? <PanelBox section={t('nav.panel.browser')} icon={Globe} tone="#14b8a6" label={t('nav.panel.box.browser')} sub={t('nav.panel.box.browserSub')} open={box === 'browser'} onToggle={() => toggle('browser')}><BrowserPanel /></PanelBox> : null}

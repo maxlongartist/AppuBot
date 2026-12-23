@@ -104,7 +104,6 @@ export default {
   'nav.account.support': 'Поддержка',
   'nav.account.chat': 'Написать в чат',
   'nav.account.email': 'Написать нам',
-  'nav.help.report': 'Сообщить о проблеме',
   'nav.account.logOut': 'Выйти',
   'app.error.generic': 'Что-то пошло не так',
   'app.error.tooLong': 'Слишком длинно для отправки. Предел — {max} символов.',

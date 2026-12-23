@@ -104,7 +104,6 @@ export default {
   'nav.account.support': 'Підтримка',
   'nav.account.chat': 'Написати в чат',
   'nav.account.email': 'Написати нам',
-  'nav.help.report': 'Повідомити про проблему',
   'nav.account.logOut': 'Вийти',
   'app.error.generic': 'Щось пішло не так',
   'app.error.tooLong': 'Задовге для надсилання. Межа — {max} символів.',

@@ -102,7 +102,6 @@ export default {
   'nav.account.support': 'सहायता',
   'nav.account.chat': 'हमसे चैट करें',
   'nav.account.email': 'हमें ईमेल करें',
-  'nav.help.report': 'समस्या बताएँ',
   'nav.account.logOut': 'लॉग आउट',
   'app.error.generic': 'कुछ गड़बड़ हो गई',
   'app.error.tooLong': 'भेजने के लिए बहुत लंबा। सीमा {max} अक्षर है।',

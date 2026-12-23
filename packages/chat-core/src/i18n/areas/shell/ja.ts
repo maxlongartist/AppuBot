@@ -101,7 +101,6 @@ export default {
   'nav.account.support': 'サポート',
   'nav.account.chat': 'チャットで問い合わせ',
   'nav.account.email': 'メールで問い合わせ',
-  'nav.help.report': '問題を報告',
   'nav.account.logOut': 'ログアウト',
   'app.error.generic': '問題が発生しました',
   'app.error.tooLong': '長すぎて送信できません。上限は {max} 文字です。',

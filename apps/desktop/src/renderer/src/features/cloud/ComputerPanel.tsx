@@ -63,9 +63,10 @@ export function ComputerPanel() {
   const [woke, setWoke] = useState(false);
   const allowed = !MOCK && (woke || mayStream(state));
   const title = useScreenTitle(link.team);
-  // a bot's own screen, where bots have them (a group's room shows the computer's own)
-  const bot = useStore((s) => (s.computer?.screens && s.selectedGroupId === null ? s.bots.find((b) => b.id === s.selectedBotId) : undefined));
-  const screen = bot?.id;
+  // a bot's own screen, where bots have them: one of several computers is its own bot's, whoever is selected; the
+  // cloud's only one is every bot's (a group's room shows its first screen)
+  const bot = useStore((s) => (list ? s.bots.find((b) => b.id === mine?.botId) : s.computer?.screens && s.selectedGroupId === null ? s.bots.find((b) => b.id === s.selectedBotId) : undefined));
+  const screen = list ? mine?.botId : bot?.id;
 
   useEffect(() => {
     if (!visible || !allowed) return;

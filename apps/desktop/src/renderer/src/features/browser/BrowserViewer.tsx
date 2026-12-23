@@ -75,6 +75,7 @@ function Page({ botId, label }: { botId: string; label: string }) {
 
   return (
     <ScreenViewerBody
+      botId={botId}
       onClose={close}
       fb={frame ? { w: frame.width, h: frame.height } : undefined}
       boxClassName={live ? 'bg-white' : 'bg-white/[0.04]'}

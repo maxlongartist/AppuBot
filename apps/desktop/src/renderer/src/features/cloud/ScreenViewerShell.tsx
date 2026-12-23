@@ -6,6 +6,7 @@ import { Icon, Tooltip, useModalPresence } from '../../components/ui';
 import { cn } from '../../components/ui/cn';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
+import { ViewerApproval } from './ViewerApproval';
 import { VIEWER_FULL, VIEWER_HEADER_H, VIEWER_MARGIN, VIEWER_PILL_H, fitScreen, fullRoom } from './screenView';
 
 /*
@@ -53,7 +54,7 @@ export interface ViewerControl { pill: ControlPill; disabled?: boolean; onAction
  * room and `fb` (the picture's own size), and the pill (`control`; its height is kept while it's away). `onFit` hears
  * the box's size before it paints; `roomProps` get the room's events (capture handlers watch the person's input).
  */
-export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxClassName, surface, overlay, control }: {
+export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxClassName, surface, overlay, control, botId }: {
   onClose: () => void;
   fb?: { w: number; h: number };
   onFit?: (box: { w: number; h: number }) => void;
@@ -63,6 +64,8 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
   surface: ReactNode;
   overlay?: ReactNode;
   control: ViewerControl | null;
+  /** the bot whose screen it is: what it asks shows here too */
+  botId?: string;
 }) {
   const t = useT();
   const roomRef = useRef<HTMLDivElement | null>(null);
@@ -117,7 +120,8 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
         </div>
 
         {/* Watching / Take control; its height is kept while it's away */}
-        <div className="flex shrink-0 items-center justify-center" style={{ height: VIEWER_PILL_H, marginTop: VIEWER_MARGIN }}>
+        <div className="relative flex shrink-0 items-center justify-center" style={{ height: VIEWER_PILL_H, marginTop: VIEWER_MARGIN }}>
+          <ViewerApproval botId={botId} />
           {control && pill ? (
             <div
               role="group"

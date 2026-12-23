@@ -73,6 +73,9 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
   const ref = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const [scroller, edges] = useScrollEdges();
+  // most callers write `onClose` in place, a new one at each render: what opens the dialog and takes the focus runs once
+  const close = useRef(onClose);
+  useLayoutEffect(() => { close.current = onClose; });
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -89,7 +92,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
     requestAnimationFrame(() => { if (!el?.contains(document.activeElement)) (first ?? el)?.focus(); });
     const onKey = (e: KeyboardEvent) => {
       if (stack[stack.length - 1] !== id) return;
-      if (e.key === 'Escape') { if (e.defaultPrevented) return; e.preventDefault(); onClose(); return; }
+      if (e.key === 'Escape') { if (e.defaultPrevented) return; e.preventDefault(); close.current(); return; }
       // a menu inside the dialog handles its own Tab (it closes and gives focus back to its trigger)
       if (e.key === 'Tab' && el && !e.defaultPrevented) {
         const items = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE))
@@ -98,7 +101,9 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
         if (!items.length) return;
         const firstEl = items[0]!;
         const lastEl = items[items.length - 1]!;
-        if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+        // what had the focus is gone (the dialog's next step): back in, not on to the page behind
+        if (document.activeElement === document.body) { e.preventDefault(); (e.shiftKey ? lastEl : firstEl).focus(); }
+        else if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
         else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
       }
     };
@@ -110,7 +115,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
       changed();
       prev?.focus?.();
     };
-  }, [id, onClose]);
+  }, [id]);
 
   return (
     <div ref={root} className="fixed inset-0 z-50 flex items-center justify-center p-6">

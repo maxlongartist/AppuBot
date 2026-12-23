@@ -59,8 +59,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
   const noSandbox = useNoSandbox();
   const remote = useCloudLink((s) => s.computer === 'cloud') && !noSandbox;
   const chats = groupChats(group);
-  const orbGlass = useLiquidGlass<HTMLSpanElement>();
-  const nameGlass = useLiquidGlass<HTMLSpanElement>();
+  const orbGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
+  const nameGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
   return (
     // no bar over the room, as a bot's chat: the group's picture in a glass orb with its name in a glass pill under
     // it (features/chat/chatIdentity.css); pressing it opens the room's menu, which lists its threads and opens its settings

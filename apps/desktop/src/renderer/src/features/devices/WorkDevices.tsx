@@ -11,6 +11,7 @@ import { Button, Icon, Input, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DE
 import { confirm, toastCallError } from '../../lib/actions';
 import { useNow } from '../../lib/hooks';
 import { useT } from '../../lib/i18n';
+import { useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { openCloudDesktop } from '../cloud/DesktopView';
 import { InfoRow, SectionLoading, SettingRow, SettingsEmptyState, SettingsError, SettingsGroup } from '../settings/sections/shared';
@@ -77,6 +78,7 @@ export function DeviceDetail({ id, onBack }: { id: string; onBack: () => void })
   const t = useT();
   const now = useNow(30_000);
   const team = useCloudLink((s) => s.team);
+  const narrow = useStore((s) => s.narrow);
   const d = useWorkDevices((s) => s.list?.devices.find((x) => x.id === id));
   // the laptop this app is on: its own level and folders are set here too
   const here = useThisLaptop((s) => !!d?.linkId && !!s.status?.links.some((l) => l.id === d.linkId));
@@ -108,8 +110,9 @@ export function DeviceDetail({ id, onBack }: { id: string; onBack: () => void })
     : null;
   return (
     <div>
-      <div className="-ms-2 mb-3 flex items-center gap-1">
-        <Button size="icon-sm" variant="ghost" icon={ChevronLeft} aria-label={t('common.back')} onClick={onBack} />
+      <div className={cn('mb-3 flex items-center gap-1', !narrow && '-ms-2')}>
+        {/* (a narrow window's one Back is in the page's header) */}
+        {narrow ? null : <Button size="icon-sm" variant="ghost" icon={ChevronLeft} aria-label={t('common.back')} onClick={onBack} />}
         <h2 className="min-w-0 truncate text-title font-semibold text-fg">{d.name}</h2>
       </div>
       <SettingsGroup>

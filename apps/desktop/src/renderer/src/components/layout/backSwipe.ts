@@ -1,23 +1,23 @@
 /**
  * The browser's own Back (its button, a swipe from the edge) in the web app on a phone: it closes what is in front (a
- * dialog or a computer's screen, a Settings page, Settings, the side panel, then the chat or page) down to the list, instead of leaving AppuBot. The
+ * dialog or a computer's screen, what a Settings page opened, the page, Settings, the side panel, then the chat or page) down to the list, instead of leaving AppuBot. The
  * browser's history holds one step for each thing in front; closing one in the app takes its step back out.
  */
 import { IS_WEB } from '../../lib/platform';
 import { openDialogs, watchDialogs } from '../ui';
 import { getState, setState, ui, useStore, type AppState } from '../../lib/store';
 
-type Front = Pick<AppState, 'narrow' | 'chatOpen' | 'mainPage' | 'rightOpen' | 'settingsSection' | 'settingsList'>;
+type Front = Pick<AppState, 'narrow' | 'chatOpen' | 'mainPage' | 'rightOpen' | 'settingsSection' | 'settingsList' | 'settingsInner'>;
 
 /** How many things are in front of the list, `dialogs` of them dialogs. */
 export function stepsIn(s: Front, dialogs = 0): number {
   if (!s.narrow) return 0;
-  return dialogs + +(s.chatOpen || s.mainPage !== null) + +(s.chatOpen && !s.mainPage && s.rightOpen) + (s.settingsSection === null ? 0 : s.settingsList ? 1 : 2);
+  return dialogs + +(s.chatOpen || s.mainPage !== null) + +(s.chatOpen && !s.mainPage && s.rightOpen) + (s.settingsSection === null ? 0 : s.settingsList ? 1 : s.settingsInner ? 3 : 2);
 }
 
 function stepBack(): void {
   const s = getState();
-  if (s.settingsSection !== null) { if (s.settingsList) ui.closeSettings(); else ui.listSettings(); }
+  if (s.settingsSection !== null) { if (s.settingsList) ui.closeSettings(); else if (s.settingsInner) s.settingsInner(); else ui.listSettings(); }
   else if (s.chatOpen && !s.mainPage && s.rightOpen) setState({ rightOpen: false });
   else ui.showList();
 }

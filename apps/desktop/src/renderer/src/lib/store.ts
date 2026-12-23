@@ -284,6 +284,8 @@ export interface AppState {
   settingsVisit: number;
   /** Settings opened with no page asked for: a narrow window shows its list of pages, not one of them */
   settingsList: boolean;
+  /** closes what a Settings page has opened in its own place (one device), while it is open: a narrow window's Back goes there first */
+  settingsInner: (() => void) | null;
   /** an agent whose sign-in starts once Settings › Bots shows its row (a failed turn's Sign in: `ui.signInToAgent`) */
   agentSignIn: string | null;
   modal: Modal | null;
@@ -451,7 +453,7 @@ const initial: AppState = {
   selectedBotId: null, selectedGroupId: null, mainPage: null, searchQuery: '', selectedThreadId: null, threadPick: {}, unread: loadUnread(),
   narrow: false, chatOpen: false,
   rightOpen: false, rightTab: 'overview', rightWidth: 380, sidebarWidth: SIDEBAR_WIDTH,
-  settingsSection: null, settingsTarget: null, settingsVisit: 0, settingsList: false, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
+  settingsSection: null, settingsTarget: null, settingsVisit: 0, settingsList: false, settingsInner: null, agentSignIn: null, billingOpen: false, billingTarget: null, plans: null, modal: null, quitPrompt: null, toasts: [], nativeDark: false,
   supportOpen: false, supportUnread: 0, voiceMode: null,
 };
 

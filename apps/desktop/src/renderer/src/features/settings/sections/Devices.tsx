@@ -209,6 +209,11 @@ export function DevicesSection() {
   const [opened, setOpened] = useState<string | null>(null);
   const back = useCallback(() => setOpened(null), []);
   useSolo(!!opened);
+  useEffect(() => {
+    if (!opened) return;
+    setState({ settingsInner: back });
+    return () => setState({ settingsInner: null });
+  }, [opened, back]);
 
   useEffect(() => {
     let alive = true;

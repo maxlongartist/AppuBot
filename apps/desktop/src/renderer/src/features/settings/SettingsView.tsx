@@ -202,6 +202,7 @@ function SettingsContent() {
   const visit = useStore((s) => s.settingsVisit);
   const page = settingsPage(section);
   const narrow = useStore((s) => s.narrow);
+  const inner = useStore((s) => s.settingsInner);
   const Page = PAGES[section];
   const scroller = useRef<HTMLDivElement>(null);
   const last = useRef<SettingsPageId | null>(null);
@@ -226,7 +227,7 @@ function SettingsContent() {
           content's left edge (the same gutter as the scroller below, so they line up), ✕ level with the title */}
       <div className="relative me-1.5 shrink-0 overflow-clip pt-8 [scrollbar-gutter:stable]">
         <header className="settings-head mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
-          {narrow ? <button type="button" aria-label={t('common.back')} onClick={ui.listSettings} className="settings-back" data-rtl-mirror><Icon icon={ChevronLeft} size={20} /></button> : null}
+          {narrow ? <button type="button" aria-label={t('common.back')} onClick={inner ?? ui.listSettings} className="settings-back" data-rtl-mirror><Icon icon={ChevronLeft} size={20} /></button> : null}
           {/* the title alone (what is on the page stays its tooltip and the search's) */}
           <h1 title={page.description} className="min-w-0 flex-1 truncate text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{page.label}</h1>
           {/* every computer's bots showing: which computer a computer's page is, and where its changes go */}

@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': 'เอกสาร',
   'files.loadFailed': 'โหลดไฟล์ไม่ได้',
   'files.empty.title': 'ยังไม่มีไฟล์',
-  'files.empty.body': 'ไฟล์ที่บอทส่งให้คุณและไฟล์ที่คุณแนบในแชทจะแสดงที่นี่',
+  'files.empty.body': 'ไฟล์ที่บอทของคุณส่งหรือสร้างจะแสดงที่นี่',
   'toast.notifications.askFailed': 'ขอสิทธิ์การแจ้งเตือนไม่ได้',
   'toast.notifications.openFailed': 'เปิดการตั้งค่าการแจ้งเตือนไม่ได้',
   'memory.loadFailed': 'โหลดความจำไม่ได้',

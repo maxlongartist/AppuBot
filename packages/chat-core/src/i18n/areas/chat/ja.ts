@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': '書類',
   'files.loadFailed': 'ファイルを読み込めませんでした',
   'files.empty.title': 'まだファイルはありません',
-  'files.empty.body': 'ボットから送られたファイルや、チャットに添付したファイルがここに表示されます。',
+  'files.empty.body': 'ボットが送ったり作ったりしたファイルがここに表示されます。',
   'toast.notifications.askFailed': '通知の許可を求められませんでした',
   'toast.notifications.openFailed': '通知の設定を開けませんでした',
   'memory.loadFailed': 'メモリを読み込めませんでした',

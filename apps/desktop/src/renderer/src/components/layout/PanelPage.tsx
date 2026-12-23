@@ -26,12 +26,10 @@ export function usePanelLayer(host: HTMLElement | null): { covered: boolean; lay
 }
 export const PanelLayer = LayerContext.Provider;
 
-export function PanelPage({ open, title, onBack, status, returnTo, children }: {
+export function PanelPage({ open, title, onBack, returnTo, children }: {
   open: boolean;
   title: string;
   onBack: () => void;
-  /** a quiet word at the top's end ("Saving…") */
-  status?: ReactNode;
   /** what focus goes back to when the page wasn't opened from the panel (a selector) */
   returnTo?: string;
   children: ReactNode;
@@ -50,13 +48,13 @@ export function PanelPage({ open, title, onBack, status, returnTo, children }: {
   }, [open]);
   if (!held || !under?.host) return null;
   return createPortal(
-    <Page open={open} still={still && !slid} title={title} onBack={onBack} status={status} returnTo={returnTo} under={under}>{children}</Page>,
+    <Page open={open} still={still && !slid} title={title} onBack={onBack} returnTo={returnTo} under={under}>{children}</Page>,
     under.host,
   );
 }
 
-function Page({ open, still, title, onBack, status, returnTo, under, children }: {
-  open: boolean; still: boolean; title: string; onBack: () => void; status?: ReactNode; returnTo?: string; under: Layer; children: ReactNode;
+function Page({ open, still, title, onBack, returnTo, under, children }: {
+  open: boolean; still: boolean; title: string; onBack: () => void; returnTo?: string; under: Layer; children: ReactNode;
 }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
@@ -94,7 +92,6 @@ function Page({ open, still, title, onBack, status, returnTo, under, children }:
           <Icon icon={ChevronLeft} size={18} />
         </button>
         <h2 className="panel-page-title">{title}</h2>
-        {status ? <span role="status" className="shrink-0 text-note text-muted">{status}</span> : null}
       </header>
       <div className="panel-page-body"><PanelLayer value={layer}>{children}</PanelLayer></div>
     </section>

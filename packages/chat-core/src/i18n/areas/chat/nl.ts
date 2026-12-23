@@ -336,7 +336,7 @@ export default {
   'files.kind.documents': 'Documenten',
   'files.loadFailed': 'Kon de bestanden niet laden',
   'files.empty.title': 'Nog geen bestanden',
-  'files.empty.body': 'Bestanden die je bots je sturen en bestanden die je in een chat bijvoegt, verschijnen hier.',
+  'files.empty.body': 'Bestanden die je bots sturen of maken, verschijnen hier.',
   'toast.notifications.askFailed': 'Kon niet om meldingen vragen',
   'toast.notifications.openFailed': 'Kon de meldingsinstellingen niet openen',
   'memory.loadFailed': 'Kon het geheugen niet laden',

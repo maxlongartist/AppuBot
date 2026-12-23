@@ -331,7 +331,7 @@ export default {
   'files.kind.documents': 'Dokumen',
   'files.loadFailed': 'Tidak dapat memuat file',
   'files.empty.title': 'Belum ada file',
-  'files.empty.body': 'File yang dikirim bot Anda dan file yang Anda lampirkan di chat muncul di sini.',
+  'files.empty.body': 'File yang dikirim atau dibuat bot Anda muncul di sini.',
   'toast.notifications.askFailed': 'Tidak dapat meminta izin notifikasi',
   'toast.notifications.openFailed': 'Tidak dapat membuka pengaturan notifikasi',
   'memory.loadFailed': 'Tidak dapat memuat memori',

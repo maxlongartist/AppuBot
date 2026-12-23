@@ -49,8 +49,10 @@ const INDENT = 18;
 const ROW_BUTTON = 'grid size-6 place-items-center rounded-[6px] outline-none hover:bg-[color-mix(in_srgb,var(--ab-fg)_7%,transparent)] aria-expanded:bg-[color-mix(in_srgb,var(--ab-fg)_10%,transparent)] aria-expanded:text-fg';
 const SEARCH = 'squircle no-drag flex h-[var(--page-h-md)] items-center gap-2 rounded-[8px] bg-[var(--page-card)] px-2.5 text-muted shadow-[0_0_0_1px_var(--page-bar-ring)]';
 
-export function LibrarySide({ place, onPlace, places, query, onQuery, searchLabel }: {
+export function LibrarySide({ place, here, onPlace, places, query, onQuery, searchLabel }: {
   place: Place;
+  /** the place's name */
+  here: string;
   onPlace: (p: Place) => void;
   places: Places | null;
   query: string;
@@ -98,6 +100,10 @@ export function LibrarySide({ place, onPlace, places, query, onQuery, searchLabe
   const faded = (botId: string | null) => !!dragging && (botId === null || (dragBot !== ANY_BOT && botId !== dragBot));
   const fav = (id: string) => setSide({ favs: side.favs.includes(id) ? side.favs.filter((k) => k !== id) : [...side.favs, id] });
   const current = placeKey(place);
+  // a narrow window shows the files at the full width: the places open over them from the one it is in, and close on a pick
+  const narrow = useStore((s) => s.narrow);
+  const [listing, setListing] = useState(false);
+  useEffect(() => setListing(false), [current, narrow]);
   const mayAdd = ops ? canNest(folders, ops.byId, null) : false;
   const workflows = useMemo(() => sideWorkflows(places?.workflows ?? []), [places]);
 
@@ -218,7 +224,7 @@ export function LibrarySide({ place, onPlace, places, query, onQuery, searchLabe
   };
 
   return (
-    <nav ref={nav} aria-label={t('library.places')} onKeyDown={onKey} className="flex w-[280px] min-w-[220px] shrink-0 flex-col border-e border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] max-[720px]:w-[clamp(150px,36%,280px)] max-[720px]:min-w-[150px]">
+    <nav ref={nav} aria-label={t('library.places')} onKeyDown={onKey} data-open={listing || undefined} className="lib-side flex w-[280px] min-w-[220px] shrink-0 flex-col border-e border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)] max-[720px]:w-[clamp(150px,36%,280px)] max-[720px]:min-w-[150px]">
       <div className="px-[11px] pt-[11px] pb-1.5">
         <label className={SEARCH}>
           <Icon icon={Search} size={16} className="shrink-0" />
@@ -234,8 +240,15 @@ export function LibrarySide({ place, onPlace, places, query, onQuery, searchLabe
             className="h-full min-w-0 flex-1 bg-transparent text-copy text-fg outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
           />
         </label>
+        {narrow ? (
+          <button type="button" aria-expanded={listing} onClick={() => setListing((v) => !v)} className="lib-side-here">
+            <Icon icon={FolderOpen} size={16} />
+            <span className="min-w-0 flex-1 truncate text-start">{here}</span>
+            <Icon icon={ChevronDown} size={16} className={cn('text-muted', listing && 'rotate-180')} />
+          </button>
+        ) : null}
       </div>
-      <div data-drag-scroll className="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-4">
+      <div data-drag-scroll className="lib-side-places min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-4">
         {places === null ? <SideSkeleton /> : (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-0.5">

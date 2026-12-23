@@ -409,11 +409,12 @@ export function LibraryView() {
               {order.length || reading ? <button type="button" disabled={reading} onClick={() => setSel({ ...NO_SELECTION, on: true })} className={HEADER_TEXT}>{t('library.select')}</button> : null}
             </>
           )}
-          panelClassName="flex-row"
+          panelClassName="lib-body flex-row"
         >
           <div className="contents" inert={busy}>
             <LibrarySide
               place={f.place}
+              here={placeName}
               onPlace={go}
               places={places.data}
               query={f.query}
@@ -421,7 +422,7 @@ export function LibraryView() {
               searchLabel={f.place.kind === 'folder' && placeFolder ? t('library.searchIn', { name: placeFolder.name }) : f.place.kind === 'bot' && placeBot ? t('library.searchIn', { name: names.get(placeBot.id) ?? placeBot.name }) : t('library.search')}
             />
           </div>
-          <div className="relative flex min-w-0 flex-1 flex-col">
+          <div className="lib-files relative flex min-w-0 flex-1 flex-col">
             <div
               ref={scroller}
               data-drag-scroll

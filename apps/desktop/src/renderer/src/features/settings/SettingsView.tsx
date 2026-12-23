@@ -1,6 +1,6 @@
 import { useT } from '../../lib/i18n';
 import { Fragment, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from 'react';
-import { CreditCard, Search, X } from '../../components/ui/icons';
+import { ChevronLeft, CreditCard, Search, X } from '../../components/ui/icons';
 import { useCloud } from '../cloud/cloudAccount';
 import './settings.css';
 import { Button, FIELD_SHAPE, Icon, Kbd, MODAL_BACKDROP, MODAL_SURFACE, cn, isDialogOpen } from '../../components/ui';
@@ -76,9 +76,11 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
   // Billing (its popup) right under Account wherever the cloud is offered, signed in or out, as the Account page's card has it
   const billing = useCloud((s) => s.supported !== false);
   const searching = query.trim().length > 0;
+  const narrow = useStore((s) => s.narrow);
 
   return (
-    <nav aria-label={t('settings.nav.aria')} className="flex w-[197px] shrink-0 flex-col border-e border-[var(--st-divider)]">
+    <nav aria-label={t('settings.nav.aria')} data-searching={searching || undefined} className="settings-nav flex w-[197px] shrink-0 flex-col border-e border-[var(--st-divider)]">
+      {narrow ? <h1 className="settings-nav-title">{t('common.settings')}</h1> : null}
       {/* the top: the search field, always there (the owner's call 2026-11-27: "like command K but for it"), the app's
           one-line field (a filled pill, Input's size and fill), its icon and text in line with the rows' below */}
       <div className="shrink-0 px-3 pt-[17px] pb-2">
@@ -109,10 +111,10 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
         </label>
       </div>
       {/* the pages: one list, each a row with its own icon (nav.ts) */}
-      <div className="no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
+      <div className="settings-nav-pages no-drag min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
         <ul className="flex flex-col gap-0.5">
           {SETTINGS_PAGES.filter((p) => shown(p.id)).map((p) => {
-            const on = !searching && p.id === active;
+            const on = !searching && !narrow && p.id === active;
             const dot = (p.id === 'computer' && computerNeeded) || (p.id === 'notifications' && notificationsNeeded);
             return (
               <Fragment key={p.id}>
@@ -159,7 +161,7 @@ function SettingsResults({ results, at, setAt, onPick }: {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => { list.current?.querySelector<HTMLElement>(`[data-index="${at}"]`)?.scrollIntoView({ block: 'nearest' }); }, [at]);
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col pt-14">
+    <div className="settings-results relative flex min-h-0 min-w-0 flex-1 flex-col pt-14">
       <div ref={list} id={RESULTS_ID} role="listbox" aria-label={t('settings.search.results')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2">
         {results.map((r, i) => (
           <button
@@ -192,10 +194,12 @@ function SettingsResults({ results, at, setAt, onPick }: {
 
 /** The page: its title (✕ sits at the overlay's top right), then its sections scrolling below it. */
 function SettingsContent() {
+  const t = useT();
   const section = useStore((s) => s.settingsSection) ?? 'general';
   const target = useStore((s) => s.settingsTarget);
   const visit = useStore((s) => s.settingsVisit);
   const page = settingsPage(section);
+  const narrow = useStore((s) => s.narrow);
   const Page = PAGES[section];
   const scroller = useRef<HTMLDivElement>(null);
   const last = useRef<SettingsPageId | null>(null);
@@ -219,7 +223,8 @@ function SettingsContent() {
       {/* a header row above the scroller, so ✕ never sits on the scrollbar or a card: the page's title on the
           content's left edge (the same gutter as the scroller below, so they line up), ✕ level with the title */}
       <div className="relative me-1.5 shrink-0 overflow-clip pt-8 [scrollbar-gutter:stable]">
-        <header className="mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
+        <header className="settings-head mx-auto flex w-full max-w-4xl items-center gap-3 pe-14 ps-[45px]">
+          {narrow ? <button type="button" aria-label={t('common.back')} onClick={ui.listSettings} className="settings-back" data-rtl-mirror><Icon icon={ChevronLeft} size={20} /></button> : null}
           {/* the title alone (what is on the page stays its tooltip and the search's) */}
           <h1 title={page.description} className="min-w-0 flex-1 truncate text-[24px] leading-8 font-medium tracking-[-0.01em] text-fg">{page.label}</h1>
           {/* every computer's bots showing: which computer a computer's page is, and where its changes go */}
@@ -271,7 +276,10 @@ export function SettingsModal() {
     else ui.closeSettings();
   }, open);
   // the search field takes the keyboard as Settings opens, and on ⌘F or "/" while it is open
-  useEffect(() => { if (open) input.current?.focus({ preventScroll: true }); else setQuery(''); }, [open]);
+  // (on a phone that would bring the keyboard up over the list)
+  const narrow = useStore((s) => s.narrow);
+  const listed = useStore((s) => s.settingsList);
+  useEffect(() => { if (!open) setQuery(''); else if (!narrow) input.current?.focus({ preventScroll: true }); }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -335,9 +343,10 @@ export function SettingsModal() {
         onKeyDown={onKey}
         className={cn(MODAL_SURFACE, 'ab-sheet settings-sheet no-drag relative flex h-[min(700px,100%)] w-[min(898px,100%)] min-h-0 min-w-0 overflow-clip rounded-[16px] outline-none')}
       >
-        <SettingsNav query={query} setQuery={setQuery} input={input} onSearchKey={onSearchKey} />
-        {searching ? <SettingsResults results={results} at={Math.min(at, Math.max(0, results.length - 1))} setAt={setAt} onPick={pick} /> : <SettingsContent />}
-        <Button variant="ghost" size="icon-sm" icon={X} aria-label={t('common.close')} onClick={ui.closeSettings} className="absolute top-2.5 end-2.5" />
+        {/* a narrow window has room for one of them: the list (with the search and what it finds), or the page picked */}
+        {!narrow || listed ? <SettingsNav query={query} setQuery={setQuery} input={input} onSearchKey={onSearchKey} /> : null}
+        {searching ? <SettingsResults results={results} at={Math.min(at, Math.max(0, results.length - 1))} setAt={setAt} onPick={pick} /> : !narrow || !listed ? <SettingsContent /> : null}
+        <Button variant="ghost" size="icon-sm" icon={X} aria-label={t('common.close')} onClick={ui.closeSettings} className="settings-close absolute top-2.5 end-2.5" />
       </div>
       <LeaveCopy />
     </div>

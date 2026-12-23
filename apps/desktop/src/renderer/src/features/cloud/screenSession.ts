@@ -511,6 +511,8 @@ export function keepControl(): void {
 export function noteInput(force = false): void {
   const s = useScreen.getState();
   if (!s.mine) return;
+  // a copy the browser refused outside a press (Safari always does) goes with this one
+  if (clipPending !== null && navigator.userActivation?.isActive) void writeMacClipboard(clipPending);
   const now = Date.now();
   if (!force && now - lastInputNote < 1000) return;
   lastInputNote = now;
@@ -534,7 +536,7 @@ async function writeMacClipboard(text: string): Promise<void> {
     await navigator.clipboard.writeText(text);
     if (clipPending === text) clipPending = null;
   } catch {
-    // the window isn't focused (the system refuses): written once it is
+    // refused (the window isn't focused, or Safari outside a press): written once it is, or with the next press
     clipPending = text;
   }
 }

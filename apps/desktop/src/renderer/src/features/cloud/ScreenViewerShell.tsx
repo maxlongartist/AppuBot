@@ -5,6 +5,7 @@ import { Eye, Hand, X } from '../../components/ui/icons';
 import { Icon, Tooltip } from '../../components/ui';
 import { cn } from '../../components/ui/cn';
 import { useT } from '../../lib/i18n';
+import { useStore } from '../../lib/store';
 import { VIEWER_FULL, VIEWER_HEADER_H, VIEWER_MARGIN, VIEWER_PILL_H, fitScreen, fullRoom } from './screenView';
 
 /*
@@ -64,7 +65,8 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
 }) {
   const t = useT();
   const roomRef = useRef<HTMLDivElement | null>(null);
-  const side = VIEWER_FULL.side;
+  // a phone's width is all the picture's
+  const side = useStore((s) => s.narrow) ? 0 : VIEWER_FULL.side;
   const foot = VIEWER_FULL.bottom;
   // first guess: the window less the top row and the edges (measured before the first paint anyway), so the picture lands at its size
   const [room, setRoom] = useState(() => fullRoom({ w: window.innerWidth, h: window.innerHeight }));
@@ -89,7 +91,7 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
     <>
       {/* the top: the traffic lights' row, which drags the window, and only ✕ at the right (left of Windows' and
           Linux's window buttons) */}
-      <header className="drag relative flex shrink-0 items-center justify-end pr-[calc(8px+var(--wco-right))]" style={{ height: VIEWER_HEADER_H }}>
+      <header className="viewer-head drag relative flex shrink-0 items-center justify-end pr-[calc(8px+var(--wco-right))]" style={{ height: VIEWER_HEADER_H }}>
         <Tooltip label={t('cloud.screen.closeEsc')}>
           <button
             type="button"
@@ -106,7 +108,7 @@ export function ScreenViewerBody({ onClose, fb, onFit, roomProps, boxRef, boxCla
       <div ref={roomRef} className="flex min-h-0 flex-1 flex-col items-center justify-center" style={{ padding: `0 ${side}px ${foot}px` }} {...roomProps}>
         <div
           ref={boxRef}
-          className={cn('relative shrink-0 overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_16px_48px_rgba(0,0,0,0.5)]', boxClassName)}
+          className={cn('relative shrink-0 overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgba(255,255,255,0.08)]', boxClassName)}
           style={{ width: box.w, height: box.h }}
         >
           {surface}

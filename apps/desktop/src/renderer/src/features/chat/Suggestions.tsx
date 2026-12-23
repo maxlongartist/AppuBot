@@ -19,7 +19,7 @@ import {
 import { Icon, cn } from '../../components/ui';
 import { LANDING_CHIP } from './EmptyThread';
 import { sendMessage } from '../../lib/actions';
-import { TEACH } from '../../lib/platform';
+import { IS_WEB, TEACH } from '../../lib/platform';
 import { ui, useStore } from '../../lib/store';
 import { loadAppsStatus, loadConnections, useAppsUi } from '../apps/appsData';
 import { useCloudOfferEligible } from '../cloud/cloudOffer';
@@ -83,6 +83,8 @@ function useFacts(bot: Bot): SuggestionFacts {
   const routines = useStore((s) => s.routines.filter((r) => r.botId === bot.id).length);
   const groups = useStore((s) => (s.groupsSupported ? s.groups.length : undefined));
   const phonePaired = useStore((s) => s.devices.some((d) => d.platform === 'ios' || d.platform === 'android'));
+  // the web app on a phone: the phone is in their hand
+  const onPhone = useStore((s) => s.narrow);
   const telegram = useStore((s) => s.channels.some((c) => (c.botId ?? firstBot) === bot.id && !!c.botUsername));
   const computerOn = useStore((s) => !!s.settings?.computer.enabled);
   const apps = useStore((s) => s.apps);
@@ -101,11 +103,12 @@ function useFacts(bot: Bot): SuggestionFacts {
   const appSlugs = useMemo(() => connected?.filter((slug) => appOn(bot, slug)), [connected, bot.appsOff]);
   if (!hydrated) return { botName: bot.name, bots, routines };
   return {
-    botName: bot.name, bots, routines, groups, phonePaired, telegram,
+    botName: bot.name, bots, routines, groups, phonePaired: phonePaired || onPhone, telegram,
     appsSignedIn: apps ? apps.configured : undefined,
     apps: apps?.configured ? appSlugs : undefined,
     connected: apps?.configured ? connected : undefined,
     computerUse: bot.computerUse && computerOn,
+    ownFiles: !IS_WEB,
     voice,
     teach: TEACH && !lacks.teach,
     cloudOffer,

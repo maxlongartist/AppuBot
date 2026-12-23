@@ -7,6 +7,7 @@ import { Button, Logo, Tooltip, cn } from '../../../components/ui';
 import { macCall, refreshMacSystem, useAppUpdate, useMacSystem } from '../../../lib/thisMac';
 import { FOUNDER_X_HANDLE, FOUNDER_X_URL, TELEGRAM_GROUP_HANDLE, TELEGRAM_GROUP_URL, X_HANDLE, X_URL } from '../../../lib/links';
 import { openSupport } from '../../support/support';
+import { IS_WEB } from '../../../lib/platform';
 import { restartToUpdate } from '../../update/restartToUpdate';
 import { native } from '../../../lib/native';
 import { CREDITS_TITLE, LINKS_TITLE, settingAnchorId } from '../nav';
@@ -97,16 +98,17 @@ export function AboutSection() {
           <Logo size={40} className="shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h3 className={SETTINGS_ROW_TITLE}>AppuBot</h3>
-            <p className={cn(SETTINGS_ROW_DESCRIPTION, 'selectable tabular-nums')}>{t('prefs.about.versionLine', { version })}</p>
+            {version ? <p className={cn(SETTINGS_ROW_DESCRIPTION, 'selectable tabular-nums')}>{t('prefs.about.versionLine', { version })}</p> : null}
           </div>
-          <CopyVersion version={version} />
+          {version ? <CopyVersion version={version} /> : null}
         </div>
-        <SettingRow
+        {/* (the web app is always the newest) */}
+        {IS_WEB ? null : <SettingRow
           title={t('prefs.about.updates')}
           description={line ? <span className={cn('selectable', update?.state === 'error' && 'text-danger', update?.state === 'ready' && 'text-fg-2')}>{line}</span> : undefined}
         >
           <UpdateButton update={update} />
-        </SettingRow>
+        </SettingRow>}
       </SettingsCard>
 
       <SettingsGroup title={LINKS_TITLE}>

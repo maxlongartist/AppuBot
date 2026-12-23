@@ -64,7 +64,7 @@ function over(el: Element, to: GalleryRect): string {
 
 export function ImageGallery() {
   const open = useGallery((s) => s.gallery);
-  useModalPresence(!!open);
+  useModalPresence(!!open, closeGallery);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(<Viewer gallery={open} />, document.body);
 }

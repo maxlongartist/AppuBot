@@ -120,7 +120,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 /** The plans, full-window: fades and grows in, the same out; Reduce motion keeps only the fade (App's MotionConfig). */
 export function PlansScreen({ shown, open, onClose }: { shown: PlansShown | null; open: boolean; onClose: () => void }) {
   const t = useT();
-  const isTop = useModalPresence(open);
+  const isTop = useModalPresence(open, onClose);
   const root = useRef<HTMLDivElement>(null);
   const keys = useRef({ isTop, onClose });
   keys.current = { isTop, onClose };

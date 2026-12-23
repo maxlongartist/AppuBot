@@ -126,13 +126,23 @@ html[data-narrow] [data-wf-tools] > * { flex: none; }
 html[data-narrow] [data-wf-tools] { gap: 1px; padding-inline: 2px; translate: -50% 0 !important; }
 html[data-narrow] [data-wf-tools] .wf-sep { margin-inline: 1px; }
 html[data-narrow] [data-wf-zoom] { bottom: 62px; }
+/* (a new one's starting cards: under its name, over its chat's pill and the tools, with nothing to zoom yet) */
+html[data-narrow] .wf-start { inset: 58px 0 122px; gap: 16px; padding: 8px 16px; place-content: start; }
+html[data-narrow] .wf-start-title { font-size: 24px; }
+html[data-narrow] .wf-root:has(.wf-start) [data-wf-zoom] { display: none; }
 html[data-narrow] .wf-root .page-top .wf-status { font-size: 0; gap: 0; }
 
 /* a computer's screen: ✕ and the pill clear of the notch and the home bar */
 html[data-narrow] .viewer-head { height: calc(52px + env(safe-area-inset-top, 0px)) !important; padding-top: env(safe-area-inset-top, 0px); }
 html[data-narrow] .viewer-head button { width: 44px; height: 44px; }
 
-/* a message's buttons: under it once it is tapped (narrow.ts), big enough for a finger */
+/* a plan's facts: a line each, its number whole */
+html[data-narrow] .plan-facts { grid-template-columns: minmax(0, 1fr); }
+html[data-narrow] .plan-facts > :not(:first-child) { border-inline-start: 0; border-top: 1px solid color-mix(in srgb, var(--ab-fg) 6%, transparent); }
+
+/* a message's buttons: under it once it is tapped (narrow.ts), big enough for a finger. (Safari on an iPhone sends a
+   tap's click only where the pointer says it can be pressed) */
+html[data-narrow] .group\/msg { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 html[data-narrow] .msg-actions { display: none; }
 html[data-narrow] [data-tapped] .msg-actions { display: flex; width: 100%; opacity: 1; }
 html[data-narrow] [data-tapped]:has(> .msg-actions), html[data-narrow] [data-tapped] :has(> .msg-actions) { flex-wrap: wrap; }

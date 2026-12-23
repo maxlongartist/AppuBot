@@ -117,8 +117,8 @@ export function LaunchGiftDialog() {
 /* ------------------------------------------------------------------ the screen */
 
 function GiftScreen({ open, promo, onClose, onStarted }: { open: boolean; promo: PromoStatus | null; onClose: () => void; onStarted: () => void }) {
-  useModalPresence(open);
   const busy = promo?.state === 'starting';
+  useModalPresence(open, busy ? undefined : onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !busy) { e.preventDefault(); onClose(); } };

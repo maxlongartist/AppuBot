@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode,
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { ControlPill } from '@appubot/chat-core';
 import { Eye, Hand, X } from '../../components/ui/icons';
-import { Icon, Tooltip } from '../../components/ui';
+import { Icon, Tooltip, useModalPresence } from '../../components/ui';
 import { cn } from '../../components/ui/cn';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
@@ -17,7 +17,8 @@ import { VIEWER_FULL, VIEWER_HEADER_H, VIEWER_MARGIN, VIEWER_PILL_H, fitScreen, 
  */
 
 /** The dialog over the whole window. `from`: the preview it grows out of (a clip, never a transform). */
-export function ScreenViewerShell({ open, from, label, children }: { open: boolean; from?: DOMRect; label: string; children: ReactNode }) {
+export function ScreenViewerShell({ open, onClose, from, label, children }: { open: boolean; onClose: () => void; from?: DOMRect; label: string; children: ReactNode }) {
+  useModalPresence(open, onClose);
   const reduce = useReducedMotion();
   const reveal = !reduce && from
     ? `inset(${Math.max(0, from.top)}px ${Math.max(0, window.innerWidth - from.right)}px ${Math.max(0, window.innerHeight - from.bottom)}px ${Math.max(0, from.left)}px round 16px)`

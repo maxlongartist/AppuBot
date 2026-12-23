@@ -21,4 +21,10 @@ describe('the steps the browser’s Back takes on a phone', () => {
     expect(stepsIn({ ...list, settingsSection: 'account' })).toBe(2);
     expect(stepsIn({ ...list, chatOpen: true, settingsSection: 'account' })).toBe(3);
   });
+
+  it('are one more for each dialog in front, and none for it in a wide window', () => {
+    expect(stepsIn(list, 1)).toBe(1);
+    expect(stepsIn({ ...list, settingsSection: 'account' }, 1)).toBe(3);
+    expect(stepsIn({ ...list, narrow: false }, 1)).toBe(0);
+  });
 });

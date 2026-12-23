@@ -102,7 +102,7 @@ export function DesktopView() {
   }, [open, team, screen, sandbox, teach, signIn]);
 
   return (
-    <ScreenViewerShell open={open} from={from} label={teach ? t('cloud.screen.showOn', { name: title }) : title}>
+    <ScreenViewerShell open={open} onClose={closeCloudDesktop} from={from} label={teach ? t('cloud.screen.showOn', { name: title }) : title}>
       <Viewer teach={teach} signIn={signIn} />
     </ScreenViewerShell>
   );

@@ -111,7 +111,7 @@ export interface Fact {
 export function Facts({ items }: { items: Fact[] }) {
   if (!items.length) return null;
   return (
-    <div className={cn('grid border-t border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]', COLS[Math.min(items.length, 4)])}>
+    <div className={cn('plan-facts grid border-t border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]', COLS[Math.min(items.length, 4)])}>
       {items.map((f) => (
         <div key={f.label} className="min-w-0 px-4 py-3 not-first:border-s not-first:border-[color-mix(in_srgb,var(--ab-fg)_6%,transparent)]">
           <p className="text-note leading-4 text-muted">{f.label}</p>

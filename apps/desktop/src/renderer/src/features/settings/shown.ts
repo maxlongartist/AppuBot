@@ -10,7 +10,7 @@ import { useHeyAppuShown } from './sections/HeyAppu';
 /**
  * Whether a page, or a section of one, shows here: Voice on a cloud computer only once it reads aloud, no Account or
  * Billing without the account service, Team only on a team, Transfer only with an AppuBot computer on screen and the
- * API only without, Hey Appu on this computer's own screen. A section shows only where its page does.
+ * API only without, Shortcuts only with a keyboard, Hey Appu on this computer's own screen. A section shows only where its page does.
  */
 export function useSettingsShown(): (id: SettingsSection) => boolean {
   // the cloud computer hears nothing, but one that reads aloud (`VoiceStatus.speaks`) has its voice to pick
@@ -24,6 +24,8 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
   // Hey Appu works on this Mac's own screen
   const heyAppu = useHeyAppuShown() && !onCloud && !IS_WEB;
   return (id) => {
+    // a phone or a tablet has no keyboard to set shortcuts for
+    if (id === 'keyboard' && IS_WEB && window.matchMedia('(pointer: coarse)').matches) return false;
     // Usage is a page of the app, whatever Settings shows
     if (id === 'usage') return true;
     const page = settingsPageOf(id);

@@ -55,7 +55,7 @@ export function partialCopy(ctx: CoreCtx, dataDir: string, caller: Caller): Part
     s: {
       system: ctx.s.system, devices: ctx.s.devices,
       bots: { list: () => bots, get: botOf },
-      past: { bot: (id: string) => past.bots[id], inGroup: (id: string) => past.groups[id] ?? [] },
+      past: { bot: (id: string) => past.bots[id], inGroup: (id: string) => past.groups[id] ?? [], run: (id: string) => past.runs?.[id] },
       threads: { get: threadOf }, groups: { list: () => groups },
       workflows: { list: () => workflows, findRun: runOf, whose: (id: string) => people[id] },
     },

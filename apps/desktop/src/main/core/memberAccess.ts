@@ -347,7 +347,10 @@ export function seesChat(ctx: CoreCtx, t: Thread, caller: Caller): boolean {
   const w = ctx.s.workflows.list().find((x) => x.id === t.workflow!.id);
   if (t.workflow.runId === WORKFLOW_CHAT_RUN) return !!w && seesWorkflow(ctx, w, caller);
   const run = ctx.s.workflows.findRun(t.workflow.runId);
-  return !!run && seesRun(ctx, run, caller) && (!w || seesWorkflow(ctx, w, caller));
+  // a run that isn't kept any more (its workflow deleted, or many runs ago): by the bots it was with
+  const past = run ? undefined : ctx.s.past?.run(t.workflow.runId);
+  const seen = run ? seesRun(ctx, run, caller) : !!past && forAll(ctx, past.bots, caller, mayUse, past.person);
+  return seen && (!w || seesWorkflow(ctx, w, caller));
 }
 
 /** A stored file is seen with its chat; one of no chat (an upload, a download made here) by whoever made it. */

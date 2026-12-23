@@ -431,6 +431,62 @@ describe('on a computer several people use', () => {
     await bo.call('workflows.delete', { id: flow.id });
   });
 
+  it('a run’s chat on a shared bot stays with whoever saw it, once its workflow is deleted or many runs later', async () => {
+    const s = core.services;
+    const make = async (...ids: string[]) => ((await bo.call('workflows.create', { name: 'Zedruns', ...steps(...ids) })).result as Workflow).id;
+    /** runs it, and gives the shared bot's chat of the run */
+    const chat = async (id: string): Promise<string> => {
+      const run = s.workflows.run(id, {}, 'acc_bo');
+      await until(() => !!s.workflows.findRun(run.id)!.endedAt);
+      return s.threads.list({ limit: 1000 }).find((t) => t.workflow?.runId === run.id && t.botId === w.open.id)!.id;
+    };
+    /** who reads each chat, by its id and in their lists */
+    const readers = async (...ids: string[]) => Promise.all(ids.map(async (id) => {
+      const on: string[] = [];
+      for (const [who, p] of [['ada', ada], ['bo', bo], ['cy', cy]] as const) {
+        const r = await p.call('threads.messages', { id });
+        expect(((await p.call('threads.list', { botId: w.open.id, limit: 1000 })).result as { id: string }[]).some((t) => t.id === id)).toBe(r.ok);
+        if (r.ok) on.push(who); else expect(r.error?.code).toBe('forbidden');
+      }
+      return on.join();
+    }));
+    const [open, mixed, was] = [await make(w.open.id), await make(w.zed.id, w.open.id), await make(w.zed.id, w.open.id)];
+    const before = await chat(was);
+    await bo.call('workflows.update', { id: was, patch: steps(w.open.id) });
+    const chats = [await chat(open), await chat(mixed), before, await chat(was)];
+    const now = ['ada,bo,cy', 'bo', 'bo', 'ada,bo,cy'];
+    expect(await readers(...chats)).toEqual(now);
+
+    const runs = s.workflows as unknown as { runsFile: { update(f: (l: object[]) => object[]): void } };
+    const [first] = s.workflows.runs(was, 50).slice(-1);
+    runs.runsFile.update((l) => [...l, ...Array.from({ length: 50 }, (_, i) => ({ ...first!, id: `wfr_more${i}`, number: 100 + i, nodes: [], edges: [], stepRuns: [] }))]);
+    await chat(was);
+    expect(s.workflows.runs(was, 50).some((r) => r.id === first!.id)).toBe(false);
+    expect(await readers(...chats)).toEqual(now);
+
+    for (const id of [open, mixed, was]) expect((await bo.call('workflows.delete', { id })).ok).toBe(true);
+    expect(await readers(...chats)).toEqual(now);
+    // and once the private bot of a run is deleted, or the computer starts again
+    const gone = (await bo.call('bots.create', { name: 'Zedbrief', providerId: 'claude-code' })).result as Bot;
+    const last = await make(gone.id, w.open.id);
+    const theirs = await chat(last);
+    await bo.call('workflows.delete', { id: last });
+    await bo.call('bots.delete', { id: gone.id });
+    s.past.start();
+    expect(await readers(...chats, theirs)).toEqual([...now, 'bo']);
+    // what they download has the same chats
+    if (hasUnzip) {
+      const { names } = await exported(cy);
+      expect(chats.map((id) => names.includes(join('appubot-data', 'threads', `${id}.json`)))).toEqual([true, false, false, true]);
+    }
+    // nothing was kept of the runs (a computer from before): nobody's while others are on it
+    const { file } = s.past as unknown as { file: { update(f: (v: object) => object): void } };
+    file.update((f) => ({ ...f, runs: {} }));
+    s.past.start();
+    expect(await readers(...chats)).toEqual(['', '', '', '']);
+    for (const id of [...chats, theirs]) await s.threads.delete(id);
+  });
+
   it('a workflow nobody here may see doesn’t start by itself, and what it was running stops', async () => {
     const s = core.services;
     const gone = (await bo.call('bots.create', { name: 'Zedlost', providerId: 'claude-code' })).result as Bot;
@@ -585,6 +641,20 @@ describe('a computer with one person works as it did', () => {
     const id = s.backup.status().backups[0]!.id;
     const copy = await s.backup.download(id);
     expect(readFileSync(s.files.getRecord(copy.id)!.storedPath).equals(readFileSync(join(root, 'data', 'backups', id)))).toBe(true);
+    // nor does a deleted workflow, or one with many runs since, hide the chats of its runs
+    const flow = s.workflows.create({ name: 'Runs', ...steps(w.open.id) });
+    const chats: string[] = [];
+    for (let i = 0; i < 52; i++) {
+      const run = s.workflows.run(flow.id, {});
+      await until(() => !!s.workflows.findRun(run.id)!.endedAt);
+      chats.push(s.workflows.findRun(run.id)!.stepRuns[1]!.threadId!);
+    }
+    expect(s.workflows.runs(flow.id, 50)).toHaveLength(50);
+    const there = async () => { const l = await text('threads.list', { limit: 1000 }); return chats.every((id) => l.includes(id)); };
+    expect(await there()).toBe(true);
+    await me.call('workflows.delete', { id: flow.id });
+    expect(await there()).toBe(true);
+    expect((await me.call('threads.messages', { id: chats[0]! })).ok).toBe(true);
     // a deleted bot leaves its group and workflow as they are
     await me.call('bots.delete', { id: w.zed.id });
     expect(await text('groups.list')).toContain(w.group.id);

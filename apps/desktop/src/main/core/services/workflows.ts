@@ -34,6 +34,7 @@ import {
   checkPasses, readAnswer, readYesNo, replyTextOf, runScope, stepFailure, usesModel, answersMessage, listensTo, originProblem, upstreamOf, valueProblemsText, valuesInto, workflowNodeProblem, workflowNodeText, type FieldValues,
 } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
+import type { PastRun } from './botPast';
 import { anyoneSees, botsToRunFor, hasTeam, resting, workflowBots } from '../memberAccess';
 import { publicDoor } from '../mode';
 import { JsonFile } from '../store';
@@ -198,9 +199,10 @@ export class WorkflowsService {
   }
 
   delete(id: string): { ok: true } {
-    this.require(id);
+    const w = this.require(id);
     for (const r of this.runsOf(id)) if (isLiveRun(r)) this.stopRun(r.id, false);
     this.unschedule(id);
+    this.keepWhose(id, this.runsOf(id), workflowBots(w.nodes));
     this.file.update((l) => l.filter((x) => x.id !== id));
     this.forgetPeople([id, ...this.runsOf(id).map((r) => r.id)]);
     this.runsFile.update((l) => l.filter((r) => r.workflowId !== id));
@@ -737,6 +739,23 @@ export class WorkflowsService {
     else this.peopleFile.update((m) => ({ ...m, [id]: p }));
   }
 
+  /**
+   * Runs of a workflow go and their chats stay, for whoever saw them until now (`seesChat`): what each was with is kept.
+   * `board`: the workflow goes too, so its bots count for the chats of every run it had.
+   */
+  private keepWhose(id: string, going: WorkflowRun[], board?: string[]): void {
+    const { past, threads } = this.ctx.s;
+    if (!past) return;
+    const nodes = new Map(going.map((r) => [r.id, r.nodes]));
+    const kept: Record<string, PastRun> = {};
+    for (const { workflow } of threads.list({ limit: Infinity })) {
+      if (workflow?.id !== id || kept[workflow.runId]) continue;
+      const run = nodes.has(workflow.runId) ? { bots: workflowBots(nodes.get(workflow.runId)), person: this.whose(id) } : board && past.run(workflow.runId);
+      if (run) kept[workflow.runId] = { ...run, bots: [...new Set([...run.bots, ...(board ?? [])])] };
+    }
+    past.leftRuns(kept);
+  }
+
   private forgetPeople(ids: string[]): void {
     const m = this.peopleFile.get();
     const gone = new Set(ids.filter((id) => id in m));
@@ -1034,6 +1053,7 @@ export class WorkflowsService {
     const ended = this.runsOf(workflowId).filter((r) => !isLiveRun(r)).sort((a, b) => b.number - a.number);
     if (ended.length <= WORKFLOW_RUNS_KEPT) return;
     const drop = new Set(ended.slice(WORKFLOW_RUNS_KEPT).map((r) => r.id));
+    this.keepWhose(workflowId, ended.slice(WORKFLOW_RUNS_KEPT));
     this.forgetPeople([...drop]);
     this.runsFile.update((l) => l.filter((r) => !drop.has(r.id)));
   }

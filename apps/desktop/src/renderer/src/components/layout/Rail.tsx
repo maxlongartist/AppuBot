@@ -68,7 +68,7 @@ function TabButton({ tab, on }: { tab: RailTabItem; on: boolean }) {
         { label: t('common.search'), icon: Search, shortcut: commandLabel('search'), onSelect: () => ui.openModal({ kind: 'quick' }) },
       ])}
     >
-      <Icon icon={tab.icon} {...RAIL_ICON} />
+      <Icon icon={on ? tab.iconOn : tab.icon} {...RAIL_ICON} />
     </RailButton>
   );
 }

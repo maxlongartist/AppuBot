@@ -124,7 +124,7 @@ html[data-theme="messages"] {
   font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none;
 }
 .chat-bubble-stamp svg { color: var(--ab-tick); flex-shrink: 0; }
-.chat-bubble-stamp svg[data-pending] { color: currentColor; }
+.chat-bubble-stamp [data-pending] svg { color: currentColor; }
 .chat-bubble[data-stamp] .chat-markdown > p:last-child::after {
   content: var(--stamp); display: inline-block; height: 0; overflow: hidden; visibility: hidden;
   padding-inline-start: 14px; font-size: 10.5px; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap;

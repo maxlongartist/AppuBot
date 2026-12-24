@@ -9,7 +9,7 @@ import { useT } from '../../lib/i18n';
 // Adapted from Synara and Akeru Bot (MIT; see THIRD_PARTY_NOTICES.md).
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { stripCitations, type Bot, type SlashCommand, type Thread } from '@appubot/protocol';
-import { ArrowUp, File, GraduationCap, Paperclip, Plus, VoiceWave, X } from '../../components/ui/icons';
+import { ArrowUp, AudioLines, File, GraduationCap, Paperclip, Plus, Stop, X } from '../../components/ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu, type MenuItem } from '../../components/ui';
 import { call, questionWaitingIn } from '../../lib/actions';
 import { basename, mentionChoices, mentionQuery, sentBubble } from '@appubot/chat-core';
@@ -658,7 +658,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
           {onStop && !hasDraft ? (
             <Tooltip label={t('composer.stop')} side="top">
               <button type="button" aria-label={t('composer.stop')} onClick={onStop} className={ROUND} style={roundStyle}>
-                <span aria-hidden className="block size-2.5 rounded-[2px] bg-current" />
+                <Icon icon={Stop} size={12} className="fill-current" />
               </button>
             </Tooltip>
           ) : running && !hasDraft && thread && !thread.id.startsWith('local:') ? (
@@ -671,7 +671,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
                 className={ROUND}
                 style={roundStyle}
               >
-                <span aria-hidden className="block size-2.5 rounded-[2px] bg-current" />
+                <Icon icon={Stop} size={12} className="fill-current" />
               </button>
             </Tooltip>
           ) : onVoiceText && voice && !hasDraft && !sending ? (
@@ -679,7 +679,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
           ) : voiceSlot && bot ? (
             <Tooltip label={t('composer.voice')} side="top">
               <button type="button" aria-label={t('composer.voice')} onClick={() => startVoice(bot.id, thread?.id ?? null)} className={cn(ROUND, 'chat-round')} style={roundStyle}>
-                <Icon icon={VoiceWave} size={16} />
+                <Icon icon={AudioLines} size={16} />
               </button>
             </Tooltip>
           ) : dictating && !hasDraft ? null /* listening: its ✓ Done is the round button for now */ : (

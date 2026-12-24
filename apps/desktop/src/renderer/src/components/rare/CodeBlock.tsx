@@ -13,7 +13,7 @@
  */
 import { memo, useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Copy } from '../ui/icons';
+import { CHECK_PATH, Copy } from '../ui/icons';
 import { cn } from '../ui/cn';
 import { t } from '../../lib/i18n';
 import './codeBlock.css';
@@ -88,7 +88,7 @@ export const CodeCopyButton = memo(function CodeCopyButton({ code: codeRef, floa
         {copied ? (
           <motion.span key="check" className="col-start-1 row-start-1" {...swap} transition={reduceMotion ? { duration: 0.15 } : CHECK_SPRING}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="size-3.5" aria-hidden>
-              <motion.path d="M4 12.5l5 5L20 6.5" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.2, ease: 'easeOut', delay: 0.05 }} />
+              <motion.path d={CHECK_PATH} initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.2, ease: 'easeOut', delay: 0.05 }} />
             </svg>
           </motion.span>
         ) : (

@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { Bot } from '@appubot/protocol';
 import { clockTime, intlLocale } from '@appubot/chat-core';
 import { BotAvatar, Menu, cn } from '../../components/ui';
+import { CHECK_PATH } from '../../components/ui/icons';
 import { ui } from '../../lib/store';
 import { useT } from '../../lib/i18n';
 import { dayStart, monthDays, nextDay } from './plan';
@@ -105,8 +106,8 @@ function HandNote({ text, start, still }: { text: string; start: number; still?:
 /** a check that draws itself */
 function DrawnCheck({ still }: { still?: boolean }) {
   return (
-    <svg aria-hidden viewBox="0 0 16 16" className="size-3 text-success">
-      <path pathLength={1} d="M3 8.6 6.4 12 13 4.6" className={cn('plan-check', still && 'plan-still')} />
+    <svg aria-hidden viewBox="0 0 24 24" className="size-3 text-success">
+      <path pathLength={1} d={CHECK_PATH} className={cn('plan-check', still && 'plan-still')} />
     </svg>
   );
 }

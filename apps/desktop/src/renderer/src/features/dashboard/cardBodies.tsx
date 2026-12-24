@@ -1,6 +1,6 @@
 // What each kind of Dashboard card shows inside its frame (DashboardView.tsx draws the frame).
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import { Link01Icon } from '@hugeicons/core-free-icons';
+import { Link } from 'lucide';
 import { DashboardChartSchema, chartFromText, type DashboardCard } from '@appubot/protocol';
 import { Check } from '../../components/ui/icons';
 import { Icon, cn } from '../../components/ui';
@@ -33,7 +33,7 @@ export function CardBody({ card }: { card: DashboardCard }) {
   }
 }
 
-const LINK_MARK = { '--dash-link-mark': `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'>${(Link01Icon as unknown as [string, { d: string }][]).map(([, a]) => `<path d='${a.d}'/>`).join('')}</svg>`)}")` } as CSSProperties;
+const LINK_MARK = { '--dash-link-mark': `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'>${Link.map(([, a]) => `<path d='${a.d}'/>`).join('')}</svg>`)}")` } as CSSProperties;
 
 /** a note in the chat's Markdown, cut off at the card's foot; a picture in it is a link to it, never drawn */
 function NoteBody({ text }: { text: string }) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
-  CLOUD_ENDED_KEEP_DAYS, keepDaysText, personInitials, profilePhoto,
+  CLOUD_ENDED_KEEP_DAYS, keepDaysText, profilePhoto,
   cloudText, teamLoginsOptions, peopleText, priceText, seatDropOffer, shortDate,
   computerDisplayName, contactPill, planSeatsText, teamRoleNote, workPrice,
 } from '@appubot/chat-core';
@@ -20,6 +20,7 @@ import { forgetTeamCloud } from './cloudClient';
 import { openSupport } from '../support/support';
 import { cloudPhase, inviteEmails, memberRows, perText, planCard, planName, seatCheck, seatsFree, teamAsView } from './cloudView';
 import { teamComputerLong } from './names';
+import { personPicture } from './personPicture';
 import { LinkRow, PlanCardBox, QuietLink, RowIcon, TeamTile, type Fact } from './PlanParts';
 
 /*
@@ -35,13 +36,10 @@ const isBusy = (k: string, team?: string) => (s: { busy: Partial<Record<string, 
 
 /**
  * A person's round avatar: their profile picture (`CloudAccount.photoUrl`, https only, loaded without a referrer) when
- * there is one and it loads, else their initials (the name's, else the email's) on a soft tint of their own.
+ * there is one and it loads, else the Glass picture made from their email. `dashed` is someone invited who hasn't joined.
  */
-export function PersonAvatar({ email, name, size = 32, dashed, photoUrl }: { email: string; name?: string; size?: number; dashed?: boolean; photoUrl?: string }) {
+export function PersonAvatar({ email, size = 32, dashed, photoUrl }: { email: string; size?: number; dashed?: boolean; photoUrl?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
-  const initials = personInitials(email, name);
-  let h = 0;
-  for (const ch of email) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const src = dashed ? null : profilePhoto(photoUrl, size * 2);
   if (src && broken !== src) {
     return (
@@ -52,18 +50,16 @@ export function PersonAvatar({ email, name, size = 32, dashed, photoUrl }: { ema
         referrerPolicy="no-referrer"
         draggable={false}
         onError={() => setBroken(src)}
-        className="shrink-0 rounded-full object-cover"
-        style={{ width: size, height: size, background: `hsl(${h} 70% 72%)` }}
+        className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--ab-fg)_8%,transparent)] object-cover"
+        style={{ width: size, height: size }}
       />
     );
   }
+  const picture = <img aria-hidden alt="" src={personPicture(email)} draggable={false} className={cn('rounded-full', dashed ? 'size-full opacity-55' : 'shrink-0')} style={dashed ? undefined : { width: size, height: size }} />;
+  if (!dashed) return picture;
   return (
-    <span
-      aria-hidden
-      className={cn('flex shrink-0 items-center justify-center rounded-full font-semibold', dashed ? 'border border-dashed border-[color-mix(in_srgb,var(--ab-fg)_28%,transparent)] text-muted' : 'text-[#111]')}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38), ...(dashed ? {} : { background: `hsl(${h} 70% 72%)` }) }}
-    >
-      {initials}
+    <span aria-hidden className="flex shrink-0 rounded-full border border-dashed border-[color-mix(in_srgb,var(--ab-fg)_36%,transparent)] p-[2px]" style={{ width: size, height: size }}>
+      {picture}
     </span>
   );
 }
@@ -388,7 +384,7 @@ export function PeopleGroup({ view, t: entry }: { view: CloudAccountView; t: Clo
           return (
             <div key={r.id} className={cn(ROW_GRID, 'border-t border-[color-mix(in_srgb,var(--ab-fg)_5%,transparent)] first-of-type:border-t-0')}>
               <div className="flex min-w-0 items-center gap-3">
-                <PersonAvatar email={r.email} dashed={r.invited} {...(r.you && view.account ? { name: view.account.name, photoUrl: view.account.photoUrl } : {})} />
+                <PersonAvatar email={r.email} dashed={r.invited} {...(r.you && view.account ? { photoUrl: view.account.photoUrl } : {})} />
                 <div className="min-w-0">
                   <p className="flex min-w-0 items-center gap-1.5 text-copy leading-5 font-medium text-fg">
                     <span className="selectable truncate">{r.email}</span>

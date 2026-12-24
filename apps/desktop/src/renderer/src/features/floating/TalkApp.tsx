@@ -8,7 +8,7 @@ import { MotionConfig } from 'motion/react';
 import { sentBubble, type BotMood } from '@appubot/chat-core';
 import { botAccentVars } from '@appubot/theme';
 import { VOICE_MAX_SECONDS, type Bot } from '@appubot/protocol';
-import { ArrowUp, Check, ChevronDown, ExternalLink, MicSolid, X, type IconComponent } from '../../components/ui/icons';
+import { ArrowUp, Check, ChevronDown, ExternalLink, Mic, X, type IconComponent } from '../../components/ui/icons';
 import { BotAvatar, Button, Icon, Menu, ROW_HOVER, ROW_ON, ROW_PRESS, Spinner, Tooltip, cn } from '../../components/ui';
 import { AiStatus } from '../../components/rare/AiStatus';
 import { loadConversation, sendMessage } from '../../lib/actions';
@@ -418,7 +418,7 @@ export function TalkApp() {
                           style={roundStyle}
                           onClick={() => void begin(false)}
                         >
-                          {busy ? <Spinner size={13} /> : <Icon icon={MicSolid} size={16} />}
+                          {busy ? <Spinner size={13} /> : <Icon icon={Mic} size={16} />}
                         </button>
                       </Tooltip>
                     )}

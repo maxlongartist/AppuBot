@@ -102,6 +102,7 @@ export const LogOut = createIcon(lucide.LogOut, 'LogOut');
 
 /* ---------- actions ---------- */
 export const Plus = createIcon(lucide.Plus, 'Plus');
+export const CheckCheck = createIcon(lucide.CheckCheck, 'CheckCheck');
 export const X = createIcon(lucide.X, 'X');
 export const Check = createIcon(lucide.Check, 'Check');
 export const Copy = createIcon(lucide.Copy, 'Copy');
@@ -119,6 +120,7 @@ export const ClipboardCopy = createIcon(lucide.ClipboardCopy, 'ClipboardCopy');
 export const ClipboardPaste = createIcon(lucide.ClipboardPaste, 'ClipboardPaste');
 export const Pencil = createIcon(lucide.Pencil, 'Pencil');
 export const Eye = createIcon(lucide.Eye, 'Eye');
+export const EyeClosed = createIcon(lucide.EyeClosed, 'EyeClosed');
 export const EyeOff = createIcon(lucide.EyeOff, 'EyeOff');
 export const PenLine = createIcon(lucide.PenLine, 'PenLine');
 export const SquarePen = createIcon(lucide.SquarePen, 'SquarePen');
@@ -329,37 +331,11 @@ export const ScrollText = createIcon(lucide.ScrollText, 'ScrollText');
 export const Sun = createIcon(lucide.Sun, 'Sun');
 export const House = createIcon(lucide.House, 'House');
 export const Moon = createIcon(lucide.Moon, 'Moon');
+/** a plan card's lines: a computer that sleeps, no limit, a price for each person, storage */
+export const MoonStar = createIcon(lucide.MoonStar, 'MoonStar');
+export const InfinityIcon = createIcon(lucide.Infinity, 'InfinityIcon');
+export const Tag = createIcon(lucide.Tag, 'Tag');
+export const Database = createIcon(lucide.Database, 'Database');
 
-/**
- * Voice mode's glyph on the composer's round button (the owner's call, 2026-11-27, replacing his own of
- * 2026-11-17 for a hand-drawn one): five round-capped bars, the 2nd and 4th tall, the middle one half as tall, the outer
- * two short. Drawn here, as is the composer's mic below.
- */
-const VOICE_WAVE_BARS: readonly (readonly [number, number, number])[] = [
-  [2.3, 9.2, 14.8], [7.1, 3, 21], [12, 8, 16], [16.9, 3, 21], [21.7, 9.2, 14.8],
-];
-export const VoiceWave: IconComponent = forwardRef<SVGSVGElement, IconProps>(function VoiceWave(
-  { size = 24, strokeWidth: _sw, absoluteStrokeWidth: _a, color = 'currentColor', ...rest },
-  ref,
-) {
-  return (
-    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" {...rest}>
-      {VOICE_WAVE_BARS.map(([x, y1, y2]) => (
-        <line key={x} x1={x} x2={x} y1={y1} y2={y2} stroke={color} strokeWidth={2.6} strokeLinecap="round" />
-      ))}
-    </svg>
-  );
-}) as IconComponent;
-
-/** The composer's mic: a filled capsule in a U-shaped cradle on a short stem, no foot. */
-export const MicSolid: IconComponent = forwardRef<SVGSVGElement, IconProps>(function MicSolid(
-  { size = 24, strokeWidth: _sw, absoluteStrokeWidth: _a, color = 'currentColor', ...rest },
-  ref,
-) {
-  return (
-    <svg ref={ref} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" {...rest}>
-      <rect x={8.25} y={1} width={7.5} height={14} rx={3.75} fill={color} />
-      <path d="M4 8.5v.5a8 9.6 0 0 0 16 0v-.5M12 18.8V22.6" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
-    </svg>
-  );
-}) as IconComponent;
+/** Lucide's check from its short end, for the ticks that draw themselves */
+export const CHECK_PATH = 'M4 12l5 5L20 6';

@@ -223,7 +223,7 @@ export function Rail() {
     );
   }
   return (
-    <div className={cn('drag flex h-full shrink-0 flex-col items-center pb-4', IS_WEB ? 'pt-3.5' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
+    <div className={cn('drag flex h-full shrink-0 flex-col items-center pb-2', IS_WEB ? 'pt-2' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
         {tabs}
       </div>

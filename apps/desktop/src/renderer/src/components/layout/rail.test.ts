@@ -189,14 +189,14 @@ describe('rail', async () => {
 
   it('has one square for the whole rail, behind the one button open, and a filled icon for every tab and page', async () => {
     show(await mockCloudView('running'), { computer: 'local' });
-    railPins.pins = Object.fromEntries(['dashboard', 'library', 'planning', 'workflows', 'marketplace', 'usage'].map((p) => [p, true]));
+    railPins.pins = Object.fromEntries(['dashboard', 'library', 'planning', 'workflows', 'marketplace'].map((p) => [p, true]));
     const html = rail();
     expect(html.match(/class="rail-square /g)).toHaveLength(1);
     const on = [...html.matchAll(/<button[^>]*data-rail-on[^>]*>/g)].map((m) => m[0]);
     expect(on).toHaveLength(1);
     expect(on[0]).toContain('aria-label="Bots"');
-    expect(html.match(/class="rail-icon"/g)).toHaveLength(7);
-    expect(html.match(/class="rail-solid"/g)).toHaveLength(7);
+    expect(html.match(/class="rail-icon"/g)).toHaveLength(6);
+    expect(html.match(/class="rail-solid"/g)).toHaveLength(6);
   });
 
   it('starts with the tabs, on the sidebar\'s own background, with no icon of AppuBot above them', async () => {

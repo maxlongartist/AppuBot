@@ -68,7 +68,7 @@ export function CardSection({ title, action, children, className, bare }: {
     <section className={cn('flex flex-col gap-2', className)}>
       {title || action ? (
         <div className="flex min-h-6 items-center justify-between gap-3">
-          {title ? <h3 className="text-ui font-semibold tracking-ui text-fg">{title}</h3> : <span />}
+          {title ? <h3 className="card-section-title text-ui font-semibold tracking-ui text-fg">{title}</h3> : <span />}
           {action ? <div className="flex items-center gap-1">{action}</div> : null}
         </div>
       ) : null}

@@ -7,7 +7,7 @@
 .settings-sheet {
   --st-nav: 197px; --st-nav-row: 32px; --st-inset: 13px; --st-row: 52px; --st-row-pad: 12px;
   --st-control: 28px; --st-segment: 22px; --st-control-pad: 12px; --st-text: 14px; --st-text-2: 13px; --st-line: 20px; --st-line-2: 18px;
-  --st-section: 15px; --st-page-title: 24px; --st-page-line: 32px; --st-gap: 36px; --st-gap-title: 10px;
+  --st-page-title: 24px; --st-page-line: 32px; --st-gap: 26px; --st-gap-title: 7px;
   --st-switch-w: 32px; --st-switch-h: 20px; --st-knob: 16px; --st-key-size: 22px; --st-key-text: 12px;
 }
 html:not([data-narrow]) .settings-size {
@@ -16,10 +16,13 @@ html:not([data-narrow]) .settings-size {
   --st-grow: 1.1;
   --st-nav: clamp(200px, 22vw, 232px); --st-nav-row: 36px; --st-inset: 15px; --st-row: 58px; --st-row-pad: 13px;
   --st-control: 32px; --st-segment: 26px; --st-control-pad: 14px; --st-text: 15px; --st-text-2: 14px; --st-line: 22px; --st-line-2: 20px;
-  --st-section: 16px; --st-page-title: 27px; --st-page-line: 36px; --st-gap: 40px; --st-gap-title: 11px;
+  --st-page-title: 27px; --st-page-line: 36px; --st-gap: 30px; --st-gap-title: 8px;
   --st-switch-w: 40px; --st-switch-h: 24px; --st-knob: 20px; --st-key-size: 25px; --st-key-text: 13px;
 }
 html:not([data-narrow]) .settings-size .menu-row { height: 36px; }
+/* the dialogs Settings opens read as its pages do: small grey labels, names in the plain weight */
+.settings-size .card-section-title { font-size: var(--text-ui); font-weight: 400; color: var(--ab-muted); }
+.settings-size .settings-row-title { font-weight: 400; }
 /* line icons carry their size as an attribute: each a step up, beside the larger text */
 :where(html:not([data-narrow]) .settings-size) svg:is([width="11"], [width="12"]) { width: 13px; height: 13px; }
 :where(html:not([data-narrow]) .settings-size) svg:is([width="13"], [width="14"]) { width: 16px; height: 16px; }

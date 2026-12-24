@@ -46,9 +46,7 @@ function NotificationRow() {
         <Icon icon={Bell} size={17} className={cn('shrink-0', ok || access === 'unknown' ? 'text-fg-2' : 'text-warning')} />
         <div className="min-w-0 flex-1">
           <div className={SETTINGS_ROW_TITLE}>{t('general.notifications')}</div>
-          <div className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>
-            {access === 'unknown' ? t('prefs.permissions.notify.unknown', machineParams()) : t('prefs.permissions.notify.why')}
-          </div>
+          {access === 'unknown' ? <div className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>{t('prefs.permissions.notify.unknown', machineParams())}</div> : null}
         </div>
         {ok ? <PermissionEnd state="ok" />
           : access === 'unknown' ? <PermissionEnd state="info" label={t('prefs.permissions.cantTell')} />

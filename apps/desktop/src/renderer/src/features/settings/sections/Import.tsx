@@ -158,7 +158,7 @@ export function ImportSection() {
 
   return (
     <div className="space-y-6">
-      <SettingsGroup title={t('prefs.import.from')} bare>
+      <SettingsGroup title={t('settings.page.import')} bare>
         <div role="radiogroup" aria-label={t('prefs.import.assistant')} className="grid grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-2">
           {IMPORT_SOURCES.map((s) => <SourceChip key={s.id} id={s.id} name={s.name} on={s.id === sourceId} onPick={() => setSourceId(s.id)} />)}
         </div>

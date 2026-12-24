@@ -392,7 +392,7 @@ function ModelList({ kind, models, v, onBack }: { kind: VoiceKind; models: Voice
     <div className="space-y-4">
       <div className="-ms-2 flex items-center gap-1">
         <Button size="icon-sm" variant="ghost" icon={ChevronLeft} aria-label={t('prefs.voice.back')} onClick={onBack} />
-        <h2 className="text-title font-semibold text-fg">{title}</h2>
+        <h2 className={SETTINGS_ROW_TITLE}>{title}</h2>
       </div>
       <SettingsCard>
         {rows.map(view)}

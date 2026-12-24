@@ -15,11 +15,11 @@ import { CreditsDialog } from '../CreditsDialog';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingRow, SettingsCard, SettingsGroup } from './shared';
 
 /** Where AppuBot lives outside the app (the same as the website's); a row may carry more than one link. */
-const links = (): { title: string; description: string; links: { label: string; url: string }[] }[] => [
-  { title: t('prefs.about.website'), description: t('prefs.about.website.desc'), links: [{ label: 'appu.bot', url: SITE_URL }] },
-  { title: t('prefs.about.x'), description: t('prefs.about.x.desc'), links: [{ label: X_HANDLE, url: X_URL }, { label: FOUNDER_X_HANDLE, url: FOUNDER_X_URL }] },
-  ...(TELEGRAM_GROUP_URL ? [{ title: t('prefs.about.telegram'), description: t('prefs.about.telegram.desc'), links: [{ label: TELEGRAM_GROUP_HANDLE, url: TELEGRAM_GROUP_URL }] }] : []),
-  { title: t('prefs.about.email'), description: t('prefs.about.email.desc'), links: [{ label: 'sarthak@appubot.com', url: 'mailto:sarthak@appubot.com' }] },
+const links = (): { title: string; links: { label: string; url: string }[] }[] => [
+  { title: t('prefs.about.website'), links: [{ label: 'appu.bot', url: SITE_URL }] },
+  { title: t('prefs.about.x'), links: [{ label: X_HANDLE, url: X_URL }, { label: FOUNDER_X_HANDLE, url: FOUNDER_X_URL }] },
+  ...(TELEGRAM_GROUP_URL ? [{ title: t('prefs.about.telegram'), links: [{ label: TELEGRAM_GROUP_HANDLE, url: TELEGRAM_GROUP_URL }] }] : []),
+  { title: t('prefs.about.email'), links: [{ label: 'sarthak@appubot.com', url: 'mailto:sarthak@appubot.com' }] },
 ];
 
 /** the line under the version: where AppuBot's own update stands */
@@ -116,7 +116,7 @@ export function AboutSection() {
           <Button size="sm" variant="outline" icon={MessageCircle} onClick={() => openSupport()}>{t('prefs.about.openChat')}</Button>
         </SettingRow>
         {links().map((l) => (
-          <SettingRow key={l.links[0]!.url} title={l.title} description={l.description}>
+          <SettingRow key={l.links[0]!.url} title={l.title}>
             <div className="flex flex-wrap justify-end gap-2">
               {l.links.map((k) => (
                 <Button key={k.url} size="sm" variant="outline" iconRight={ExternalLink} onClick={() => void native().openExternal(k.url)}>{k.label}</Button>

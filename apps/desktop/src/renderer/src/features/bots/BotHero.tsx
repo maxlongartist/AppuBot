@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BOT_TITLE_MAX, type Bot } from '@appubot/protocol';
-import { BotAvatar, Popover, TitleTag, cn, useLiquidGlass } from '../../components/ui';
+import { BotAvatar, Popover, TitleTag, cn } from '../../components/ui';
 import { updateBot } from '../../lib/actions';
 import { CharacterPicker, type Look } from './CharacterPicker';
 import { useT } from '../../lib/i18n';
@@ -22,7 +22,6 @@ function HeroAvatar({ bot, working }: { bot: Bot; working: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const orbGlass = useLiquidGlass<HTMLSpanElement>();
   // the avatar cheers at each pick
   const [cheer, setCheer] = useState<number | undefined>(undefined);
   useEffect(() => { setOpen(false); setCheer(undefined); }, [bot.id]);
@@ -41,8 +40,8 @@ function HeroAvatar({ bot, working }: { bot: Bot; working: boolean }) {
         className="bot-hero-btn no-drag relative inline-flex rounded-full outline-none"
         data-open={open || undefined}
       >
-        {/* the same round glass orb as the chat's header, the bot floating and swaying in it at rest (chatIdentity.css) */}
-        <span ref={orbGlass} className="chat-identity-orb bot-hero-orb liquid-glass"><BotAvatar bot={bot} size={60} mood={working ? 'working' : 'rest'} cheerKey={cheer} /></span>
+        {/* the same round disc as the chat's header, the bot floating and swaying in it at rest (chatIdentity.css) */}
+        <span className="chat-identity-orb bot-hero-orb"><BotAvatar bot={bot} size={60} mood={working ? 'working' : 'rest'} cheerKey={cheer} /></span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="bottom" align="start" label={t('bots.look.of', { name: bot.name })} className="squircle w-[348px] rounded-card">
         <div className="overflow-y-auto p-3.5">

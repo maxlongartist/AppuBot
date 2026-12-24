@@ -3,7 +3,7 @@
 .bot-hero-title { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s cubic-bezier(.2, .8, .2, 1), opacity .16s ease; }
 .bot-hero:is(:hover, :focus-within) .bot-hero-title { grid-template-rows: 1fr; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .bot-hero-title { transition: opacity .12s linear; } }
-/* The avatar sits in the chat header's glass orb, bigger: a spring lift under the pointer, pressed while the look picker
+/* The avatar sits in the chat header's round disc, bigger: a spring lift under the pointer, pressed while the look picker
    is open, a faint neutral outline for the keyboard. */
 .bot-hero-orb { width: 84px; height: 84px; transition: scale .28s cubic-bezier(.2, .9, .3, 1.25); }
 .bot-hero-btn:hover .bot-hero-orb { scale: 1.05; }

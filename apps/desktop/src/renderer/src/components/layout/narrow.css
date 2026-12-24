@@ -41,10 +41,6 @@ html[data-narrow] .chat-composer :is(.chat-round, .chat-quiet, div > button.ab-r
 html[data-narrow] .chat-composer .chat-composer-field { padding-block: 6px; }
 html[data-narrow]:not([data-shape='squircle']) .chat-composer { border-radius: 25px; }
 html[data-narrow] .chat-rail { display: none; }
-/* the bot's name lies over the words here, not beside them: they fade out sooner under it */
-html[data-narrow][data-platform][data-glass] .chat-identity-frame .chat-top-fade {
-  background: linear-gradient(to bottom, var(--ab-content) 0, color-mix(in srgb, var(--ab-content) 88%, transparent) 62%, transparent 100%);
-}
 
 /* the side panel, over the chat */
 html[data-narrow] .app-panel { position: absolute; inset: 0; z-index: 40; width: auto !important; background: var(--ab-content); }

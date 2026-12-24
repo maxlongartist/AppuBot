@@ -29,7 +29,6 @@ export {
 } from './SettingsCard';
 export { CachedImg } from './CachedImg';
 export { SettingsSize, useSettingsSize } from './settingsSize';
-export { useLiquidGlass } from './liquidGlass';
 export { RevealImg } from './RevealImg';
 export { DatePicker, TimePicker } from './TimeDate';
 export { Checkbox } from './Checkbox';

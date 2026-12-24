@@ -10,7 +10,7 @@ import { conversationSeparators, groupAuthorName, isDefaultThreadTitle, linkMent
 import { JumpButton, Separator } from '../chat/Transcript';
 import { PathChip } from '../chat/MediaParts';
 import { ChevronRight, Code, Copy, Monitor, MoreHorizontal, Search, Settings, SquarePen, Trash2, Users } from '../../components/ui/icons';
-import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, useLiquidGlass, type MenuItem, type MenuItems } from '../../components/ui';
+import { BotAvatar, Button, Icon, Menu, Spinner, cn, contextMenu, type MenuItem, type MenuItems } from '../../components/ui';
 import { GroupTile } from '../../components/layout/Sidebar';
 import { ChatBack } from '../../components/layout/ChatBack';
 import { setState, ui, useStore } from '../../lib/store';
@@ -59,10 +59,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
   const noSandbox = useNoSandbox();
   const remote = useCloudLink((s) => s.computer === 'cloud') && !noSandbox;
   const chats = groupChats(group);
-  const orbGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
-  const nameGlass = useLiquidGlass<HTMLSpanElement>('.chat-identity-frame');
   return (
-    // no bar over the room, as a bot's chat: the group's picture in a glass orb with its name in a glass pill under
+    // no bar over the room, as a bot's chat: the group's picture in a round disc with its name in a pill under
     // it (features/chat/chatIdentity.css); pressing it opens the room's menu, which lists its threads and opens its settings
     <header className="app-header chat-identity drag">
       <h1 className="sr-only">{group.name}</h1>
@@ -71,8 +69,8 @@ function GroupHeader({ group, chat, members }: { group: Group; chat: GroupChat; 
         align="center"
         trigger={(p) => (
           <button {...p} type="button" aria-label={tr('groups.view.actions')} className="chat-identity-btn no-drag">
-            <span ref={orbGlass} className="chat-identity-orb liquid-glass"><GroupTile members={members} size={34} bare={members.length < 2} /></span>
-            <span ref={nameGlass} className="chat-identity-name liquid-glass"><span className="chat-identity-label">{group.name}</span><Icon icon={ChevronRight} size={10} className="chat-identity-chev" aria-hidden /></span>
+            <span className="chat-identity-orb"><GroupTile members={members} size={34} bare={members.length < 2} /></span>
+            <span className="chat-identity-name"><span className="chat-identity-label">{group.name}</span><Icon icon={ChevronRight} size={10} className="chat-identity-chev" aria-hidden /></span>
           </button>
         )}
         items={[
@@ -390,6 +388,7 @@ export function GroupView() {
   const conn = useStore((s) => s.conn);
   const { animatedBackground, chatBackground } = useAppearancePrefs();
   const overPicture = chatBackground !== 'none';
+  const wallpaper = useMessagesTheme() || overPicture;
   const panelOpen = useStore((s) => s.rightOpen);
   const allBots = useStore((s) => s.bots);
   const members = useMemo(() => (group ? group.botIds.map((b) => allBots.find((x) => x.id === b)).filter((b): b is Bot => !!b) : []), [group, allBots]);
@@ -490,7 +489,7 @@ export function GroupView() {
         ) : (
           // the transcript's own frame: a 20px gutter, the scrollbar's track outside the chat's column, its resting gap at the end
           <div className="relative flex min-h-0 flex-1 flex-col">
-          <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]">
+          <div ref={scroller} onScroll={onScroll} className={cn('min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none] [scrollbar-gutter:stable]', wallpaper && 'chat-top-mask')}>
             <div ref={transcript} className="chat-column chat-transcript flex flex-col pt-4">
               {failed === chatId && !loaded ? (
                 <div className="flex items-center justify-center gap-3 pb-3.5">
@@ -511,7 +510,7 @@ export function GroupView() {
             </div>
           </div>
           {/* the room's messages fade out under its floating header, as a bot's chat's do (chatIdentity.css) */}
-          <div aria-hidden className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-10" />
+          {wallpaper ? null : <div aria-hidden className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-10" />}
           <JumpButton show={!stuck} fresh={fresh} onJump={toEnd} />
           <FindBar
             scope={chatId}

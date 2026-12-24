@@ -150,9 +150,10 @@ function ProviderItem({ provider: p, registry }: { provider: Provider; registry:
   const missing = providerLogin(p).kind === 'not_installed';
   const command = [p.command, ...p.args].join(' ');
   return (
-    <div id={agentRowId(p.id)} className={cn(p.profile ? PROFILE_ROW : SETTINGS_ROW, 'flex items-start gap-3')}>
+    <div id={agentRowId(p.id)} className={cn(p.profile ? PROFILE_ROW : SETTINGS_ROW, 'flex flex-wrap items-start gap-x-3')}>
       <ProviderMark provider={p} size={p.profile ? 28 : 34} />
-      <div className="min-w-0 flex-1">
+      {/* on a phone, buttons that leave the name no room go under it */}
+      <div className="min-w-28 flex-1">
         {/* wraps rather than truncating: in a narrow window the version and badges go under the name */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {renaming ? <RenameProfile provider={p} onDone={() => setRenaming(false)} /> : <span className={cn('max-w-full min-w-0 truncate', SETTINGS_ROW_TITLE)} title={p.name}>
@@ -196,7 +197,7 @@ function ProviderItem({ provider: p, registry }: { provider: Provider; registry:
         {p.lastError ? <p className="selectable mt-1.5 line-clamp-2 text-ui leading-snug text-danger">{p.lastError}</p> : null}
         {p.update?.error ? <p className="selectable mt-1.5 line-clamp-2 text-ui leading-snug text-warning" title={p.update.error}>{p.update.error}</p> : null}
       </div>
-      <div className="flex shrink-0 items-center gap-2 pt-1">
+      <div className="ms-auto flex shrink-0 items-center gap-2 pt-1">
         {canUpdate ? (
           <Button
             size="xs" variant="outline" icon={Download}

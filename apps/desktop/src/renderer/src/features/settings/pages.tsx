@@ -4,7 +4,7 @@
 import { useMacName } from '../../lib/macName';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { useDevicesPage } from '../devices/devicesPage';
+import { useDataDownloadHere, useDevicesPage } from '../devices/devicesPage';
 import { WhatsNewSection } from '../whatsNew/WhatsNew';
 import { invitedTeam, transferTitle } from './nav';
 import { useSettingsShown } from './shown';
@@ -14,6 +14,7 @@ import { ApiSection } from './sections/Api';
 import { AppsSection } from './sections/Apps';
 import { BackupsSection } from './sections/Backups';
 import { ChannelsSection } from './sections/Channels';
+import { DataDownloadSection } from './sections/DataDownload';
 import { DevicesSection } from './sections/Devices';
 import { GeneralSection } from './sections/General';
 import { GlobalSection } from './sections/Global';
@@ -100,15 +101,17 @@ export function ConnectionsPage() {
   );
 }
 
-/** Data: what is kept and for how long, backups, and bots brought in from another assistant or from this Mac. */
+/** Data: what is kept and for how long, backups (or, where there are none, all of it to download), and bots brought in from another assistant or from this Mac. */
 export function DataPage() {
   const t = useT();
   const shown = useSettingsShown();
+  const download = useDataDownloadHere();
   const macName = useMacName();
   return (
     <SettingsParts>
       <SettingsPart id="storage" title={t('settings.page.storage')}><StorageSection /></SettingsPart>
       {shown('backups') ? <SettingsPart id="backups" title={t('settings.page.backups')}><BackupsSection /></SettingsPart> : null}
+      {download ? <SettingsPart><DataDownloadSection /></SettingsPart> : null}
       <SettingsPart id="import" title={t('settings.page.import')}><ImportSection /></SettingsPart>
       {/* its title names the Mac the bots come from */}
       {shown('transfer') ? <SettingsPart id="transfer" title={transferTitle(macName)}><TransferSection /></SettingsPart> : null}

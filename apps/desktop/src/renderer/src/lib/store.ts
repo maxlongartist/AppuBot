@@ -48,6 +48,11 @@ let backupsHere = (): boolean => true;
 export function setBackupsHere(is: () => boolean): void { backupsHere = is; }
 export const settingsBackups = (): boolean => backupsHere();
 
+/** whether Data has "Download your data" (features/devices/devicesPage.ts): where there are no backups, for whoever may take it all */
+let dataDownloadHere = (): boolean => true;
+export function setDataDownloadHere(is: () => boolean): void { dataDownloadHere = is; }
+export const settingsDataDownload = (): boolean => dataDownloadHere();
+
 /**
  * The page an id opens: its own, or the one its section is on. Billing and Usage open from Account; Permissions' grants
  * are on Computer use where it exists, else its one row is on Notifications. An id no page has (a link from a newer

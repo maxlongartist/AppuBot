@@ -3,7 +3,8 @@
  * where the person adds devices for them. On this computer, on a server of the person's and on a cloud computer it
  * stays a section of Connections, the places signed in.
  */
-import { setBackupsHere, setDevicesPage } from '../../lib/store';
+import type { CloudAccountView } from '@appubot/protocol';
+import { setBackupsHere, setDataDownloadHere, setDevicesPage } from '../../lib/store';
 import { brainComputerView, useBrainComputer } from '../brain/brainSandbox';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
@@ -21,6 +22,16 @@ export function useDevicesPage(): boolean {
   return useWorkDevices((s) => s.supported) && cloud;
 }
 
+/** the person's own, or one they are an admin of: anyone else on it is refused the file */
+const mayTakeAll = (v: CloudAccountView | null | undefined, team?: string): boolean => !team || !!v?.teams?.find((x) => x.team.id === team)?.team.canManage;
+
+/** Its data is downloaded from Settings (features/settings/dataDownload.ts), as it has no backups to download. */
+export function useDataDownloadHere(): boolean {
+  const team = useCloudLink((s) => s.team);
+  const may = useCloud((s) => mayTakeAll(s.view, team));
+  return useDevicesCloud() && may;
+}
+
 const devicesCloud = (): boolean => {
   const { computer, team } = useCloudLink.getState();
   return computer === 'cloud' && brainComputerView(useCloud.getState().view, team);
@@ -28,3 +39,4 @@ const devicesCloud = (): boolean => {
 setDevicesPage(() => devicesCloud() && useWorkDevices.getState().supported);
 // its computers keep nothing, so there is nothing to back up or restore
 setBackupsHere(() => !devicesCloud());
+setDataDownloadHere(() => devicesCloud() && mayTakeAll(useCloud.getState().view, useCloudLink.getState().team));

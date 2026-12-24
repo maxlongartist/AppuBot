@@ -2,7 +2,7 @@ import type { LucideIcon } from '../../components/ui/icons';
 import {
   SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsDevices, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
-import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsBackups, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsBackups, settingsDataDownload, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
 import { heyAppuAvailable } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
@@ -242,6 +242,7 @@ export const API_DOCS_URL = 'https://github.com/sarthakguptadev/AppuBot/blob/mai
 /** Settings › Backups' groups */
 export let BACKUPS_TITLE = '';
 export let BACKUPS_SAVED_TITLE = '';
+export let DATA_DOWNLOAD_TITLE = '';
 
 function readTitles(): void {
   VAULT_TITLE = t('prefs.title.vault.saved');
@@ -296,6 +297,7 @@ function readTitles(): void {
   API_MCP_TITLE = t('prefs.api.mcp');
   BACKUPS_TITLE = t('settings.page.backups');
   BACKUPS_SAVED_TITLE = t('prefs.backup.saved');
+  DATA_DOWNLOAD_TITLE = t('prefs.data.download');
 }
 readTitles();
 onLocaleChange(readTitles);
@@ -305,6 +307,8 @@ export interface SettingsSearchEntry {
   /** the row or group title exactly as rendered (its anchor is derived from it) */
   title: string;
   keywords?: string;
+  /** false while the row isn't there to be found */
+  here?: () => boolean;
   /** the row it is found on, for a choice inside a row that has no row of its own ("Live call", on Calls): where it lands */
   on?: string;
 }
@@ -427,6 +431,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('storage', () => KEEP_LOGS_TITLE, 'prefs.kw.keepLogs'),
   entry('backups', () => BACKUPS_TITLE, 'prefs.kw.backups'),
   entry('backups', () => BACKUPS_SAVED_TITLE, 'prefs.kw.backupsSaved'),
+  Object.assign(entry('data', () => DATA_DOWNLOAD_TITLE, 'prefs.kw.dataDownload'), { here: settingsDataDownload }),
   entry('voice', () => VOICE_STORAGE_TITLE, 'prefs.kw.voiceStorage'),
   // a browser has no Mac to carry bots from (Transfer isn't in its settings)
 ].filter((e) => !IS_WEB || e.section !== 'transfer');

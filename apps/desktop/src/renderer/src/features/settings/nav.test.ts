@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
-import { SETTINGS_PAGE_IDS, getState, setBackupsHere, setDevicesPage, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, getState, setBackupsHere, setDataDownloadHere, setDevicesPage, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
 
 /** Settings' search as the overlay and the palette run it: pages, sections and settings, the palette's ranking */
 const rankSettingsSearch = (query: string, limit: number) => searchSettings(settingRows(), query).slice(0, limit).map((r) => ({ section: r.section, title: r.label }));
@@ -154,6 +154,13 @@ describe('settings search', () => {
       expect(found()).toBe(0);
       expect(settingsPage('data').description).not.toContain('Backups');
     } finally { setBackupsHere(() => true); }
+  });
+
+  it('finds Download your data only where Data has it', () => {
+    const found = () => searchSettings(settingRows(), 'download your data').filter((r) => r.label === 'Download your data').map((r) => [r.trail, r.anchor]);
+    expect(found()).toEqual([['Data', settingAnchorId('Download your data')]]);
+    setDataDownloadHere(() => false);
+    try { expect(found()).toEqual([]); } finally { setDataDownloadHere(() => true); }
   });
 
   it('says where a setting is: its page, then its section', () => {

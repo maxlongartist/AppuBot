@@ -4,7 +4,8 @@ import { WORK_DEVICES_FEATURE } from '@appubot/protocol';
 const on = vi.hoisted(() => ({ brain: true }));
 vi.mock('../brain/brainSandbox', async (real) => ({ ...(await real<object>()), brainComputerView: () => on.brain, useBrainComputer: () => on.brain }));
 
-import { SETTINGS_PAGE_IDS, settingsBackups, settingsPageOf } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, settingsBackups, settingsDataDownload, settingsPageOf } from '../../lib/store';
+import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
 import { settingRows } from '../settings/settingsSearch';
 import './devicesPage';
@@ -79,6 +80,24 @@ describe('a cloud that says whether it has devices', () => {
     on.brain = true;
     useCloudLink.setState({ computer: 'local' });
     expect(backups()).toEqual([true, true]);
+  });
+
+  it('has all of it to download instead, but on someone else’s only for an admin', () => {
+    const before = useCloud.getState().view;
+    const teams = (canManage: boolean) => useCloud.setState({ view: { teams: [{ team: { id: 'acc_sam', canManage } }] } as unknown as typeof before });
+    try {
+      expect(settingsDataDownload()).toBe(true);
+      useCloudLink.setState({ team: 'acc_sam' });
+      teams(false);
+      expect(settingsDataDownload()).toBe(false);
+      teams(true);
+      expect(settingsDataDownload()).toBe(true);
+      on.brain = false;
+      expect(settingsDataDownload()).toBe(false);
+      on.brain = true;
+      useCloudLink.setState({ computer: 'local', team: undefined });
+      expect(settingsDataDownload()).toBe(false);
+    } finally { useCloud.setState({ view: before }); }
   });
 
   it('has none on this computer or a cloud computer, whatever they name', () => {

@@ -45,7 +45,7 @@ export function settingRows(): SettingRow[] {
     const anchor = settingsPartAnchor(p.id);
     return { key: `tab:${p.id}`, icon: page.icon, label: p.label, section: p.id, trail: page.label, ...(anchor ? { anchor } : {}), find: [keywords(p.description, 0.4), ...own(p.id)] };
   });
-  const rows: SettingRow[] = SETTINGS_SEARCH_ENTRIES.filter((e) => !named(e) && (e.section !== 'backups' || backups)).map((e) => {
+  const rows: SettingRow[] = SETTINGS_SEARCH_ENTRIES.filter((e) => !named(e) && (e.section !== 'backups' || backups) && (e.here?.() ?? true)).map((e) => {
     const trail = settingTrail(e.section);
     return {
       key: `setting:${e.section}:${e.title}`, icon: settingsPage(e.section).icon, label: e.title, section: e.section, trail,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { providerBase, type AuthMethod, type DeviceLogin, type Provider } from '@appubot/protocol';
-import { deviceSignIn, providerLogin } from '@appubot/chat-core';
+import { deviceSignIn, providerLogin, signsInHere } from '@appubot/chat-core';
 import { Check, Copy, ExternalLink, KeyRound, LogIn, Monitor, Terminal } from '../../components/ui/icons';
 import { Button, Dialog, FIELD_HINT, Field, Input, Menu, Spinner, type ButtonVariant, type MenuItem } from '../../components/ui';
 import { errorMessage, gateway, rpc } from '../../lib/gateway';
@@ -10,7 +10,8 @@ import { machineParams, t, useT } from '../../lib/i18n';
 import { IS_MAC } from '../../lib/platform';
 import { pushToast, setState, useStore } from '../../lib/store';
 import { ProviderMark } from '../providers/providerLogos';
-import { cloudClientIfAny } from './cloudClient';
+import { useBrainComputer } from '../brain/brainSandbox';
+import { cloudClientIfAny, useCloudLink } from './cloudClient';
 import { openBotComputer } from '../brain/SandboxList';
 import { cloudWords } from './cloudWords';
 
@@ -32,6 +33,10 @@ import { cloudWords } from './cloudWords';
 
 /** a login with no link or code by then is one that only asks on the computer's own screen */
 const SILENT_LOGIN_MS = 20_000;
+/** the same where a computer has to start for it first */
+const SILENT_LOGIN_STARTING_MS = 60_000;
+/** Undefined: an account login of a built-in agent there. Its link, its code or its failure always comes. */
+const silentAfter = (starts: boolean, p: Provider): number | undefined => (!starts ? SILENT_LOGIN_MS : signsInHere(p) ? undefined : SILENT_LOGIN_STARTING_MS);
 
 /** the variable Claude Code reads a `setup-token` token from */
 export const CLAUDE_TOKEN_VAR = 'CLAUDE_CODE_OAUTH_TOKEN';
@@ -161,13 +166,16 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
       })
       .catch((e: unknown) => setError(errorMessage(e)));
   }, [retry]);
+  // a cloud whose computers start when they are needed: this login's does too
+  const starts = useBrainComputer(useCloudLink((s) => s.team)) && !here;
+  const wait = silentAfter(starts, p);
   const shown = !!(login?.url || login?.code || login?.prompt || login?.relay);
   useEffect(() => {
     setSilent(false);
-    if (shown || error || login?.state === 'done' || login?.state === 'failed') return;
-    const timer = setTimeout(() => setSilent(true), SILENT_LOGIN_MS);
+    if (wait === undefined || shown || error || login?.state === 'done' || login?.state === 'failed') return;
+    const timer = setTimeout(() => setSilent(true), wait);
     return () => clearTimeout(timer);
-  }, [shown, error, login?.state, retry]);
+  }, [shown, error, login?.state, retry, wait]);
   // a sign-in that comes back to the cloud computer: out in this Mac's browser at once, its return caught here
   const way = login?.state === 'waiting' ? login.relay : undefined;
   const canRelay = !!native().authRelay;

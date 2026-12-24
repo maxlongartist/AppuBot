@@ -30,7 +30,7 @@ export function SettingsGroup({ title, leading, action, children, className, bar
   return (
     <section id={title ? settingAnchorId(title) : undefined} className={cn('settings-group flex scroll-mt-24 flex-col gap-1.5 not-first:mt-7', className)}>
       {title ? (
-        <div className="flex h-7 items-center justify-between gap-4 px-[13px]">
+        <div className="flex h-[var(--st-control)] items-center justify-between gap-4 px-[var(--st-inset)]">
           <h2 className={cn(SETTINGS_SECTION_TITLE, 'min-w-0')}>{leading}<span className="truncate">{title}</span></h2>
           {action ? <div className="settings-action flex shrink-0 items-center justify-end gap-2">{action}</div> : null}
         </div>

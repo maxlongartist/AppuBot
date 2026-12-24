@@ -127,7 +127,7 @@ export function DeviceDetail({ id, onBack }: { id: string; onBack: () => void })
         </SettingRow>
       </SettingsGroup>
       {here ? <LaptopFolders /> : null}
-      <div className="mt-5 flex px-[13px]">
+      <div className="mt-5 flex px-[var(--st-inset)]">
         <Button size="sm" variant="danger" onClick={remove}>{stays ? t('devices.deleteThis') : t('prefs.providers.remove')}</Button>
       </div>
     </div>

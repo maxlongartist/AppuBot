@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { t } from '../../lib/i18n';
 import { fadeStyle, useScrollEdges } from './scrollEdges';
 import { leaveFrom } from './leave';
+import { useSettingsSize } from './settingsSize';
 
 const stack: { id: string; close?: () => void }[] = [];
 const drop = (id: string) => { const i = stack.findIndex((d) => d.id === id); if (i !== -1) stack.splice(i, 1); };
@@ -61,7 +62,7 @@ export const MODAL_BACKDROP = 'bg-[color-mix(in_srgb,var(--ab-content)_64%,trans
 export const MODAL_SURFACE =
   'squircle rounded-sheet bg-[var(--ab-content)] text-fg shadow-[0_0_0_1px_var(--ab-hairline),0_25px_50px_-12px_rgba(0,0,0,.4)]';
 
-const sizes = { sm: 'w-[400px]', md: 'w-[520px]', lg: 'w-[720px]', xl: 'w-[min(1040px,calc(100vw-48px))] h-[min(720px,calc(100vh-48px))]' } as const;
+const sizes = { sm: 'w-[calc(400px*var(--st-grow,1))]', md: 'w-[calc(520px*var(--st-grow,1))]', lg: 'w-[calc(720px*var(--st-grow,1))]', xl: 'w-[min(1040px,calc(100vw-48px))] h-[min(720px,calc(100vh-48px))]' } as const;
 
 export interface DialogProps {
   open: boolean;
@@ -84,6 +85,7 @@ export interface DialogProps {
 
 function Panel({ onClose, title, description, children, footer, size = 'md', className, bodyClassName, hideClose, headerAction, label, instant }: Omit<DialogProps, 'open'>) {
   const id = useId();
+  const settingsSize = useSettingsSize();
   const ref = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const [scroller, edges] = useScrollEdges();
@@ -131,7 +133,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
   }, [id]);
 
   return (
-    <div ref={root} className="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div ref={root} className={cn('fixed inset-0 z-50 flex items-center justify-center p-6', settingsSize)}>
       <div data-leave="scrim" className={cn(!instant && 'ab-scrim', 'absolute inset-0', MODAL_BACKDROP)} onMouseDown={onClose} />
       <div
         ref={ref}
@@ -149,7 +151,7 @@ function Panel({ onClose, title, description, children, footer, size = 'md', cla
           // Settings' page header, a step down: the title in the system face, semibold, its line under it
           <div className="flex items-start gap-3 px-6 pt-5 pb-1">
             <div className="min-w-0 flex-1">
-              {title ? <h2 id={`${id}-title`} className="text-[18px] leading-tight font-semibold tracking-ui text-fg">{title}</h2> : null}
+              {title ? <h2 id={`${id}-title`} className="text-[length:calc(18px*var(--st-grow,1))] leading-tight font-semibold tracking-ui text-fg">{title}</h2> : null}
               {description ? <p id={`${id}-description`} className="mt-1 text-copy leading-normal text-muted">{description}</p> : null}
             </div>
             {headerAction}

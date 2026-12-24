@@ -60,11 +60,12 @@ function RailIcon({ of, icon }: { of: RailTab | RailPage; icon: LucideIcon }) {
   );
 }
 
-/** where a rail button is in the bar, whatever its press or a wrapper does to it */
-function placeIn(bar: HTMLElement, el: HTMLElement): [number, number] {
-  let [x, y] = [0, 0];
-  for (let e: HTMLElement | null = el; e && e !== bar; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
-  return [x, y];
+/** where the square goes to sit on a rail button, from the middles of both: a press shrinks the button round its own */
+function placeOn(bar: HTMLElement, el: HTMLElement, square: HTMLElement): [number, number] {
+  const b = bar.getBoundingClientRect(), r = el.getBoundingClientRect();
+  // on the web, Interface size zooms the page: boxes are measured with it on, transforms are written without
+  const zoom = b.width / bar.offsetWidth || 1;
+  return [(r.x + r.width / 2 - b.x) / zoom - square.offsetWidth / 2, (r.y + r.height / 2 - b.y) / zoom - square.offsetHeight / 2];
 }
 
 /**
@@ -78,7 +79,7 @@ function RailSquare({ at }: { at: string }) {
     const el = ref.current, bar = el?.parentElement;
     const on = bar?.querySelector<HTMLElement>('[data-rail-on]');
     if (!el || !bar || !on) return;
-    const [x, y] = placeIn(bar, on);
+    const [x, y] = placeOn(bar, on, el);
     const to = `translate(${x}px, ${y}px)`;
     if (last.current?.to === to) return;
     last.current = { at, to };

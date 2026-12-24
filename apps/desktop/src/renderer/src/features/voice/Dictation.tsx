@@ -22,7 +22,7 @@ type DictationState = 'idle' | 'opening' | 'recording' | 'transcribing';
 
 /** A quiet round control in the composer: a faint fill and hairline, the glyph a step back from the text (+, the mic, ✕). */
 export const QUIET_ROUND =
-  'ab-press ab-pill squircle flex size-7 shrink-0 items-center justify-center rounded-control bg-fg/[.06] text-fg/60 shadow-[inset_0_0_0_.5px_color-mix(in_srgb,var(--ab-fg)_9%,transparent)] hover:bg-fg/10 hover:text-fg focus-visible:outline-none disabled:opacity-50';
+  'chat-quiet ab-press ab-pill squircle flex size-7 shrink-0 items-center justify-center rounded-control bg-fg/[.06] text-fg/60 shadow-[inset_0_0_0_.5px_color-mix(in_srgb,var(--ab-fg)_9%,transparent)] hover:bg-fg/10 hover:text-fg focus-visible:outline-none disabled:opacity-50';
 
 /** how many bars the listening strip draws: the newest on the right */
 const BARS = 18;

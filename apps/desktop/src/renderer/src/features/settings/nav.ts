@@ -2,7 +2,7 @@ import type { LucideIcon } from '../../components/ui/icons';
 import {
   SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsDevices, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
-import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, SETTINGS_PART_PAGE, settingsBackups, settingsPageOf, type SettingsPageId, type SettingsPartId, type SettingsSection } from '../../lib/store';
 import { heyAppuAvailable } from '@appubot/protocol';
 import { COMPUTER_USE, IS_WEB, MAC_WINDOW } from '../../lib/platform';
 import { en, onLocaleChange } from '@appubot/chat-core';
@@ -108,7 +108,7 @@ const page = (id: SettingsPageId): SettingsPage => ({
   icon: ICONS[id],
   get label() { return t(`settings.page.${id === 'workDevices' ? 'devices' : id}`); },
   get description() {
-    const holds = (PAGE_HOLDS[id] ?? []).flatMap((p) => SETTINGS_PARTS.filter((x) => x.id === p).map((x) => x.label));
+    const holds = (PAGE_HOLDS[id] ?? []).filter((p) => p !== 'backups' || settingsBackups()).flatMap((p) => SETTINGS_PARTS.filter((x) => x.id === p).map((x) => x.label));
     const own = OWN_LINE[id]();
     return [own, holds.join(', ')].filter(Boolean).join(own.endsWith('.') ? ' ' : ', ');
   },

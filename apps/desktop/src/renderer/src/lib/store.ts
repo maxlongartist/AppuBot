@@ -43,6 +43,11 @@ const isPart = (section: string): section is keyof typeof SETTINGS_PART_PAGE => 
 let devicesPage = (): boolean => false;
 export function setDevicesPage(is: () => boolean): void { devicesPage = is; }
 
+/** whether the computer on screen makes backups (features/devices/devicesPage.ts): a cloud whose bots have no computer of their own has none */
+let backupsHere = (): boolean => true;
+export function setBackupsHere(is: () => boolean): void { backupsHere = is; }
+export const settingsBackups = (): boolean => backupsHere();
+
 /**
  * The page an id opens: its own, or the one its section is on. Billing and Usage open from Account; Permissions' grants
  * are on Computer use where it exists, else its one row is on Notifications. An id no page has (a link from a newer

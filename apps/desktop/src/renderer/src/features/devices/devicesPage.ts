@@ -3,7 +3,7 @@
  * where the person adds devices for them. On this computer, on a server of the person's and on a cloud computer it
  * stays a section of Connections, the places signed in.
  */
-import { setDevicesPage } from '../../lib/store';
+import { setBackupsHere, setDevicesPage } from '../../lib/store';
 import { brainComputerView, useBrainComputer } from '../brain/brainSandbox';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
@@ -21,7 +21,10 @@ export function useDevicesPage(): boolean {
   return useWorkDevices((s) => s.supported) && cloud;
 }
 
-setDevicesPage(() => {
+const devicesCloud = (): boolean => {
   const { computer, team } = useCloudLink.getState();
-  return computer === 'cloud' && brainComputerView(useCloud.getState().view, team) && useWorkDevices.getState().supported;
-});
+  return computer === 'cloud' && brainComputerView(useCloud.getState().view, team);
+};
+setDevicesPage(() => devicesCloud() && useWorkDevices.getState().supported);
+// its computers keep nothing, so there is nothing to back up or restore
+setBackupsHere(() => !devicesCloud());

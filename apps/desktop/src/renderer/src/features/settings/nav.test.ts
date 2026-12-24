@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CALLS_TITLE, LIVE_CALL_TITLE, ON_DEVICE_TITLE, PERMISSIONS_TITLE, SETTINGS_PAGES, SETTINGS_PARTS, SETTINGS_PART_IDS, SETTINGS_SEARCH_ENTRIES, SHOW_COMPUTER_SETTINGS, VAULT_TITLE, settingAnchorId, settingsPage, settingsPart } from './nav';
 import { searchSettings, settingRows } from './settingsSearch';
-import { SETTINGS_PAGE_IDS, getState, setDevicesPage, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, getState, setBackupsHere, setDevicesPage, setState, settingsPageOf, settingsPartAnchor, ui, type SettingsSection } from '../../lib/store';
 
 /** Settings' search as the overlay and the palette run it: pages, sections and settings, the palette's ranking */
 const rankSettingsSearch = (query: string, limit: number) => searchSettings(settingRows(), query).slice(0, limit).map((r) => ({ section: r.section, title: r.label }));
@@ -142,6 +142,18 @@ describe('settings search', () => {
       setDevicesPage(() => false);
       ui.closeSettings();
     }
+  });
+
+  it('has no Backups where the computer on screen makes none', () => {
+    const found = () => searchSettings(settingRows(), 'backups').filter((r) => r.section === 'backups' || r.section === 'data').length;
+    expect(found()).toBeGreaterThan(0);
+    expect(settingsPage('data').description).toContain('Backups');
+    setBackupsHere(() => false);
+    try {
+      expect(settingRows().some((r) => r.section === 'backups')).toBe(false);
+      expect(found()).toBe(0);
+      expect(settingsPage('data').description).not.toContain('Backups');
+    } finally { setBackupsHere(() => true); }
   });
 
   it('says where a setting is: its page, then its section', () => {

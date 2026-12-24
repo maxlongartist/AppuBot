@@ -4,7 +4,7 @@ import { WORK_DEVICES_FEATURE } from '@appubot/protocol';
 const on = vi.hoisted(() => ({ brain: true }));
 vi.mock('../brain/brainSandbox', async (real) => ({ ...(await real<object>()), brainComputerView: () => on.brain, useBrainComputer: () => on.brain }));
 
-import { SETTINGS_PAGE_IDS, settingsPageOf } from '../../lib/store';
+import { SETTINGS_PAGE_IDS, settingsBackups, settingsPageOf } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { settingRows } from '../settings/settingsSearch';
 import './devicesPage';
@@ -69,6 +69,16 @@ describe('a cloud that says whether it has devices', () => {
     c.to('reconnecting');
     expect(shows()).toEqual([true, true]);
     expect(useWorkDevices.getState().list).toEqual(LIST);
+  });
+
+  it('leaves out Backups, which this computer and a cloud computer keep', () => {
+    const backups = () => [settingsBackups(), settingRows().some((r) => r.section === 'backups')];
+    expect(backups()).toEqual([false, false]);
+    on.brain = false;
+    expect(backups()).toEqual([true, true]);
+    on.brain = true;
+    useCloudLink.setState({ computer: 'local' });
+    expect(backups()).toEqual([true, true]);
   });
 
   it('has none on this computer or a cloud computer, whatever they name', () => {

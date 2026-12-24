@@ -108,7 +108,7 @@ export function DataPage() {
   return (
     <SettingsParts>
       <SettingsPart id="storage" title={t('settings.page.storage')}><StorageSection /></SettingsPart>
-      <SettingsPart id="backups" title={t('settings.page.backups')}><BackupsSection /></SettingsPart>
+      {shown('backups') ? <SettingsPart id="backups" title={t('settings.page.backups')}><BackupsSection /></SettingsPart> : null}
       <SettingsPart id="import" title={t('settings.page.import')}><ImportSection /></SettingsPart>
       {/* its title names the Mac the bots come from */}
       {shown('transfer') ? <SettingsPart id="transfer" title={transferTitle(macName)}><TransferSection /></SettingsPart> : null}

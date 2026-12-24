@@ -3,7 +3,7 @@ import { IS_WEB } from '../../lib/platform';
 import { settingsPageOf, useStore, type SettingsSection } from '../../lib/store';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
-import { useDevicesPage } from '../devices/devicesPage';
+import { useDevicesCloud, useDevicesPage } from '../devices/devicesPage';
 import { useCloudLacks } from '../cloud/useCloudLacks';
 import { SHOW_COMPUTER_SETTINGS } from './nav';
 import { useHeyAppuShown } from './sections/HeyAppu';
@@ -11,7 +11,8 @@ import { useHeyAppuShown } from './sections/HeyAppu';
 /**
  * Whether a page, or a section of one, shows here: Voice on a cloud computer only once it reads aloud, no Account or
  * Billing without the account service, Team only on a team, Transfer only with an AppuBot computer on screen and the
- * API only without, Shortcuts only with a keyboard, Hey Appu on this computer's own screen. A section shows only where its page does.
+ * API only without, Backups not on a cloud whose bots have no computer of their own, Shortcuts only with a keyboard,
+ * Hey Appu on this computer's own screen. A section shows only where its page does.
  */
 export function useSettingsShown(): (id: SettingsSection) => boolean {
   // the cloud computer hears nothing, but one that reads aloud (`VoiceStatus.speaks`) has its voice to pick
@@ -26,6 +27,7 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
   const heyAppu = useHeyAppuShown() && !onCloud && !IS_WEB;
   // a cloud whose bots have no computer of their own: Devices is a page, where one is added for them
   const devicesPage = useDevicesPage();
+  const devicesCloud = useDevicesCloud();
   return (id) => {
     // a phone or a tablet has no keyboard to set shortcuts for
     if (id === 'keyboard' && IS_WEB && window.matchMedia('(pointer: coarse)').matches) return false;
@@ -41,6 +43,7 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
     if (id === 'team') return onTeam;
     if (id === 'transfer') return onCloud && !IS_WEB;
     if (id === 'api') return !onCloud;
+    if (id === 'backups') return !devicesCloud;
     if (id === 'heyAppu') return heyAppu;
     return true;
   };

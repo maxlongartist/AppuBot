@@ -5,7 +5,7 @@
  * runs out through the edge; `over` takes its place where one should.
  */
 import { createElement, useId } from 'react';
-import { ChartArea, Files, LayoutDashboard, Waypoints } from 'lucide';
+import { Files, LayoutDashboard, Waypoints } from 'lucide';
 import { mergeIconParts, type IconNode } from '../ui/iconParts';
 import type { RailPage } from './railPages';
 import type { RailTab } from './railTabs';
@@ -34,7 +34,6 @@ const SHAPES: Record<RailTab | RailPage, Record<'body', IconNode> & Partial<Reco
     cuts: d('M22 10.81a2.5 2.5 0 0 1-4.226 1a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0A2.5 2.5 0 0 1 2 10.81M10.5 22v-4.5h3V22M12 22v-4'),
     over: solid(d('M6.225 10.31a2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0Z')),
   },
-  usage: { body: [ChartArea[0]!, ...solid([ChartArea[1]!])] },
 };
 
 const PARTS = new Map(Object.entries(SHAPES).map(([of, { body, cuts = [], over }]) => {

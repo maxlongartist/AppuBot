@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': 'Giữ lại',
   'apps.cd.removeName': 'Gỡ {name}',
   'apps.cd.addTitle': 'Thêm trình kết nối',
-  'apps.cd.addTitle.desc': 'Máy chủ MCP của riêng bạn, cho bot của bạn dùng.',
   'apps.cd.paste.desc': 'AppuBot đọc các máy chủ trong đó; bạn kiểm tra trước khi chúng được thêm.',
   'apps.cd.edit': 'Sửa {name}',
   'apps.cd.remote.desc': 'Một máy chủ MCP tại một địa chỉ. AppuBot kết nối tới nó và cung cấp các công cụ của nó cho bot của bạn.',

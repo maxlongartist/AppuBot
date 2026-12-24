@@ -19,19 +19,17 @@ export {
 /** "Show in Finder", "Show in File Explorer", "Show in folder": in the current language */
 export const showInFolderLabel = (): string => (PLATFORM === 'linux' ? t('prefs.common.showInFolder') : t('prefs.common.showIn', { app: fileManagerName(PLATFORM) }));
 
-/** A labelled group of settings: section label (+ optional action) right above its card, nothing between them. */
-export function SettingsGroup({ title, leading, action, children, className, bare }: {
+/** A group of settings: one small grey label (+ optional action) right above its card, nothing between them. A card that needs no telling apart has none. */
+export function SettingsGroup({ title, action, children, className, bare }: {
   title?: string; action?: ReactNode; children: ReactNode; className?: string;
-  /** before the title: a bot's avatar where the group is one bot's */
-  leading?: ReactNode;
   /** render children without the card (they bring their own) */
   bare?: boolean;
 }) {
   return (
     <section id={title ? settingAnchorId(title) : undefined} className={cn('settings-group flex scroll-mt-24 flex-col gap-1.5 not-first:mt-7', className)}>
       {title ? (
-        <div className="flex h-7 items-center justify-between gap-4 px-[13px]">
-          <h2 className={cn(SETTINGS_SECTION_TITLE, 'min-w-0')}>{leading}<span className="truncate">{title}</span></h2>
+        <div className="flex items-center justify-between gap-4 px-[var(--st-inset)]">
+          <h2 className={cn(SETTINGS_SECTION_TITLE, 'min-w-0')}><span className="truncate">{title}</span></h2>
           {action ? <div className="settings-action flex shrink-0 items-center justify-end gap-2">{action}</div> : null}
         </div>
       ) : null}
@@ -41,10 +39,9 @@ export function SettingsGroup({ title, leading, action, children, className, bar
 }
 
 /*
- * A page is a stack of sections (`SettingsParts`). A section that holds several cards (`SettingsPart` with a title)
- * names itself in the section title's size, and its cards' own titles become the small grey labels over them
- * (settings.css `.settings-part-titled`). A section opened by its own id is scrolled to by its anchor
- * (`settingsPartAnchor`).
+ * A page is a stack of sections (`SettingsParts`). A section (`SettingsPart`) shows no heading of its own: its cards'
+ * labels are the only ones on the page, its title is for a screen reader. One opened by its own id is scrolled to by
+ * its anchor (`settingsPartAnchor`).
  */
 
 /** told by a section that a view of its own has taken over (its list of models, its backup models) */
@@ -74,8 +71,8 @@ export function SettingsParts({ children }: { children: ReactNode }) {
 }
 
 /**
- * One section of a page. With an `id` it is the place that id opens (`ui.openSettings('vault')`); with a `title` it
- * holds several cards under that title, each card's own title a small grey label.
+ * One section of a page. With an `id` it is the place that id opens (`ui.openSettings('vault')`); its `title` names it
+ * to a screen reader.
  */
 export function SettingsPart({ id, title, children }: { id?: SettingsSection; title?: string; children: ReactNode }) {
   const tell = useContext(PartsContext);
@@ -89,8 +86,7 @@ export function SettingsPart({ id, title, children }: { id?: SettingsSection; ti
     return () => tell(false);
   }, [alone, el, tell]);
   return (
-    <section ref={setEl} id={(id && settingsPartAnchor(id)) || undefined} data-alone={alone ? '' : undefined} className={cn('settings-part scroll-mt-6', title && 'settings-part-titled')}>
-      {title ? <h2 className="settings-part-title">{title}</h2> : null}
+    <section ref={setEl} id={(id && settingsPartAnchor(id)) || undefined} data-alone={alone ? '' : undefined} aria-label={title} className="settings-part scroll-mt-6">
       <SoloContext.Provider value={setAlone}>{children}</SoloContext.Provider>
     </section>
   );
@@ -104,14 +100,14 @@ export function SettingRow({ title, description, children, className, controlCla
 }) {
   return (
     <div id={typeof title === 'string' ? settingAnchorId(title) : undefined} className={cn(SETTINGS_ROW, '@container scroll-mt-24', className)}>
-      <div className="flex flex-col gap-3 @min-[440px]:flex-row @min-[440px]:items-center @min-[440px]:justify-between @min-[440px]:gap-8">
+      <div className="flex flex-col gap-3 @min-[400px]:flex-row @min-[400px]:items-center @min-[400px]:justify-between @min-[400px]:gap-8">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-h-5 items-center gap-1.5">
             <h3 className={SETTINGS_ROW_TITLE}>{title}</h3>
           </div>
           {description ? <p className={SETTINGS_ROW_DESCRIPTION}>{description}</p> : null}
         </div>
-        {children ? <div className={cn('flex w-full shrink-0 items-center gap-2 @min-[440px]:w-auto @min-[440px]:justify-end', controlClassName)}>{children}</div> : null}
+        {children ? <div className={cn('flex w-full shrink-0 items-center gap-2 @min-[400px]:w-auto @min-[400px]:justify-end', controlClassName)}>{children}</div> : null}
       </div>
     </div>
   );

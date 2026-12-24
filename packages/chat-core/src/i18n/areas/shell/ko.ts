@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': '유지',
   'apps.cd.removeName': '{name} 제거',
   'apps.cd.addTitle': '커넥터 추가',
-  'apps.cd.addTitle.desc': '봇이 쓸 나만의 MCP 서버.',
   'apps.cd.paste.desc': 'AppuBot이 안의 서버를 읽고, 추가하기 전에 직접 확인합니다.',
   'apps.cd.edit': '{name} 편집',
   'apps.cd.remote.desc': '주소에 있는 MCP 서버. AppuBot이 연결해 도구를 봇에게 제공합니다.',

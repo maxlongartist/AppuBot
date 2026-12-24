@@ -59,16 +59,13 @@ export function AppsSection() {
               <Button size="sm" variant="secondary" icon={RotateCw} onClick={() => { void loadAppsStatus(); void loadConnections(); }}>{t('cloud.tryAgain')}</Button>
             </div>
           ) : null}
+          {signedIn ? (
+            <SettingRow title={DISCONNECT_APPS_TITLE}>
+              <Button size="sm" variant="ghost" onClick={signOut}>{t('prefs.apps.disconnectAll')}</Button>
+            </SettingRow>
+          ) : null}
         </SettingsCard>
       </SettingsGroup>
-
-      {signedIn ? (
-        <SettingsCard>
-          <SettingRow title={DISCONNECT_APPS_TITLE} description={t('prefs.apps.disconnectAll.desc')}>
-            <Button size="sm" variant="ghost" onClick={signOut}>{t('prefs.apps.disconnectAll')}</Button>
-          </SettingRow>
-        </SettingsCard>
-      ) : null}
 
       <ConnectorsGroup />
     </div>

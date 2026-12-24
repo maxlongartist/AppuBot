@@ -312,7 +312,7 @@ export function AppearanceSection() {
           <Slider label={glassOpacityTitle()} min={0} max={100} value={solid} onChange={(v) => appearance.setSolid(v)} />
           <span className="w-9 text-end text-copy leading-snug tabular-nums text-muted">{solid}%</span>
         </SettingRow>
-        <SettingRow title={shapeTitle()} description={t('appearance.shape.desc')}>
+        <SettingRow title={shapeTitle()}>
           <SettingsSegmented
             label={shapeTitle()}
             options={[{ value: 'round', label: t('appearance.shape.round') }, { value: 'squircle', label: t('appearance.shape.squircle') }]}
@@ -321,25 +321,22 @@ export function AppearanceSection() {
           />
         </SettingRow>
         {IS_WEB ? null : <InterfaceSizeRow />}
-        <SettingRow title={tooltipsTitle()} description={t('appearance.tooltips.desc')}>
+        <SettingRow title={tooltipsTitle()}>
           <Switch label={tooltipsTitle()} checked={prefs.tooltips} onChange={(v) => appearance.setTooltips(v)} />
         </SettingRow>
-        <SettingRow title={soundsTitle()} description={t('appearance.sounds.desc')}>
+        <SettingRow title={soundsTitle()}>
           <Switch label={soundsTitle()} checked={prefs.sounds} onChange={(v) => { appearance.setSounds(v); if (v) playSound('select', true); }} />
         </SettingRow>
       </SettingsGroup>
 
       <SettingsGroup title={t('appearance.chats')}>
-        <SettingRow
-          title={chatShowsTitle()}
-          description={prefs.workTrail ? t('general.chatShows.everything.desc') : t('general.chatShows.answers.desc')}
-        >
+        <SettingRow title={chatShowsTitle()}>
           <SettingsSegmented
             label={chatShowsTitle()} options={shows} value={prefs.workTrail ? 'everything' : 'answers'}
             onChange={(v) => appearance.setWorkTrail(v === 'everything')}
           />
         </SettingRow>
-        <SettingRow title={mathTitle()} description={t('appearance.math.desc')}>
+        <SettingRow title={mathTitle()}>
           <Switch label={mathTitle()} checked={prefs.math} onChange={(v) => appearance.setMath(v)} />
         </SettingRow>
         <SettingRow
@@ -348,7 +345,7 @@ export function AppearanceSection() {
         >
           <SettingsSegmented label={sendShortcutTitle()} options={SEND_KEYS} value={prefs.sendKey} onChange={(k) => appearance.setSendKey(k)} />
         </SettingRow>
-        <SettingRow title={clockTitle()} description={t('appearance.clock.desc')}>
+        <SettingRow title={clockTitle()}>
           <SettingsSegmented label={clockTitle()} options={clocks} value={prefs.clock} onChange={(c) => appearance.setClock(c)} />
         </SettingRow>
         <SettingRow title={animatedBackgroundTitle()} description={t('appearance.animatedBackground.desc')}>

@@ -119,7 +119,7 @@ describe('rail', async () => {
     expect(buttons[buttons.findIndex((b) => b.includes('aria-label="Bots"')) + 1]).toBe(buttons[library]);
     // the ⋯ after the last page, dressed as they are
     const more = buttons.find((b) => b.includes('aria-label="More"'))!;
-    expect(buttons.indexOf(more)).toBe(buttons.findIndex((b) => b.includes('aria-label="Usage"')) + 1);
+    expect(buttons.indexOf(more)).toBe(buttons.findIndex((b) => b.includes('aria-label="Marketplace"')) + 1);
     expect(more).toContain('aria-haspopup="menu"');
     // the person unpinned the Library: it leaves the rail
     railPins.pins = { library: false };
@@ -132,7 +132,7 @@ describe('rail', async () => {
     expect(railPinned('dashboard', {}, { dashboardCards: 2, open: null })).toBe(true);
     expect(railPinned('dashboard', {}, { dashboardCards: 0, open: 'dashboard' })).toBe(true);
     expect(railPinned('dashboard', { dashboard: false }, { dashboardCards: 2, open: 'dashboard' })).toBe(false);
-    expect(railPinned('usage', {}, { dashboardCards: 0, open: null })).toBe(true);
+    expect(railPinned('marketplace', {}, { dashboardCards: 0, open: null })).toBe(true);
     expect(railPinned('planning', {}, { dashboardCards: 0, open: null })).toBe(false);
     expect(railPinned('planning', {}, { dashboardCards: 0, open: 'planning' })).toBe(true);
     expect(railPinned('planning', { planning: true }, { dashboardCards: 0, open: null })).toBe(true);
@@ -189,14 +189,14 @@ describe('rail', async () => {
 
   it('has one square for the whole rail, behind the one button open, and a filled icon for every tab and page', async () => {
     show(await mockCloudView('running'), { computer: 'local' });
-    railPins.pins = Object.fromEntries(['dashboard', 'library', 'planning', 'workflows', 'marketplace', 'usage'].map((p) => [p, true]));
+    railPins.pins = Object.fromEntries(['dashboard', 'library', 'planning', 'workflows', 'marketplace'].map((p) => [p, true]));
     const html = rail();
     expect(html.match(/class="rail-square /g)).toHaveLength(1);
     const on = [...html.matchAll(/<button[^>]*data-rail-on[^>]*>/g)].map((m) => m[0]);
     expect(on).toHaveLength(1);
     expect(on[0]).toContain('aria-label="Bots"');
-    expect(html.match(/class="rail-icon"/g)).toHaveLength(7);
-    expect(html.match(/class="rail-solid"/g)).toHaveLength(7);
+    expect(html.match(/class="rail-icon"/g)).toHaveLength(6);
+    expect(html.match(/class="rail-solid"/g)).toHaveLength(6);
   });
 
   it('starts with the tabs, on the sidebar\'s own background, with no icon of AppuBot above them', async () => {

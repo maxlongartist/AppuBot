@@ -362,7 +362,7 @@ export function ConnectorDialog({ start, onClose }: { start: ConnectorStep; onCl
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const actions: Actions = { at: footer, formId: useId(), onCancel: step.kind === 'form' && step.edit ? () => setStep({ kind: 'view', id: step.edit!.id }) : onClose };
   const back = step.kind === 'form' || step.kind === 'paste' ? (step.kind === 'form' && step.edit ? { kind: 'view' as const, id: step.edit.id } : start.kind === 'menu' ? { kind: 'menu' as const } : null) : null;
-  const text = step.kind === 'menu' ? { title: tr('apps.cd.addTitle'), description: tr('apps.cd.addTitle.desc') }
+  const text = step.kind === 'menu' ? { title: tr('apps.cd.addTitle'), description: undefined }
     : step.kind === 'paste' ? { title: tr('apps.cd.paste'), description: tr('apps.cd.paste.desc') }
       : step.kind === 'form' ? (step.edit ? { title: tr('apps.cd.edit', { name: step.edit.name }), description: undefined } : step.transport === 'remote'
         ? { title: tr('apps.cd.remote'), description: tr('apps.cd.remote.desc') }

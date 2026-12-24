@@ -789,7 +789,6 @@ export default {
   'apps.cd.keep': 'Zachowaj',
   'apps.cd.removeName': 'Usuń {name}',
   'apps.cd.addTitle': 'Dodaj konektor',
-  'apps.cd.addTitle.desc': 'Twój własny serwer MCP dla twoich botów.',
   'apps.cd.paste.desc': 'AppuBot odczyta serwery z konfiguracji; sprawdzisz je przed dodaniem.',
   'apps.cd.edit': 'Edytuj {name}',
   'apps.cd.remote.desc': 'Serwer MCP pod adresem. AppuBot łączy się z nim i udostępnia jego narzędzia twoim botom.',

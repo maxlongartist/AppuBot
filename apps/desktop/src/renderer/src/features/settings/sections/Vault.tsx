@@ -45,7 +45,7 @@ function ItemRow({ item, onOpen, onRemove }: { item: VaultItem; onOpen: () => vo
   return (
     <div className={cn(SETTINGS_ROW, 'group flex items-center gap-3')}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-none">
-        <span className="ab-pill squircle flex size-[34px] shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-2">
+        <span className="ab-pill squircle flex size-[calc(34px*var(--st-grow,1))] shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-2">
           <Icon icon={kindOf(item.kind).icon} size={16} />
         </span>
         <span className="min-w-0">
@@ -101,14 +101,14 @@ export function VaultSection() {
             {items && !unsealedRemote ? <Button size="sm" variant="ghost" onClick={() => setImporting(true)}>{t('prefs.vault.import')}</Button> : null}
             <Menu
               align="end"
-              trigger={(p) => <Button size="sm" variant="primary" iconRight={ChevronDown} {...p}>{t('prefs.vault.newItem')}</Button>}
+              trigger={(p) => <Button size="sm" variant="secondary" iconRight={ChevronDown} {...p}>{t('prefs.vault.newItem')}</Button>}
               items={kinds.map((k) => ({ label: kindText(k.kind, 'one'), icon: k.icon, onSelect: () => setEditing({ kind: k.kind }) }))}
             />
           </span>
         )}
       >
         <div className="flex flex-col gap-3">
-          <div role="tablist" aria-label={t('prefs.vault.show')} className={cn(SEGMENT_TRACK, 'w-fit flex-wrap')}>
+          {items?.length ? <div role="tablist" aria-label={t('prefs.vault.show')} className={cn(SEGMENT_TRACK, 'w-fit flex-wrap')}>
             {tabs.map((tab) => (
               <button
                 key={tab.id} type="button" role="tab" aria-selected={filter === tab.id} onClick={() => setFilter(tab.id)}
@@ -118,7 +118,7 @@ export function VaultSection() {
                 <span className="relative inline-flex items-center gap-2">{tab.label}<span className="font-medium tabular-nums text-muted">{count(tab.id)}</span></span>
               </button>
             ))}
-          </div>
+          </div> : null}
           {!items ? <SectionLoading /> : shown.length ? (
             <SettingsCard>{shown.map((i) => <ItemRow key={i.id} item={i} onOpen={() => setEditing({ kind: i.kind, item: i })} onRemove={() => void remove(i)} />)}</SettingsCard>
           ) : (
@@ -127,7 +127,7 @@ export function VaultSection() {
             </SettingsEmptyState>
           )}
           {!encrypted ? (
-            <p className="flex items-start gap-2 px-[13px] text-note leading-[18px] text-muted">
+            <p className="flex items-start gap-2 px-[var(--st-inset)] text-note leading-normal text-muted">
               <Icon icon={Unlock} size={14} className="mt-0.5 shrink-0" />
               <span>
                 {unsealedRemote

@@ -125,7 +125,7 @@ export function TailscaleGuide({ className, defaultOpen = false, onPair, compact
         </div>
         <Icon icon={ChevronDown} size={16} className={cn('shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
       </button>
-      {open ? <div className="px-3 pt-1 pb-4 ps-[60px]"><TailscaleGuideSteps onPair={onPair} /></div> : null}
+      {open ? <div className="px-3 pt-1 pb-4 ps-[calc(var(--st-inset)+var(--spacing)*12)]"><TailscaleGuideSteps onPair={onPair} /></div> : null}
     </div>
   );
 }

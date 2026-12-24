@@ -16,9 +16,9 @@ import { screenComputerKey, switchComputer, useCloudLink } from './cloudClient';
 import { computerList, pickComputer, type ComputerEntry } from './computers';
 import { shownFilter, useComputerFilter } from './computerFilter';
 
-/** Settings pages that are the account's or this app's own (one for every computer) */
-const NOT_ONE_COMPUTER: readonly SettingsPageId[] = ['account', 'appearance', 'about'];
-/** the pages that are the computer on screen's (Usage adds every computer's up) */
+/** Settings pages that are the account's or this app's own (one for every computer; Usage adds every computer's up) */
+const NOT_ONE_COMPUTER: readonly SettingsPageId[] = ['account', 'usage', 'appearance', 'about'];
+/** the pages that are the computer on screen's */
 const ONE_COMPUTER_PAGES: readonly MainPage[] = ['search', 'dashboard', 'library', 'planning', 'workflows', 'marketplace'];
 
 /** A Settings page that is one computer's (its picker shows while every computer's bots do). */

@@ -341,7 +341,6 @@ export default {
   'cloud.account.youAdmin': 'ви адміністратор',
   'cloud.account.team': 'Команда',
   'cloud.account.signedIn': 'Вхід виконано',
-  'cloud.account.sameAccount': 'Один обліковий запис на цьому пристрої ({machine}), телефоні й у вебі.',
   'cloud.account.signOut': 'Вийти',
   'cloud.account.signOut.desc': 'Лише на цьому пристрої ({machine}). Ваші боти лишаються тут.',
   'cloud.account.delete': 'Видалити акаунт',

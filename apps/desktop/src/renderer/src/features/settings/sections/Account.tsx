@@ -218,7 +218,7 @@ function OpenRow({ title, value, popup, onOpen }: { title: string; value?: strin
   );
 }
 
-/** The ways to the plan and to what was used, in one card: Billing is a popup of its own over Settings (the plan's name beside it), Usage a page of the app. */
+/** The ways to the plan and to what was used, in one card: Billing is a popup of its own over Settings (the plan's name beside it), Usage the next page. */
 function PlanGroup({ view }: { view: CloudAccountView }) {
   const t = useT();
   const sub = view.signedIn ? view.account?.subscription : undefined;
@@ -291,7 +291,6 @@ function YouGroup({ view }: { view: CloudAccountView }) {
             <div className="min-w-0 flex-1">
               <h3 className={cn(SETTINGS_ROW_TITLE, 'selectable truncate')}>{name ?? email ?? t('cloud.account.signedIn')}</h3>
               {name && email ? <p className={cn('selectable truncate', SETTINGS_ROW_DESCRIPTION)}>{email}</p> : null}
-              <p className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>{t('cloud.account.sameAccount', machineParams())}</p>
             </div>
           </div>
         ) : <CloudSignIn />}

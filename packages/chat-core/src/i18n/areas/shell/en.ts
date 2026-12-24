@@ -799,7 +799,6 @@ export const en = {
   'apps.cd.keep': 'Keep it',
   'apps.cd.removeName': 'Remove {name}',
   'apps.cd.addTitle': 'Add a connector',
-  'apps.cd.addTitle.desc': 'Your own MCP server, for your bots to use.',
   'apps.cd.paste.desc': 'AppuBot reads the servers in it; you check them before they’re added.',
   'apps.cd.edit': 'Edit {name}',
   'apps.cd.remote.desc': 'An MCP server at an address. AppuBot connects to it and offers its tools to your bots.',

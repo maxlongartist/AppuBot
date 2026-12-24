@@ -104,7 +104,7 @@ function RailSquare({ at }: { at: string }) {
 
 /**
  * One of the rail's tabs (railTabs.ts): its icon in a rounded square, its name in the tooltip beside it; the one picked is
- * filled, unless a page (the Dashboard, the Library, Planning, Usage) is open in its place. A click shows its view in the sidebar, and
+ * filled, unless a page (the Dashboard, the Library, Planning) is open in its place. A click shows its view in the sidebar, and
  * leaves the page.
  */
 function TabButton({ tab, on }: { tab: RailTabItem; on: boolean }) {

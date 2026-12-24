@@ -11,7 +11,7 @@ import { LOCALES, useT } from '../../../lib/i18n';
 import { ModelPicker } from '../../providers/ModelPicker';
 import { PermissionPicker } from '../../providers/PermissionPicker';
 import { BackupList } from '../../bots/BackupModels';
-import { SectionLoading, SettingRow, SettingsGroup, updateSettings, useSolo } from './shared';
+import { SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsGroup, updateSettings, useSolo } from './shared';
 
 /** the pickers hug what they say, and give way (the profile's name truncating) before the row's title does */
 const CONTROL = 'sm:min-w-0 sm:max-w-[60%] sm:shrink';
@@ -23,7 +23,7 @@ function DefaultBackups({ settings, onBack }: { settings: Settings; onBack: () =
     <div className="space-y-4">
       <div className="-ms-2 flex items-center gap-1">
         <Button size="icon-sm" variant="ghost" icon={ChevronLeft} aria-label={t('common.back')} onClick={onBack} />
-        <h2 className="text-title font-semibold text-fg">{t('bots.panel.backups')}</h2>
+        <h2 className={SETTINGS_ROW_TITLE}>{t('bots.panel.backups')}</h2>
       </div>
       <BackupList
         settings

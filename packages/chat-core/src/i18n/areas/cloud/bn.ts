@@ -319,7 +319,6 @@ export default {
   'cloud.account.youAdmin': 'আপনি অ্যাডমিন',
   'cloud.account.team': 'টিম',
   'cloud.account.signedIn': 'সাইন ইন করা আছে',
-  'cloud.account.sameAccount': 'এই {machine}, আপনার ফোন আর ওয়েবে একই অ্যাকাউন্ট।',
   'cloud.account.signOut': 'সাইন আউট করুন',
   'cloud.account.signOut.desc': 'শুধু এই {machine}-এ। আপনার বট এখানেই থাকে।',
   'cloud.account.delete': 'অ্যাকাউন্ট মুছুন',

@@ -85,10 +85,6 @@ html[data-narrow] .settings-sheet > div:has(.settings-head), html[data-narrow] .
 .settings-back { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 9999px; }
 .settings-back:active { background: var(--st-selected); }
 html[data-narrow] [data-settings-scroller] { margin: 0; scrollbar-gutter: auto; }
-html[data-narrow] .settings-action { flex-shrink: 1; flex-wrap: wrap; }
-html[data-narrow] .settings-group > :has(> .settings-action) { height: auto; min-height: 28px; flex-wrap: wrap; row-gap: 8px; }
-html[data-narrow] .settings-group > :has(> .settings-action) > h2 { flex: none; max-width: 100%; }
-html[data-narrow] .settings-action > div { flex-wrap: wrap; justify-content: flex-end; }
 html[data-narrow] .settings-page { padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
 
 /* the rail pages: the full width under the notch */

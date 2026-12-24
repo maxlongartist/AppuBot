@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CloudAccountView, CloudPlanChangePreview, CloudPlanId, CloudTeamView, CloudWorkspaceView } from '@appubot/protocol';
 import { CLOUD_ENDED_KEEP_DAYS, CLOUD_KEEP_DAYS, cloudText, computerSlot, ownServers, planAlone, planGivesText, serverPlaces, keepDaysText, intervalLabel, peopleText, priceText, shortDate, computerDisplayName, trialPriceOf } from '@appubot/chat-core';
 import { ChevronRight, CreditCard, ExternalLink, FileText, MoreHorizontal, Plus, Trash2, Users } from '../../components/ui/icons';
-import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, type MenuItem } from '../../components/ui';
+import { Badge, Button, Dialog, Icon, Menu, SETTINGS_SECTION_TITLE, SettingsCard, SettingsSize, type MenuItem } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { machineParams, t, useT } from '../../lib/i18n';
 import { getState, ui, type PlansTarget } from '../../lib/store';
@@ -456,18 +456,20 @@ export function changeWords(p: CloudPlanChangePreview, now: number): string {
   return p.recurring ? `${when} ${t('billing.change.from', { price: priceText(p.recurring) })}` : when;
 }
 
-/** Billing as a popup: the app's dialog at its largest, so the plan cards stand side by side at the site's size. */
+/** Billing as a popup, in Settings' sizes (its list opens it): the app's dialog at its largest, so the plan cards stand side by side at the site's size. */
 export function BillingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tr = useT();
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={tr('settings.page.billing')}
-      className="h-[min(880px,calc(100vh-48px))] w-[min(1320px,calc(100vw-48px))]"
-      bodyClassName="pb-6"
-    >
-      <BillingView />
-    </Dialog>
+    <SettingsSize.Provider value>
+      <Dialog
+        open={open}
+        onClose={onClose}
+        title={tr('settings.page.billing')}
+        className="h-[min(880px,calc(100vh-48px))] w-[min(1320px,calc(100vw-48px))]"
+        bodyClassName="pb-6"
+      >
+        <BillingView />
+      </Dialog>
+    </SettingsSize.Provider>
   );
 }

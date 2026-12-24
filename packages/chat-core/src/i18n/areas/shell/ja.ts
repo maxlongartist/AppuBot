@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': '残す',
   'apps.cd.removeName': '{name}を削除',
   'apps.cd.addTitle': 'コネクタを追加',
-  'apps.cd.addTitle.desc': 'ボットのための、あなた自身のMCPサーバー。',
   'apps.cd.paste.desc': 'AppuBotが中のサーバーを読み取ります。追加前に確認できます。',
   'apps.cd.edit': '{name}を編集',
   'apps.cd.remote.desc': 'アドレスにあるMCPサーバー。AppuBotが接続し、そのツールをボットに提供します。',

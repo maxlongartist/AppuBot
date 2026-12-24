@@ -1,4 +1,4 @@
-import type { LucideIcon } from '../../components/ui/icons';
+import { ChartArea, type LucideIcon } from '../../components/ui/icons';
 import {
   SettingsAbout, SettingsAccount, SettingsAppearance, SettingsBots, SettingsComputerUse, SettingsConnections, SettingsData, SettingsDevices, SettingsGeneral, SettingsNotifications, SettingsVoice,
 } from './settingsIcons';
@@ -12,7 +12,7 @@ import { machineParams, t } from '../../lib/i18n';
  * Settings taxonomy shared by the sidebar nav, the page header and the settings search.
  *
  * The nav is one short list of pages with no headings (`SETTINGS_PAGES`, in `SETTINGS_PAGE_IDS`' order): General,
- * Appearance, Notifications, Account, Bots, Voice, Computer use, Devices (`devicesPage.ts` says when; else a
+ * Account, Usage, Appearance, Notifications, Bots, Voice, Computer use, Devices (`devicesPage.ts` says when; else a
  * section of Connections), Connections, Data and About. A page is a stack of
  * titled sections. Some sections have an id of their own (`SETTINGS_PARTS`: Vault, Channels, Agents, Backups, What's
  * new…): a link, `ui.openSettings` or a search result that names one opens its page scrolled to it (`settingsPageOf`,
@@ -30,7 +30,7 @@ export interface SettingsPage {
 
 /** A section of a page that is named on its own: found by its name in the search, opened by its id. */
 export interface SettingsPart {
-  id: SettingsPartId | 'billing' | 'usage';
+  id: SettingsPartId | 'billing';
   /** the page it is on */
   page: SettingsPageId;
   label: string;
@@ -46,7 +46,7 @@ export const SHOW_COMPUTER_SETTINGS = COMPUTER_USE;
 /** the sections with an id of their own that each page holds, in the page's order */
 const PAGE_HOLDS: Partial<Record<SettingsPageId, readonly SettingsPart['id'][]>> = {
   general: ['keyboard'],
-  account: ['billing', 'usage', 'team'],
+  account: ['billing', 'team'],
   bots: ['instructions', 'providers'],
   voice: ['heyAppu'],
   connections: ['apps', 'vault', 'channels', 'devices', 'api'],
@@ -55,7 +55,7 @@ const PAGE_HOLDS: Partial<Record<SettingsPageId, readonly SettingsPart['id'][]>>
 };
 
 const ICONS: Record<SettingsPageId, LucideIcon> = {
-  general: SettingsGeneral, appearance: SettingsAppearance, account: SettingsAccount, notifications: SettingsNotifications, bots: SettingsBots,
+  general: SettingsGeneral, usage: ChartArea, appearance: SettingsAppearance, account: SettingsAccount, notifications: SettingsNotifications, bots: SettingsBots,
   computer: SettingsComputerUse, voice: SettingsVoice, workDevices: SettingsDevices, connections: SettingsConnections, data: SettingsData, about: SettingsAbout,
 };
 
@@ -79,7 +79,7 @@ const part = (id: SettingsPart['id']): SettingsPart => ({
  */
 export const SETTINGS_PARTS: SettingsPart[] = [
   part('keyboard'),
-  part('billing'), part('usage'), part('team'),
+  part('billing'), part('team'),
   part('instructions'), part('providers'),
   ...(IS_WEB || !heyAppuAvailable() ? [] : [part('heyAppu')]),
   part('apps'), part('vault'), part('channels'), part('devices'), part('api'),
@@ -92,6 +92,7 @@ const OWN_LINE: Record<SettingsPageId, () => string> = {
   general: () => [t('general.language'), t('general.startup'), t('general.power'), t('general.onScreen')].join(', '),
   appearance: () => describe('appearance'),
   account: () => describe('account'),
+  usage: () => describe('usage'),
   notifications: () => describe('notifications'),
   bots: () => describe('global'),
   computer: () => describe('computer'),
@@ -245,7 +246,7 @@ export let BACKUPS_SAVED_TITLE = '';
 export let DATA_DOWNLOAD_TITLE = '';
 
 function readTitles(): void {
-  VAULT_TITLE = t('prefs.title.vault.saved');
+  VAULT_TITLE = t('settings.page.vault');
   CONNECTORS_TITLE = t('prefs.title.apps.connectors');
   WHATS_NEW_TITLE = t('settings.page.whats-new');
   DISCONNECT_APPS_TITLE = t('prefs.title.apps.disconnectAll');
@@ -290,10 +291,10 @@ function readTitles(): void {
   TRANSFER_FILES_TITLE = t('prefs.title.transfer.files');
   TRANSFER_CONTROL_TITLE = t('prefs.title.transfer.control');
   TRANSFER_SECRETS_TITLE = t('prefs.title.transfer.secrets');
-  STORAGE_TITLE = t('prefs.title.storage.space');
+  STORAGE_TITLE = t('settings.page.storage');
   KEEP_FILES_TITLE = t('prefs.title.storage.keepFiles');
   KEEP_LOGS_TITLE = t('prefs.title.storage.keepLogs');
-  API_KEYS_TITLE = t('prefs.api.bots');
+  API_KEYS_TITLE = t('settings.page.api');
   API_MCP_TITLE = t('prefs.api.mcp');
   BACKUPS_TITLE = t('settings.page.backups');
   BACKUPS_SAVED_TITLE = t('prefs.backup.saved');
@@ -387,7 +388,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('team', () => TEAM_LOGINS_TITLE, 'prefs.kw.teamLogins'),
   entry('team', () => TEAM_PLAN_TITLE, 'prefs.kw.teamPlan'),
   // after Team's own rows, so "invite" finds People first
-  entry('import', key('prefs.import.from'), 'prefs.kw.import'),
+  entry('import', key('settings.page.import'), 'prefs.kw.import'),
   entry('transfer', () => TRANSFER_BOTS_TITLE, 'prefs.kw.transferBots'),
   entry('transfer', () => TRANSFER_SKILLS_TITLE, 'prefs.kw.transferSkills'),
   entry('transfer', () => TRANSFER_GROUPS_TITLE, 'prefs.kw.transferGroups'),

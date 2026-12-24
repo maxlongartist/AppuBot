@@ -341,7 +341,6 @@ export default {
   'cloud.account.youAdmin': 'вы администратор',
   'cloud.account.team': 'Команда',
   'cloud.account.signedIn': 'Вход выполнен',
-  'cloud.account.sameAccount': 'Один аккаунт на этом устройстве ({machine}), телефоне и в вебе.',
   'cloud.account.signOut': 'Выйти',
   'cloud.account.signOut.desc': 'Только на этом устройстве ({machine}). Ваши боты останутся здесь.',
   'cloud.account.delete': 'Удалить аккаунт',

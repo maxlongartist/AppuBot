@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': '保留',
   'apps.cd.removeName': '移除 {name}',
   'apps.cd.addTitle': '添加连接器',
-  'apps.cd.addTitle.desc': '你自己的 MCP 服务器，供你的机器人使用。',
   'apps.cd.paste.desc': 'AppuBot 会读取其中的服务器；添加前由你检查。',
   'apps.cd.edit': '编辑 {name}',
   'apps.cd.remote.desc': '位于某个地址的 MCP 服务器。AppuBot 连接它，并把它的工具提供给你的机器人。',

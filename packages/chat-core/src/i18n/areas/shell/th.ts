@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': 'เก็บไว้',
   'apps.cd.removeName': 'นำ {name} ออก',
   'apps.cd.addTitle': 'เพิ่มตัวเชื่อมต่อ',
-  'apps.cd.addTitle.desc': 'เซิร์ฟเวอร์ MCP ของคุณเอง ให้บอทของคุณใช้',
   'apps.cd.paste.desc': 'AppuBot จะอ่านเซิร์ฟเวอร์ในนั้น คุณตรวจดูก่อนที่จะเพิ่ม',
   'apps.cd.edit': 'แก้ไข {name}',
   'apps.cd.remote.desc': 'เซิร์ฟเวอร์ MCP ที่ที่อยู่หนึ่ง AppuBot จะเชื่อมต่อและให้บอทของคุณใช้เครื่องมือของมัน',

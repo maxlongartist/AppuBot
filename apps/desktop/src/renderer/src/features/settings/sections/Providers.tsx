@@ -99,10 +99,10 @@ function UpdateLine({ provider: p, newer }: { provider: Provider; newer: { from?
   const running = !!p.update?.running;
   const manual = !p.registry && !p.update?.via;
   return (
-    <div className="mt-1.5 flex min-w-0 items-center gap-2">
+    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <Badge tone="accent" dot className="shrink-0">{running ? t('prefs.providers.updating') : t('prefs.providers.updateAvailable')}</Badge>
       <span className="shrink-0 font-mono text-note text-fg-2">{newer.from ? `v${newer.from} → ` : ''}v{newer.to}</span>
-      <span className="min-w-0 truncate text-note text-muted" title={p.update?.via}>
+      <span className="max-w-full min-w-0 truncate text-note text-muted" title={p.update?.via}>
         {manual ? t('prefs.providers.updateManual') : p.registry ? t('prefs.providers.fromRegistry') : <Trans k="prefs.providers.updateVia" params={{ via: <span className="font-mono text-note">{p.update?.via}</span> }} />}
       </span>
     </div>

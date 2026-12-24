@@ -755,7 +755,6 @@ export default {
   'apps.cd.keep': 'Sakla',
   'apps.cd.removeName': '{name} kaldır',
   'apps.cd.addTitle': 'Bağlayıcı ekle',
-  'apps.cd.addTitle.desc': 'Botların için kendi MCP sunucun.',
   'apps.cd.paste.desc': 'AppuBot içindeki sunucuları okur; eklenmeden önce sen kontrol edersin.',
   'apps.cd.edit': '{name} düzenle',
   'apps.cd.remote.desc': 'Bir adresteki MCP sunucusu. AppuBot ona bağlanır ve araçlarını botlarına sunar.',

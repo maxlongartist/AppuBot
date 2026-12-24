@@ -143,7 +143,7 @@ function DeviceName({ name, onSave }: { name: string; onSave: (name: string) => 
   };
   return (
     <Input
-      value={value} maxLength={60} spellCheck={false} autoComplete="off" aria-label={t('bots.name')} className="w-full @min-[440px]:w-56"
+      value={value} maxLength={60} spellCheck={false} autoComplete="off" aria-label={t('bots.name')} className="w-full @min-[400px]:w-56"
       onChange={(e) => setValue(e.target.value)} onBlur={save}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
     />

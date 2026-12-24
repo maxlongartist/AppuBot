@@ -755,7 +755,6 @@ export default {
   'apps.cd.keep': 'रहने दें',
   'apps.cd.removeName': '{name} हटाएँ',
   'apps.cd.addTitle': 'कनेक्टर जोड़ें',
-  'apps.cd.addTitle.desc': 'आपका अपना MCP सर्वर, आपके बॉट के इस्तेमाल के लिए।',
   'apps.cd.paste.desc': 'AppuBot इसमें दिए सर्वर पढ़ता है; जोड़ने से पहले आप उन्हें जाँचते हैं।',
   'apps.cd.edit': '{name} बदलें',
   'apps.cd.remote.desc': 'किसी पते पर चलने वाला MCP सर्वर। AppuBot उससे जुड़ता है और उसके टूल आपके बॉट को देता है।',

@@ -392,7 +392,6 @@ export const en = {
   // a button that opens Settings › Team
   'cloud.account.team': 'Team',
   'cloud.account.signedIn': 'Signed in',
-  'cloud.account.sameAccount': 'The same account on this {machine}, your phone and the web.',
   'cloud.account.signOut': 'Sign out',
   'cloud.account.signOut.desc': 'Only on this {machine}. Your bots stay here.',
   'cloud.account.delete': 'Delete account',

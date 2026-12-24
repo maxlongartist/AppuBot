@@ -22,7 +22,7 @@ describe('a narrow window', () => {
   it('goes back to the list from a page, and shuts the side panel', () => {
     ui.selectBot('b1');
     ui.openRight('overview');
-    ui.openPage('usage');
+    ui.openPage('library');
     ui.showList();
     expect(getState()).toMatchObject({ mainPage: null, rightOpen: false, chatOpen: false });
   });

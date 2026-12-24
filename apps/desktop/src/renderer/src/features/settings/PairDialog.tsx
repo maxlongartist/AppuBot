@@ -19,7 +19,6 @@ export function PairDialog({ open, onClose }: { open: boolean; onClose: () => vo
       onClose={onClose}
       size="sm"
       title={t('prefs.pair.title')}
-      description={cloudItself ? undefined : computer.remote ? t('prefs.pair.remote.desc', { name: computer.name }) : t('prefs.pair.desc')}
       footer={<Button variant="primary" data-autofocus onClick={onClose}>{t('prefs.common.done')}</Button>}
     >
       {computer.remote ? (

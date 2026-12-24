@@ -738,7 +738,6 @@ export default {
   'apps.cd.keep': 'Biarkan',
   'apps.cd.removeName': 'Hapus {name}',
   'apps.cd.addTitle': 'Tambah konektor',
-  'apps.cd.addTitle.desc': 'Server MCP Anda sendiri, untuk dipakai bot Anda.',
   'apps.cd.paste.desc': 'AppuBot membaca server di dalamnya; Anda memeriksanya sebelum ditambahkan.',
   'apps.cd.edit': 'Edit {name}',
   'apps.cd.remote.desc': 'Server MCP di sebuah alamat. AppuBot terhubung ke sana dan menawarkan alatnya ke bot Anda.',

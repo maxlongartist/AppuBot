@@ -363,7 +363,6 @@ export default {
   'cloud.account.youAdmin': 'أنت مشرف',
   'cloud.account.team': 'الفريق',
   'cloud.account.signedIn': 'مسجّل الدخول',
-  'cloud.account.sameAccount': 'الحساب نفسه على هذا الـ{machine} وهاتفك والويب.',
   'cloud.account.signOut': 'تسجيل الخروج',
   'cloud.account.signOut.desc': 'على هذا الـ{machine} فقط. تبقى بوتاتك هنا.',
   'cloud.account.delete': 'حذف الحساب',

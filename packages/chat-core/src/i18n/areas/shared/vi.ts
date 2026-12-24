@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': 'đọc một tệp',
   'shared.approval.fetch': 'tải từ web',
   'shared.approval.computer': 'dùng máy tính của bạn ({action})',
+  'shared.approval.computerOn': 'dùng {device} ({action})',
+  'shared.approval.on': '{action} trên {device}',
   'shared.approval.ask': 'hỏi bạn một câu',
   'shared.approval.something': 'làm một việc',
   'shared.approval.useApp': 'dùng {app}',

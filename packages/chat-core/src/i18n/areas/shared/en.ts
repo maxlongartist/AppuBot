@@ -444,6 +444,9 @@ export const en = {
   'shared.approval.fetch': 'fetch from the web',
   // {action}: what it would do on screen, as the computer reports it
   'shared.approval.computer': 'use your computer ({action})',
+  'shared.approval.computerOn': 'use {device} ({action})',
+  // {action}: any of these; {device}: the name the person gave the computer or laptop it would be done on
+  'shared.approval.on': '{action} on {device}',
   'shared.approval.ask': 'ask you a question',
   'shared.approval.something': 'do something',
   'shared.approval.useApp': 'use {app}',

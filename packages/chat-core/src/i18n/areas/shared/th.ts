@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': 'อ่านไฟล์',
   'shared.approval.fetch': 'ดึงข้อมูลจากเว็บ',
   'shared.approval.computer': 'ใช้คอมพิวเตอร์ของคุณ ({action})',
+  'shared.approval.computerOn': 'ใช้ {device} ({action})',
+  'shared.approval.on': '{action}บน {device}',
   'shared.approval.ask': 'ถามคำถามคุณ',
   'shared.approval.something': 'ทำบางอย่าง',
   'shared.approval.useApp': 'ใช้ {app}',

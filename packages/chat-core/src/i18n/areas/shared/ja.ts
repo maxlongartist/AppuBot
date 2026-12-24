@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': 'ファイルを読み取り',
   'shared.approval.fetch': 'Web から取得',
   'shared.approval.computer': 'コンピュータを使用 ({action})',
+  'shared.approval.computerOn': '{device} を使用 ({action})',
+  'shared.approval.on': '{device} で{action}',
   'shared.approval.ask': 'あなたに質問',
   'shared.approval.something': '操作を実行',
   'shared.approval.useApp': '{app} を使用',

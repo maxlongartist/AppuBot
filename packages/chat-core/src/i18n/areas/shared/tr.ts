@@ -397,6 +397,8 @@ export default {
   'shared.approval.readFile': 'bir dosyayı okumak',
   'shared.approval.fetch': 'web’den bir şey getirmek',
   'shared.approval.computer': 'bilgisayarınızı kullanmak ({action})',
+  'shared.approval.computerOn': '{device} kullanmak ({action})',
+  'shared.approval.on': '{device} üzerinde {action}',
   'shared.approval.ask': 'size bir soru sormak',
   'shared.approval.something': 'bir şey yapmak',
   'shared.approval.useApp': '{app} kullanmak',

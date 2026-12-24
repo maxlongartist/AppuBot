@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': '파일 읽기',
   'shared.approval.fetch': '웹에서 가져오기',
   'shared.approval.computer': '컴퓨터 사용 ({action})',
+  'shared.approval.computerOn': '{device} 사용 ({action})',
+  'shared.approval.on': '{device}에서 {action}',
   'shared.approval.ask': '질문하기',
   'shared.approval.something': '작업 수행',
   'shared.approval.useApp': '{app} 사용',

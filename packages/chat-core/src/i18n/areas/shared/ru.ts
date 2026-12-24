@@ -447,6 +447,8 @@ export default {
   'shared.approval.readFile': 'прочитать файл',
   'shared.approval.fetch': 'загрузить что-то из интернета',
   'shared.approval.computer': 'использовать ваш компьютер ({action})',
+  'shared.approval.computerOn': 'использовать {device} ({action})',
+  'shared.approval.on': '{action} на {device}',
   'shared.approval.ask': 'задать вам вопрос',
   'shared.approval.something': 'что-то сделать',
   'shared.approval.useApp': 'использовать {app}',

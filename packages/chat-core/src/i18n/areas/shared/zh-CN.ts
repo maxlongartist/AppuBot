@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': '读取一个文件',
   'shared.approval.fetch': '从网上获取内容',
   'shared.approval.computer': '使用你的电脑（{action}）',
+  'shared.approval.computerOn': '使用 {device}（{action}）',
+  'shared.approval.on': '在 {device} 上{action}',
   'shared.approval.ask': '问你一个问题',
   'shared.approval.something': '执行一项操作',
   'shared.approval.useApp': '使用 {app}',

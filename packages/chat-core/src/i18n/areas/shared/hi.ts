@@ -397,6 +397,8 @@ export default {
   'shared.approval.readFile': 'एक फ़ाइल पढ़ना',
   'shared.approval.fetch': 'वेब से लाना',
   'shared.approval.computer': 'आपका कंप्यूटर इस्तेमाल करना ({action})',
+  'shared.approval.computerOn': '{device} इस्तेमाल करना ({action})',
+  'shared.approval.on': '{device} पर {action}',
   'shared.approval.ask': 'आपसे एक सवाल पूछना',
   'shared.approval.something': 'कुछ करना',
   'shared.approval.useApp': '{app} इस्तेमाल करना',

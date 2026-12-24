@@ -497,6 +497,8 @@ export default {
   'shared.approval.readFile': 'قراءة ملف',
   'shared.approval.fetch': 'الجلب من الويب',
   'shared.approval.computer': 'استخدام الكمبيوتر ({action})',
+  'shared.approval.computerOn': 'استخدام {device} ({action})',
+  'shared.approval.on': '{action} على {device}',
   'shared.approval.ask': 'طرح سؤال عليك',
   'shared.approval.something': 'القيام بشيء ما',
   'shared.approval.useApp': 'استخدام {app}',

@@ -851,6 +851,8 @@ export const PermissionRequestSchema = z.object({
    * show the option as an ordinary allow.
    */
   purchase: z.boolean().optional(),
+  /** the name of the person's device it would be done on, when it isn't the bot's own computer; `title` ends with it too, for clients from before */
+  device: z.string().optional(),
 });
 export type PermissionRequest = z.infer<typeof PermissionRequestSchema>;
 

@@ -397,6 +397,8 @@ export default {
   'shared.approval.readFile': 'een bestand lezen',
   'shared.approval.fetch': 'iets van het web ophalen',
   'shared.approval.computer': 'je computer gebruiken ({action})',
+  'shared.approval.computerOn': '{device} gebruiken ({action})',
+  'shared.approval.on': 'op {device} {action}',
   'shared.approval.ask': 'je een vraag stellen',
   'shared.approval.something': 'iets doen',
   'shared.approval.useApp': '{app} gebruiken',

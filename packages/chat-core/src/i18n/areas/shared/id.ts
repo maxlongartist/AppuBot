@@ -372,6 +372,8 @@ export default {
   'shared.approval.readFile': 'membaca file',
   'shared.approval.fetch': 'mengambil dari web',
   'shared.approval.computer': 'menggunakan komputer Anda ({action})',
+  'shared.approval.computerOn': 'menggunakan {device} ({action})',
+  'shared.approval.on': '{action} di {device}',
   'shared.approval.ask': 'mengajukan pertanyaan kepada Anda',
   'shared.approval.something': 'melakukan sesuatu',
   'shared.approval.useApp': 'menggunakan {app}',

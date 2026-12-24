@@ -7,7 +7,7 @@ import { errorMessage, gateway, rpc } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { getLocale } from '@appubot/chat-core';
 import { machineParams, t, useT } from '../../lib/i18n';
-import { IS_MAC } from '../../lib/platform';
+import { IS_MAC, IS_WEB } from '../../lib/platform';
 import { pushToast, setState, useStore } from '../../lib/store';
 import { ProviderMark } from '../providers/providerLogos';
 import { useBrainComputer } from '../brain/brainSandbox';
@@ -53,6 +53,7 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [copied, setCopied] = useState(false);
   const method = p.authMethods.find((m) => m.vars?.some((v) => v.name === CLAUDE_TOKEN_VAR));
   const submit = async () => {
     const value = token.trim();
@@ -89,7 +90,9 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
           <span className="text-copy font-medium text-fg">{t('cloud.agents.makeToken', { thisMachine })}</span>
           <div className="flex items-center gap-2">
             <code className="selectable ab-pill min-w-0 flex-1 truncate rounded-control bg-surface-2 px-3 py-1.5 font-mono text-ui text-fg">claude setup-token</code>
-            <Button size="sm" variant="outline" icon={Terminal} onClick={() => void native().openTerminal('claude setup-token')}>{t('cloud.agents.runIn', { terminal: terminal() })}</Button>
+            {IS_WEB
+              ? <Button size="sm" variant="outline" icon={copied ? Check : Copy} onClick={() => { void navigator.clipboard.writeText('claude setup-token'); setCopied(true); }}>{copied ? t('cloud.agents.copied') : t('ctx.copyCommand')}</Button>
+              : <Button size="sm" variant="outline" icon={Terminal} onClick={() => void native().openTerminal('claude setup-token')}>{t('cloud.agents.runIn', { terminal: terminal() })}</Button>}
           </div>
           <span className={FIELD_HINT}>{t('cloud.agents.tokenHint')}</span>
         </div>

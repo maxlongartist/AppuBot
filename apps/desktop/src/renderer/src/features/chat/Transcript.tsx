@@ -723,7 +723,7 @@ export function Transcript({ threadId, botName, cwd, footer }: {
   const messagesTheme = useMessagesTheme();
   const behind = useChatBackgroundOn();
   const wallpaper = messagesTheme || behind;
-  const mask = wallpaper ? `linear-gradient(to bottom, ${edges.top ? 'transparent 0, black 10px' : 'black 0'}, ${edges.bottom ? 'black calc(100% - 18px), transparent 100%' : 'black 100%'})` : undefined;
+  const mask = wallpaper ? `linear-gradient(to bottom, ${edges.top ? 'transparent var(--chat-fade-from, 0px), black var(--chat-fade-to, 10px)' : 'black 0'}, ${edges.bottom ? 'black calc(100% - 18px), transparent 100%' : 'black 100%'})` : undefined;
   return (
     <div className="relative min-h-0 flex-1">
       <div

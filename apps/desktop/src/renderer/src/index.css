@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@appubot/theme/tokens.css";
+@import "./components/ui/settingsSize.css"; /* Settings' own, larger sizes */
 @import "./components/ui/botAvatar.css"; /* the bot avatars' motion (shared with the agent cursor overlay) */
 @import "./components/layout/page.css"; /* the rail pages' scale, colours, frame and top bar (PageFrame) */
 @import "./themes/messages.css"; /* the Messages theme (html[data-theme="messages"]; lib/appearance.ts) */

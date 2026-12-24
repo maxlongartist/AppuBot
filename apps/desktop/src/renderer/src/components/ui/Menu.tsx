@@ -7,6 +7,7 @@ import { TYPE_AHEAD_MS, menuTarget, typeAheadTarget } from './menuKeys';
 import { claimContextMenu, tidy } from './contextMenuEvents';
 import { leaveFrom } from './leave';
 import { growsFrom } from './Popover';
+import { useSettingsSize } from './settingsSize';
 
 export interface MenuItem {
   label: string;
@@ -97,6 +98,8 @@ function menuItems(root: HTMLElement | null): HTMLElement[] {
 const ITEM_H = 34;
 /** the same in a window as narrow as a phone's (narrow.css) */
 const ITEM_H_NARROW = 44;
+/** and in a menu Settings opens (settingsSize.css) */
+const ITEM_H_SETTINGS = 36;
 const MENU_PAD = 10;
 
 /** A menu's rows: its items, with separators between groups. */
@@ -120,6 +123,7 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
   label?: string;
 }) {
   const items = tidy(rows);
+  const settingsSize = useSettingsSize();
   const menu = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; minWidth?: number; up?: boolean; origin?: string } | null>(null);
   /** what had focus when the menu opened (its trigger, usually), given it back when the menu closes from the keyboard */
@@ -133,7 +137,7 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
   const count = items.filter((it) => it !== 'separator').length;
   /** a row with a ⋯: every row keeps room for it, so their checks and hints line up */
   const withMore = items.some((it) => it !== 'separator' && !!it.more);
-  const maxHeight = count > scrollAfter ? `min(${(scrollAfter + 0.5) * (document.documentElement.hasAttribute('data-narrow') ? ITEM_H_NARROW : ITEM_H) + MENU_PAD}px, calc(100vh - 16px))` : undefined;
+  const maxHeight = count > scrollAfter ? `min(${(scrollAfter + 0.5) * (document.documentElement.hasAttribute('data-narrow') ? ITEM_H_NARROW : settingsSize ? ITEM_H_SETTINGS : ITEM_H) + MENU_PAD}px, calc(100vh - 16px))` : undefined;
 
   useLayoutEffect(() => {
     const h = menu.current?.offsetHeight ?? 0;
@@ -273,7 +277,7 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
           style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, minWidth: pos?.minWidth, maxHeight, transformOrigin: pos?.origin }}
           data-side={pos?.up ? 'top' : undefined}
           data-leave="pop"
-          className={cn(MENU_PANEL, 'no-drag fixed z-[60] max-h-[min(420px,calc(100vh-16px))] max-w-[calc(100vw-16px)] min-w-[220px] overflow-y-auto overscroll-contain', className)}
+          className={cn(MENU_PANEL, 'no-drag fixed z-[60] max-h-[min(420px,calc(100vh-16px))] max-w-[calc(100vw-16px)] min-w-[220px] overflow-y-auto overscroll-contain', settingsSize, className)}
         >
           {items.map((it, i) =>
             it === 'separator' ? (
@@ -374,7 +378,7 @@ export function MenuPanel({ items: rows, place, onClose, keep, className, scroll
               onContextMenu={(e) => e.preventDefault()}
               style={{ top: subPos?.top ?? -9999, left: subPos?.left ?? -9999, transformOrigin: subPos && subPos.left < sub.rect.left ? 'right top' : 'left top' }}
               data-leave="pop"
-              className={cn(MENU_PANEL, 'no-drag fixed z-[61] min-w-[180px]')}
+              className={cn(MENU_PANEL, 'no-drag fixed z-[61] min-w-[180px]', settingsSize)}
             >
               {((items[sub.index] as MenuItem).items ?? (items[sub.index] as MenuItem).more ?? []).map((s, n) => (
                 <Fragment key={`${n}:${s.label}`}>

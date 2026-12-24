@@ -30,7 +30,7 @@ const KINDS: Kind[] = ['telegram', 'slack', 'discord', 'whatsapp', 'imessage'];
 /** a saved token never shows, so its field only says one is there */
 const SAVED = '••••••••••••';
 /** a channel's unfolded part starts under its title: the row's 13px, the 36px tile and the 12px gap */
-const BODY = 'flex flex-col gap-4 ps-[61px] pe-[13px] pt-1 pb-3';
+const BODY = 'flex flex-col gap-4 ps-[calc(var(--st-inset)+var(--spacing)*12)] pe-[var(--st-inset)] pt-1 pb-3';
 const FIELD = 'h-8 font-mono text-copy';
 
 function Mark({ kind, size = 36, bare }: { kind: Kind; size?: number; bare?: boolean }) {

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { LeaveCopy } from './leave';
+import { useSettingsSize } from './settingsSize';
 
 const GAP = 6;
 const EDGE = 8;
@@ -34,6 +35,7 @@ export function Popover({ open, onClose, anchor, side = 'bottom', align = 'start
   const [pos, setPos] = useState<{ top: number; left: number; up: boolean; origin: string } | null>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const settingsSize = useSettingsSize();
 
   // the place is forgotten once the panel closes, so it opens measured afresh
   useEffect(() => { if (!open) setPos(null); }, [open]);
@@ -100,7 +102,7 @@ export function Popover({ open, onClose, anchor, side = 'bottom', align = 'start
       data-leave="pop"
       // closed, it is gone at once and a still copy of it fades out (leave.ts)
       data-leave-root=""
-      className={cn('glass-popover ab-pop squircle no-drag fixed z-[70] flex max-h-[calc(100vh-16px)] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-menu', className)}
+      className={cn('glass-popover ab-pop squircle no-drag fixed z-[70] flex max-h-[calc(100vh-16px)] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-menu', settingsSize, className)}
     >
       {children}
       <LeaveCopy />

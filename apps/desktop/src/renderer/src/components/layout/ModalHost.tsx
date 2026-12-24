@@ -2,7 +2,7 @@ import { RenameBotDialog } from '../../features/bots/RenameBotDialog';
 import { FolderDialog } from '../../features/folders/FolderDialog';
 import { useRef, useState, type ReactNode } from 'react';
 import { lazyComponent } from '../../lib/lazyComponent';
-import { Button, Dialog, Icon, cn } from '../ui';
+import { Button, Dialog, Icon, SettingsSize, cn } from '../ui';
 import { AlertTriangle, Info } from '../ui/icons';
 import { runConfirm } from './confirmRun';
 import { ui, useStore, type Modal } from '../../lib/store';
@@ -133,6 +133,8 @@ export function ModalHost() {
   const modal = useStore((s) => s.modal);
   const billingOpen = useStore((s) => s.billingOpen);
   const plansOpen = useStore((s) => s.plans !== null);
+  // opened over Settings, a dialog takes its sizes
+  const settings = useStore((s) => s.settingsSection !== null);
   const close = ui.closeModal;
   return (
     <>
@@ -141,17 +143,19 @@ export function ModalHost() {
       <OnceOpened open={modal?.kind === 'skill'}><SkillDialog open={modal?.kind === 'skill'} onClose={close} botId={modal?.kind === 'skill' ? modal.botId : ''} name={modal?.kind === 'skill' ? modal.name : undefined} /></OnceOpened>
       <OnceOpened open={modal?.kind === 'routine'}><RoutineDialog open={modal?.kind === 'routine'} onClose={close} routineId={modal?.kind === 'routine' ? modal.routineId : undefined} botId={modal?.kind === 'routine' ? modal.botId : undefined} /></OnceOpened>
       <OnceOpened open={modal?.kind === 'group'}><GroupEditorDialog open={modal?.kind === 'group'} onClose={close} groupId={modal?.kind === 'group' ? modal.groupId : undefined} withBotId={modal?.kind === 'group' ? modal.withBotId : undefined} /></OnceOpened>
-      <OnceOpened open={modal?.kind === 'pair'}><PairDialog open={modal?.kind === 'pair'} onClose={close} /></OnceOpened>
-      <OnceOpened open={modal?.kind === 'phone-app'}><PhoneAppDialog open={modal?.kind === 'phone-app'} onClose={close} /></OnceOpened>
       <OnceOpened open={billingOpen || plansOpen}><BillingHost /></OnceOpened>
-      <OnceOpened open={modal?.kind === 'add-computer'}><AddComputerDialog open={modal?.kind === 'add-computer'} onClose={close} /></OnceOpened>
       <RenameBotDialog botId={modal?.kind === 'rename-bot' ? modal.botId : null} onClose={close} />
       <FolderDialog modal={modal?.kind === 'folder' ? modal : null} onClose={close} />
       <QuickSwitcher open={modal?.kind === 'quick'} onClose={close} />
-      <ConfirmDialog modal={modal?.kind === 'confirm' ? modal : null} />
       <OnceOpened open={modal?.kind === 'cloud-welcome'}><CloudWelcome modal={modal?.kind === 'cloud-welcome' ? modal : null} /></OnceOpened>
-      <OnceOpened open={modal?.kind === 'cloud-devices'}><CloudDevicesDialog modal={modal?.kind === 'cloud-devices' ? modal : null} /></OnceOpened>
-      <WhatsNewDialog />
+      <SettingsSize.Provider value={settings}>
+        <OnceOpened open={modal?.kind === 'pair'}><PairDialog open={modal?.kind === 'pair'} onClose={close} /></OnceOpened>
+        <OnceOpened open={modal?.kind === 'phone-app'}><PhoneAppDialog open={modal?.kind === 'phone-app'} onClose={close} /></OnceOpened>
+        <OnceOpened open={modal?.kind === 'add-computer'}><AddComputerDialog open={modal?.kind === 'add-computer'} onClose={close} /></OnceOpened>
+        <ConfirmDialog modal={modal?.kind === 'confirm' ? modal : null} />
+        <OnceOpened open={modal?.kind === 'cloud-devices'}><CloudDevicesDialog modal={modal?.kind === 'cloud-devices' ? modal : null} /></OnceOpened>
+        <WhatsNewDialog />
+      </SettingsSize.Provider>
       <LaunchGiftDialog />
       <StarPrompt />
       <ImageGallery />

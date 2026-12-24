@@ -840,6 +840,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'แบบอักษรของโค้ด คำสั่ง และชื่อไฟล์ SIL Open Font License 1.1',
   'shared.credit.used.inter': 'ข้อความในกรณีที่ไม่มีแบบอักษรของระบบ SIL Open Font License 1.1',
   'shared.credit.used.hugeicons': 'ไอคอนในทั้งสองแอป (ชุดฟรี)',
+  'shared.credit.used.dicebear': 'รูปของคนที่ไม่มีรูปถ่าย (สไตล์ Glass, CC0 1.0)',
   'shared.credit.used.agentClientProtocol': 'วิธีที่ AppuBot สื่อสารกับเอเจนต์ทุกตัว และรีจิสทรีเบื้องหลัง “เอเจนต์เพิ่มเติม”',
   'shared.credit.used.cua': 'การใช้คอมพิวเตอร์: วิธีที่บอทมองเห็นและใช้งานหน้าต่างของแอป',
   'shared.credit.used.sherpaOnnx': 'การฟังและการพูดบนคอมพิวเตอร์ของคุณเอง',

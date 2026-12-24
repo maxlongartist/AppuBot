@@ -840,6 +840,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'コード、コマンド、ファイル名の書体。SIL Open Font License 1.1。',
   'shared.credit.used.inter': 'システムの書体がない場合のテキスト。SIL Open Font License 1.1。',
   'shared.credit.used.hugeicons': '両アプリのアイコン (無料セット)。',
+  'shared.credit.used.dicebear': '写真のない人の画像 (Glass スタイル、CC0 1.0)。',
   'shared.credit.used.agentClientProtocol': 'AppuBot がすべてのエージェントと通信する方法と、「その他のエージェント」の背後にあるレジストリ。',
   'shared.credit.used.cua': 'コンピュータの使用: ボットがアプリのウインドウを見て操作する方法。',
   'shared.credit.used.sherpaOnnx': 'あなたのコンピュータ上での聞き取りと読み上げ。',

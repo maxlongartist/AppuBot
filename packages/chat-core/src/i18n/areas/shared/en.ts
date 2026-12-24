@@ -1052,6 +1052,7 @@ export const en = {
   'shared.credit.used.jetbrainsMono': 'The face of code, commands and file names. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'Text where the system\'s own face isn\'t there. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'The icons across both apps (its free set).',
+  'shared.credit.used.dicebear': 'The pictures of people without a photo (its Glass style, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'How AppuBot talks to every agent, and the registry behind More agents.',
   'shared.credit.used.cua': 'Computer use: how a bot sees and works an app\'s window.',
   'shared.credit.used.sherpaOnnx': 'Hearing and speaking on your own computer.',

@@ -897,6 +897,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'কোড, কমান্ড আর ফাইলের নামের ফন্ট। SIL Open Font License 1.1।',
   'shared.credit.used.inter': 'যেখানে সিস্টেমের নিজস্ব ফন্ট নেই সেখানকার টেক্সট। SIL Open Font License 1.1।',
   'shared.credit.used.hugeicons': 'দুটি অ্যাপের আইকন (এর ফ্রি সেট)।',
+  'shared.credit.used.dicebear': 'যাদের ছবি নেই তাদের ছবি (এর Glass স্টাইল, CC0 1.0)।',
   'shared.credit.used.agentClientProtocol': 'AppuBot কীভাবে প্রতিটি এজেন্টের সাথে কথা বলে, এবং “আরও এজেন্ট”-এর পেছনের রেজিস্ট্রি।',
   'shared.credit.used.cua': 'কম্পিউটার ব্যবহার: বট কীভাবে একটি অ্যাপের উইন্ডো দেখে ও চালায়।',
   'shared.credit.used.sherpaOnnx': 'আপনার নিজের কম্পিউটারে শোনা ও বলা।',

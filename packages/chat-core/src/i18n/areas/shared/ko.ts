@@ -840,6 +840,7 @@ export default {
   'shared.credit.used.jetbrainsMono': '코드, 명령, 파일 이름의 서체. SIL Open Font License 1.1.',
   'shared.credit.used.inter': '시스템 서체가 없을 때의 본문 서체. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': '두 앱 전반의 아이콘(무료 세트).',
+  'shared.credit.used.dicebear': '사진이 없는 사람의 그림(Glass 스타일, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'AppuBot이 모든 에이전트와 통신하는 방식과 ‘에이전트 더 보기’ 뒤의 레지스트리.',
   'shared.credit.used.cua': '컴퓨터 사용: 봇이 앱 창을 보고 조작하는 방식.',
   'shared.credit.used.sherpaOnnx': '내 컴퓨터에서 듣고 말하기.',

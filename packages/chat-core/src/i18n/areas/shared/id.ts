@@ -840,6 +840,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'Jenis huruf kode, perintah, dan nama file. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'Teks di tempat jenis huruf sistem tidak tersedia. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'Ikon di kedua aplikasi (set gratisnya).',
+  'shared.credit.used.dicebear': 'Gambar orang yang tidak punya foto (gaya Glass-nya, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'Cara AppuBot berbicara dengan setiap agen, dan registri di balik Agen lainnya.',
   'shared.credit.used.cua': 'Penggunaan komputer: cara bot melihat dan mengoperasikan jendela aplikasi.',
   'shared.credit.used.sherpaOnnx': 'Mendengar dan berbicara di komputer Anda sendiri.',

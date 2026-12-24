@@ -897,6 +897,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'Il carattere di codice, comandi e nomi di file. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'Il testo dove manca il carattere di sistema. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'Le icone di entrambe le app (il set gratuito).',
+  'shared.credit.used.dicebear': 'Le immagini delle persone senza foto (il suo stile Glass, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'Come AppuBot parla con ogni agente, e il registro dietro Altri agenti.',
   'shared.credit.used.cua': 'Uso del computer: come un bot vede e usa la finestra di un’app.',
   'shared.credit.used.sherpaOnnx': 'Ascoltare e parlare sul tuo computer.',

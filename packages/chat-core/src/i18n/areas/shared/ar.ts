@@ -1125,6 +1125,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'خط الشيفرة والأوامر وأسماء الملفات. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'النص حين لا يتوفر خط النظام. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'الأيقونات في التطبيقين (مجموعتها المجانية).',
+  'shared.credit.used.dicebear': 'صور الأشخاص الذين ليست لديهم صورة (نمط Glass منه، CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'كيف يتواصل AppuBot مع كل وكيل، والسجل الذي يقف خلف «المزيد من الوكلاء».',
   'shared.credit.used.cua': 'استخدام الكمبيوتر: كيف يرى البوت نافذة تطبيق ويعمل فيها.',
   'shared.credit.used.sherpaOnnx': 'السمع والكلام على كمبيوترك.',

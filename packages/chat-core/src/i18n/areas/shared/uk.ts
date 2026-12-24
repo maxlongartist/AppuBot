@@ -1010,6 +1010,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'Шрифт коду, команд і назв файлів. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'Текст там, де немає системного шрифту. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'Значки в обох застосунках (безкоштовний набір).',
+  'shared.credit.used.dicebear': 'Зображення людей без фото (стиль Glass, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'Як AppuBot спілкується з кожним агентом, і реєстр за кнопкою «Інші агенти».',
   'shared.credit.used.cua': 'Керування комп’ютером: як бот бачить вікно застосунку й працює в ньому.',
   'shared.credit.used.sherpaOnnx': 'Розпізнавання й синтез мовлення на вашому власному комп’ютері.',

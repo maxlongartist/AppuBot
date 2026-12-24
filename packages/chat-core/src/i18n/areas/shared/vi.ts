@@ -840,6 +840,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'Kiểu chữ của mã, lệnh và tên tệp. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'Văn bản ở nơi không có phông chữ của hệ thống. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'Các biểu tượng trong cả hai ứng dụng (bộ miễn phí).',
+  'shared.credit.used.dicebear': 'Hình của những người không có ảnh (kiểu Glass, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'Cách AppuBot trò chuyện với từng tác nhân, và kho đăng ký đằng sau Thêm tác nhân.',
   'shared.credit.used.cua': 'Sử dụng máy tính: cách bot nhìn và thao tác cửa sổ của một ứng dụng.',
   'shared.credit.used.sherpaOnnx': 'Nghe và nói ngay trên máy tính của bạn.',

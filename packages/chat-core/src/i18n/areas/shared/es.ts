@@ -897,6 +897,7 @@ export default {
   'shared.credit.used.jetbrainsMono': 'La tipografía del código, los comandos y los nombres de archivo. SIL Open Font License 1.1.',
   'shared.credit.used.inter': 'El texto donde no está la tipografía del sistema. SIL Open Font License 1.1.',
   'shared.credit.used.hugeicons': 'Los iconos de ambas apps (su conjunto gratuito).',
+  'shared.credit.used.dicebear': 'Las imágenes de las personas sin foto (su estilo Glass, CC0 1.0).',
   'shared.credit.used.agentClientProtocol': 'Cómo habla AppuBot con cada agente, y el registro detrás de Más agentes.',
   'shared.credit.used.cua': 'Uso del ordenador: cómo un bot ve y maneja la ventana de una app.',
   'shared.credit.used.sherpaOnnx': 'Oír y hablar en tu propio ordenador.',

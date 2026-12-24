@@ -37,7 +37,7 @@ html[data-narrow] .chat-identity-side { top: 8px; }
 html[data-narrow] .chat-identity-name { max-width: 52vw; }
 html[data-narrow] .chat-dock { padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)); }
 html[data-narrow][data-keyboard] .chat-dock { padding-bottom: 8px; }
-html[data-narrow] .chat-composer :is(.chat-round, div > button.ab-round-in) { width: 36px; height: 36px; }
+html[data-narrow] .chat-composer :is(.chat-round, .chat-quiet, div > button.ab-round-in) { width: 36px; height: 36px; }
 html[data-narrow] .chat-composer .chat-composer-field { padding-block: 6px; }
 html[data-narrow]:not([data-shape='squircle']) .chat-composer { border-radius: 25px; }
 html[data-narrow] .chat-rail { display: none; }

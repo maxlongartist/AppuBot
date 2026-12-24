@@ -82,6 +82,23 @@ describe('a cloud that says whether it has devices', () => {
     expect(backups()).toEqual([true, true]);
   });
 
+  it('is the same once a payment on hold or the plan’s end has stopped it, but not for a cloud computer that stopped', () => {
+    const before = useCloud.getState().view;
+    const plan = (status: string, state = 'none') => useCloud.setState({ view: { signedIn: true, computer: { state }, account: { status, exportUntil: Date.now() + 60_000, subscription: { status } } } as unknown as typeof before });
+    const has = () => [settingsBackups(), settingsDataDownload()];
+    on.brain = false;
+    try {
+      for (const status of ['on_hold', 'ended']) { plan(status); expect(has(), status).toEqual([false, true]); }
+      plan('active');
+      expect(has()).toEqual([true, false]);
+      plan('on_hold', 'on-hold');
+      expect(has()).toEqual([true, false]);
+      plan('on_hold');
+      useCloudLink.setState({ computer: 'local' });
+      expect(has()).toEqual([true, false]);
+    } finally { useCloud.setState({ view: before }); }
+  });
+
   it('has all of it to download instead, but on someone else’s only for an admin', () => {
     const before = useCloud.getState().view;
     const teams = (canManage: boolean) => useCloud.setState({ view: { teams: [{ team: { id: 'acc_sam', canManage } }] } as unknown as typeof before });

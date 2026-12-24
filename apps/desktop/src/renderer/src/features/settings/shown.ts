@@ -3,7 +3,7 @@ import { IS_WEB } from '../../lib/platform';
 import { settingsPageOf, useStore, type SettingsSection } from '../../lib/store';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
-import { useDevicesCloud, useDevicesPage } from '../devices/devicesPage';
+import { useDevicesPage, useNoBackups } from '../devices/devicesPage';
 import { useCloudLacks } from '../cloud/useCloudLacks';
 import { SHOW_COMPUTER_SETTINGS } from './nav';
 import { useHeyAppuShown } from './sections/HeyAppu';
@@ -27,7 +27,7 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
   const heyAppu = useHeyAppuShown() && !onCloud && !IS_WEB;
   // a cloud whose bots have no computer of their own: Devices is a page, where one is added for them
   const devicesPage = useDevicesPage();
-  const devicesCloud = useDevicesCloud();
+  const noBackups = useNoBackups();
   return (id) => {
     // a phone or a tablet has no keyboard to set shortcuts for
     if (id === 'keyboard' && IS_WEB && window.matchMedia('(pointer: coarse)').matches) return false;
@@ -43,7 +43,7 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
     if (id === 'team') return onTeam;
     if (id === 'transfer') return onCloud && !IS_WEB;
     if (id === 'api') return !onCloud;
-    if (id === 'backups') return !devicesCloud;
+    if (id === 'backups') return !noBackups;
     if (id === 'heyAppu') return heyAppu;
     return true;
   };

@@ -150,7 +150,6 @@ const LibraryView = lazyComponent(() => import('../../features/library/LibraryVi
 const PlanningView = lazyComponent(() => import('../../features/planning/PlanningView').then((m) => m.PlanningView));
 const WorkflowsView = lazyComponent(() => import('../../features/workflows/WorkflowsView').then((m) => m.WorkflowsView));
 const MarketplaceView = lazyComponent(() => import('../../features/marketplace/MarketplaceView').then((m) => m.MarketplaceView));
-const UsagePage = lazyComponent(() => import('../../features/usage/UsagePage').then((m) => m.UsagePage));
 const SettingsModal = lazyComponent(() => import('../../features/settings/SettingsView').then((m) => m.SettingsModal));
 
 /**
@@ -158,7 +157,7 @@ const SettingsModal = lazyComponent(() => import('../../features/settings/Settin
  * so opening Workflows or Marketplace the first time showed a blank page for a beat. Each waits for the next idle
  * moment so launch and typing never pay for them.
  */
-const PAGES = [WorkflowsView, MarketplaceView, LibraryView, UsagePage, DashboardView, PlanningView];
+const PAGES = [WorkflowsView, MarketplaceView, LibraryView, DashboardView, PlanningView];
 function preloadPages(): () => void {
   let id = 0;
   let i = 0;
@@ -265,7 +264,7 @@ export function MainLayout() {
           {pages.map((page) => (
             <Activity key={page} mode={shown(mainPage === page)}>
               <div className="flex min-h-0 flex-1">
-                {page === 'dashboard' ? <DashboardView /> : page === 'library' ? <LibraryView key={screen} /> : page === 'planning' ? <PlanningView key={screen} /> : page === 'workflows' ? <WorkflowsView /> : page === 'marketplace' ? <MarketplaceView /> : <UsagePage />}
+                {page === 'dashboard' ? <DashboardView /> : page === 'library' ? <LibraryView key={screen} /> : page === 'planning' ? <PlanningView key={screen} /> : page === 'workflows' ? <WorkflowsView /> : <MarketplaceView />}
               </div>
             </Activity>
           ))}

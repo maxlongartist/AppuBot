@@ -46,6 +46,11 @@
 .settings-sheet .settings-section-title { min-height: var(--st-line); font-size: var(--st-section); line-height: var(--st-line); font-weight: 500; letter-spacing: normal; color: var(--ab-fg); }
 .settings-sheet .settings-page .settings-group { gap: var(--st-gap-title); }
 .settings-sheet .settings-page .settings-group:not(:first-child) { margin-top: var(--st-gap); }
+/* where a section's title and its buttons don't fit side by side, the buttons go under it */
+.settings-sheet .settings-group > :has(> .settings-action) { height: auto; min-height: var(--st-control); flex-wrap: wrap; row-gap: 8px; }
+.settings-sheet .settings-group > :has(> .settings-action) > h2 { flex: none; max-width: 100%; }
+.settings-sheet .settings-action { flex-shrink: 1; flex-wrap: wrap; }
+.settings-sheet .settings-action > div { flex-wrap: wrap; justify-content: flex-end; }
 /* a page made of several sections (sections/shared.tsx `SettingsParts`): the same gap between them. One with a title
    of its own (Vault, Backups, Shortcuts…) holds its cards under that title, in the section title's size; each card's
    own title is then a small grey label over it, 20px from the card before. A section gone to a view of its own (a

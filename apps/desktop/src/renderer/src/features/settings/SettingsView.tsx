@@ -18,6 +18,7 @@ import { ComputerUseSection } from './sections/ComputerUse';
 import { useComputerPermissionsNeeded, useNotificationsMissing } from './sections/Permissions';
 import { NotificationsSection } from './sections/Notifications';
 import { AboutPage, AccountPage, BotsPage, ConnectionsPage, DataPage, DevicesPage, GeneralPage, VoicePage } from './pages';
+import { UsageSection } from '../usage/UsagePage';
 import { useSettingsShown } from './shown';
 import { useCloudLink } from '../cloud/cloudClient';
 import { ComputerPicker } from '../cloud/ComputerPicker';
@@ -39,6 +40,7 @@ const PAGES: Record<SettingsPageId, ComponentType> = {
   appearance: AppearanceSection,
   notifications: NotificationsSection,
   account: AccountPage,
+  usage: UsageSection,
   bots: BotsPage,
   voice: VoicePage,
   computer: ComputerUseSection,
@@ -75,7 +77,7 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
   const computerNeeded = useComputerPermissionsNeeded();
   const notificationsNeeded = useNotificationsMissing();
   const shown = useSettingsShown();
-  // Billing (its popup) right under Account wherever the cloud is offered, signed in or out, as the Account page's card has it
+  // Billing (its popup) right under Usage wherever the cloud is offered, signed in or out
   const billing = useCloud((s) => s.supported !== false);
   const searching = query.trim().length > 0;
   const narrow = useStore((s) => s.narrow);
@@ -132,7 +134,7 @@ function SettingsNav({ query, setQuery, input, onSearchKey }: {
                   {dot ? <span aria-label={t('settings.needsAttention')} className="ms-auto size-1.5 shrink-0 rounded-full bg-attention" /> : null}
                 </button>
               </li>
-              {p.id === 'account' && billing ? (
+              {p.id === 'usage' && billing ? (
                 <li>
                   <button type="button" className={cn(NAV_ROW, NAV_ROW_IDLE)} onClick={() => { setQuery(''); ui.openBilling(); }}>
                     <Icon icon={CreditCard} size={16} className="shrink-0" />

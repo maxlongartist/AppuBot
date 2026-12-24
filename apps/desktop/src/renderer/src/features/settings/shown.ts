@@ -31,8 +31,6 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
   return (id) => {
     // a phone or a tablet has no keyboard to set shortcuts for
     if (id === 'keyboard' && IS_WEB && window.matchMedia('(pointer: coarse)').matches) return false;
-    // Usage is a page of the app, whatever Settings shows
-    if (id === 'usage') return true;
     const page = settingsPageOf(id);
     if (page === 'computer' && !SHOW_COMPUTER_SETTINGS) return false;
     if (page === 'voice' && lacks.voice && !speaks) return false;

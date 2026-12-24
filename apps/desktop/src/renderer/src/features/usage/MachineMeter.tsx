@@ -10,7 +10,7 @@ import { ui, useStore } from '../../lib/store';
 import { readings, wholePercent, type MachineReading, type MachineTone } from './machineModel';
 
 /*
- * The Usage page header's machine meter: the processor's and memory's share in use, each as a small ring and a
+ * Usage's machine meter: the processor's and memory's share in use, each as a small ring and a
  * percentage, read every 5 seconds while the page is open; a click shows both with sizes, and the disk, which
  * opens Settings › Storage. Hidden on a computer that can't say.
  */
@@ -93,7 +93,7 @@ export function MachineMeter() {
   const r = readings(load, levels);
   const used = (x: { used: number; total: number }) => t('prefs.usage.machine.usedOf', { used: bytes(x.used), total: bytes(x.total) });
   return (
-    <span ref={anchor} className="inline-flex" data-page-drop>
+    <span ref={anchor} className="inline-flex">
       <button
         type="button"
         aria-haspopup="dialog"

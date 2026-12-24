@@ -16,6 +16,7 @@ import { useThisComputer } from '../../cloud/thisComputer';
 import { useStore } from '../../../lib/store';
 import { native } from '../../../lib/native';
 import { KEEP_FILES_TITLE, KEEP_LOGS_TITLE, STORAGE_TITLE } from '../nav';
+import { useSettingsShown } from '../shown';
 import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SectionLoading, SettingRow, SettingsError, SettingsGroup, showInFolderLabel, updateSettings } from './shared';
 import { StorageList } from './StorageList';
 
@@ -193,6 +194,8 @@ export function StorageSection() {
   };
 
   const computer = useThisComputer();
+  // where nothing is backed up, files stay until they are deleted and there are no logs: nothing to choose
+  const keeps = useSettingsShown()('backups');
   if (!summary && failed) return <SettingsError onRetry={() => void load()}>{t('prefs.storage.measureFailed')}</SettingsError>;
   if (!summary || !storage) return <SectionLoading />;
   // every part, the biggest first: the bar and the rows under it in one order
@@ -215,7 +218,7 @@ export function StorageSection() {
           </Fragment>
         ))}
       </SettingsGroup>
-      <SettingsGroup title={t('prefs.storage.keep')}>
+      {keeps ? <SettingsGroup title={t('prefs.storage.keep')}>
         <SettingRow
           title={KEEP_FILES_TITLE}
           description={t('prefs.storage.keepFiles.desc')}
@@ -240,7 +243,7 @@ export function StorageSection() {
             </Select>
           </SettingRow>
         ) : null}
-      </SettingsGroup>
+      </SettingsGroup> : null}
     </div>
   );
 }

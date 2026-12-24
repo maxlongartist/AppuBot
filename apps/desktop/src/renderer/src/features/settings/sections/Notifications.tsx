@@ -136,8 +136,8 @@ function MachineAlertsGroup({ storage }: { storage: Settings['storage'] }) {
   const t = useT();
   return (
     <SettingsGroup title={t('prefs.storage.alerts')}>
-      {ALERT_PARTS.map(({ id, title, description }) => (
-        <SettingRow key={id} title={t(title)} description={t(description)}>
+      {ALERT_PARTS.map(({ id, title }) => (
+        <SettingRow key={id} title={t(title)}>
           <Select aria-label={t(title)} fit value={storage.alerts[id]} onChange={(e) => void updateSettings({ storage: { ...storage, alerts: { ...storage.alerts, [id]: Number(e.target.value) } } })}>
             {[...new Set([...ALERT_LEVELS, storage.alerts[id]])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
           </Select>

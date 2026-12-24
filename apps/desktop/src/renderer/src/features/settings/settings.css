@@ -41,31 +41,21 @@
 .settings-sheet .settings-row:not(.flex, .grid) { display: flex; flex-direction: column; justify-content: center; }
 .settings-sheet .settings-row-title { font-size: var(--st-text); line-height: var(--st-line); font-weight: 400; letter-spacing: normal; }
 .settings-sheet .settings-row-desc { font-size: var(--st-text-2); line-height: var(--st-line-2); color: var(--ab-muted); }
-/* a section: its title over its card, in the text colour, just above the card; the same gap between one section and the next on
-   every page */
-.settings-sheet .settings-section-title { min-height: var(--st-line); font-size: var(--st-section); line-height: var(--st-line); font-weight: 500; letter-spacing: normal; color: var(--ab-fg); }
+/* a section: one small grey label over its card, in line with the rows' text; the same gap between one card and the next
+   on every page */
+.settings-sheet .settings-section-title { min-height: var(--st-line-2); font-size: var(--st-text-2); line-height: var(--st-line-2); font-weight: 400; letter-spacing: normal; color: var(--st-label); }
 .settings-sheet .settings-page .settings-group { gap: var(--st-gap-title); }
-.settings-sheet .settings-page .settings-group:not(:first-child) { margin-top: var(--st-gap); }
+.settings-sheet .settings-page .settings-group:not(:first-child), .settings-sheet .settings-page .settings-group ~ .settings-card { margin-top: var(--st-gap); }
 /* where a section's title and its buttons don't fit side by side, the buttons go under it */
 .settings-sheet .settings-group > :has(> .settings-action) { height: auto; min-height: var(--st-control); flex-wrap: wrap; row-gap: 8px; }
 .settings-sheet .settings-group > :has(> .settings-action) > h2 { flex: none; max-width: 100%; }
 .settings-sheet .settings-action { flex-shrink: 1; flex-wrap: wrap; }
 .settings-sheet .settings-action > div { flex-wrap: wrap; justify-content: flex-end; }
-/* a page made of several sections (sections/shared.tsx `SettingsParts`): the same gap between them. One with a title
-   of its own (Vault, Backups, Shortcuts…) holds its cards under that title, in the section title's size; each card's
-   own title is then a small grey label over it, 20px from the card before. A section gone to a view of its own (a
-   list of models) is the only one shown, without its title. */
+/* a page made of several sections (sections/shared.tsx `SettingsParts`): the same gap between them. A section gone to a
+   view of its own (a list of models) is the only one shown. */
 .settings-sheet .settings-parts { display: flex; flex-direction: column; gap: var(--st-gap); }
 .settings-sheet .settings-part:empty { display: none; }
 .settings-sheet .settings-parts[data-solo] > .settings-part:not([data-alone]) { display: none; }
-.settings-sheet .settings-parts[data-solo] > .settings-part > .settings-part-title { display: none; }
-.settings-sheet .settings-part-title {
-  display: flex; min-height: var(--st-control); align-items: center; margin-bottom: var(--st-gap-title); padding-inline: var(--st-inset);
-  font-size: var(--st-section); line-height: var(--st-line); font-weight: 500; letter-spacing: normal; color: var(--ab-fg);
-}
-.settings-sheet .settings-part-titled .settings-section-title { min-height: var(--st-line-2); font-size: var(--st-text-2); line-height: var(--st-line-2); font-weight: 400; color: var(--st-label); }
-.settings-sheet .settings-page .settings-part-titled .settings-group { gap: 4px; }
-.settings-sheet .settings-page .settings-part-titled .settings-group:not(:first-child) { margin-top: 20px; }
 
 /* switches: blue when on, grey when off, a white knob 2px in from the track's edge */
 .settings-sheet [data-slot="switch"] { width: var(--st-switch-w); height: var(--st-switch-h); background: var(--st-off); transition: none; }

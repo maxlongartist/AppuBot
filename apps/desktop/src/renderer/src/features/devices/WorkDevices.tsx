@@ -113,7 +113,7 @@ export function DeviceDetail({ id, onBack }: { id: string; onBack: () => void })
       <div className={cn('mb-3 flex items-center gap-1', !narrow && '-ms-2')}>
         {/* (a narrow window's one Back is in the page's header) */}
         {narrow ? null : <Button size="icon-sm" variant="ghost" icon={ChevronLeft} aria-label={t('common.back')} onClick={onBack} />}
-        <h2 className="min-w-0 truncate text-title font-semibold text-fg">{d.name}</h2>
+        <h2 className={cn('min-w-0 truncate', SETTINGS_ROW_TITLE)}>{d.name}</h2>
       </div>
       <SettingsGroup>
         <SettingRow title={t('bots.name')}><DeviceName key={d.name} name={d.name} onSave={rename} /></SettingRow>

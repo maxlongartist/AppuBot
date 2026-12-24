@@ -291,7 +291,6 @@ function YouGroup({ view }: { view: CloudAccountView }) {
             <div className="min-w-0 flex-1">
               <h3 className={cn(SETTINGS_ROW_TITLE, 'selectable truncate')}>{name ?? email ?? t('cloud.account.signedIn')}</h3>
               {name && email ? <p className={cn('selectable truncate', SETTINGS_ROW_DESCRIPTION)}>{email}</p> : null}
-              <p className={cn('mt-0.5', SETTINGS_ROW_DESCRIPTION)}>{t('cloud.account.sameAccount', machineParams())}</p>
             </div>
           </div>
         ) : <CloudSignIn />}

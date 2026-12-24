@@ -26,7 +26,7 @@ import { macSystemOf, useStore } from '../../lib/store';
 import { native } from '../../lib/native';
 import { useIsDark } from '../../lib/theme';
 import { EASE_OUT } from '../../lib/motion';
-import { SettingsCard, SettingsEmptyState } from '../settings/sections/shared';
+import { SettingsCard, SettingsEmptyState, SettingsGroup } from '../settings/sections/shared';
 import { useApprovalsOnScreen } from '../chat/approvalsOnScreen';
 import { HEADER_GROUND, HEADER_H, HEADER_INK, HEADER_W, drawFallbackHeader, headerPicture } from './headerArt';
 import { RELEASES } from './releases';
@@ -409,7 +409,8 @@ export function WhatsNewSection() {
   const shown = all ? ALL : ALL.slice(0, RECENT);
   const more = shown.length < ALL.length;
   return (
-    <div className="flex flex-col gap-4">
+    <SettingsGroup title={t('settings.page.whats-new')} bare>
+      <div className="flex flex-col gap-4">
       <button
         type="button"
         onClick={() => openWhatsNew(current.version)}
@@ -441,6 +442,7 @@ export function WhatsNewSection() {
           ) : null}
         </ul>
       </SettingsCard>
-    </div>
+      </div>
+    </SettingsGroup>
   );
 }

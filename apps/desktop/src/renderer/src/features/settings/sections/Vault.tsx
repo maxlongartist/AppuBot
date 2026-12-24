@@ -101,14 +101,14 @@ export function VaultSection() {
             {items && !unsealedRemote ? <Button size="sm" variant="ghost" onClick={() => setImporting(true)}>{t('prefs.vault.import')}</Button> : null}
             <Menu
               align="end"
-              trigger={(p) => <Button size="sm" variant="primary" iconRight={ChevronDown} {...p}>{t('prefs.vault.newItem')}</Button>}
+              trigger={(p) => <Button size="sm" variant="secondary" iconRight={ChevronDown} {...p}>{t('prefs.vault.newItem')}</Button>}
               items={kinds.map((k) => ({ label: kindText(k.kind, 'one'), icon: k.icon, onSelect: () => setEditing({ kind: k.kind }) }))}
             />
           </span>
         )}
       >
         <div className="flex flex-col gap-3">
-          <div role="tablist" aria-label={t('prefs.vault.show')} className={cn(SEGMENT_TRACK, 'w-fit flex-wrap')}>
+          {items?.length ? <div role="tablist" aria-label={t('prefs.vault.show')} className={cn(SEGMENT_TRACK, 'w-fit flex-wrap')}>
             {tabs.map((tab) => (
               <button
                 key={tab.id} type="button" role="tab" aria-selected={filter === tab.id} onClick={() => setFilter(tab.id)}
@@ -118,7 +118,7 @@ export function VaultSection() {
                 <span className="relative inline-flex items-center gap-2">{tab.label}<span className="font-medium tabular-nums text-muted">{count(tab.id)}</span></span>
               </button>
             ))}
-          </div>
+          </div> : null}
           {!items ? <SectionLoading /> : shown.length ? (
             <SettingsCard>{shown.map((i) => <ItemRow key={i.id} item={i} onOpen={() => setEditing({ kind: i.kind, item: i })} onRemove={() => void remove(i)} />)}</SettingsCard>
           ) : (

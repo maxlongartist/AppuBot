@@ -47,7 +47,7 @@ export function KeyboardSection() {
   const [recording, setRecording] = useState<KeyCommand | null>(null);
   return (
     <div className="space-y-6">
-      <SettingsGroup title={t('prefs.keys.changeable')}>
+      <SettingsGroup title={t('settings.page.keyboard')}>
         {KEY_COMMANDS.map((c) => (
           <SettingRow key={c.id} title={names.command[c.id]}>
             {commandKeys(c.id) !== c.keys && recording !== c.id ? (

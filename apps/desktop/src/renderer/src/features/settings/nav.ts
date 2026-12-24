@@ -246,7 +246,7 @@ export let BACKUPS_SAVED_TITLE = '';
 export let DATA_DOWNLOAD_TITLE = '';
 
 function readTitles(): void {
-  VAULT_TITLE = t('prefs.title.vault.saved');
+  VAULT_TITLE = t('settings.page.vault');
   CONNECTORS_TITLE = t('prefs.title.apps.connectors');
   WHATS_NEW_TITLE = t('settings.page.whats-new');
   DISCONNECT_APPS_TITLE = t('prefs.title.apps.disconnectAll');
@@ -291,10 +291,10 @@ function readTitles(): void {
   TRANSFER_FILES_TITLE = t('prefs.title.transfer.files');
   TRANSFER_CONTROL_TITLE = t('prefs.title.transfer.control');
   TRANSFER_SECRETS_TITLE = t('prefs.title.transfer.secrets');
-  STORAGE_TITLE = t('prefs.title.storage.space');
+  STORAGE_TITLE = t('settings.page.storage');
   KEEP_FILES_TITLE = t('prefs.title.storage.keepFiles');
   KEEP_LOGS_TITLE = t('prefs.title.storage.keepLogs');
-  API_KEYS_TITLE = t('prefs.api.bots');
+  API_KEYS_TITLE = t('settings.page.api');
   API_MCP_TITLE = t('prefs.api.mcp');
   BACKUPS_TITLE = t('settings.page.backups');
   BACKUPS_SAVED_TITLE = t('prefs.backup.saved');
@@ -388,7 +388,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   entry('team', () => TEAM_LOGINS_TITLE, 'prefs.kw.teamLogins'),
   entry('team', () => TEAM_PLAN_TITLE, 'prefs.kw.teamPlan'),
   // after Team's own rows, so "invite" finds People first
-  entry('import', key('prefs.import.from'), 'prefs.kw.import'),
+  entry('import', key('settings.page.import'), 'prefs.kw.import'),
   entry('transfer', () => TRANSFER_BOTS_TITLE, 'prefs.kw.transferBots'),
   entry('transfer', () => TRANSFER_SKILLS_TITLE, 'prefs.kw.transferSkills'),
   entry('transfer', () => TRANSFER_GROUPS_TITLE, 'prefs.kw.transferGroups'),

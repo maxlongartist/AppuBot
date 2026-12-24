@@ -14,7 +14,7 @@ import { GuideStep } from '../TailscaleGuide';
 import { settingAnchorId } from '../nav';
 import { t, useT } from '../../../lib/i18n';
 import { Trans } from '../../../lib/Trans';
-import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsCard, SettingsEmptyState, SettingsGroup } from './shared';
+import { SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, SettingsEmptyState, SettingsGroup } from './shared';
 import { track } from '../../../lib/analytics';
 
 /*
@@ -629,7 +629,7 @@ function ImessageChannel({ bot, m, open, onToggle }: { bot: Bot; m: Messenger; o
 
 /* --------------------------------------------------------------- the page */
 
-/** One bot: its name over a card of its channels, "Add channel" beside the name for the services it isn't on yet. */
+/** One bot: a row with its name and "Add channel" for the services it isn't on yet, its channels the rows under it. */
 function BotChannels({ bot, telegram, messengers, first, open, toggle }: {
   bot: Bot; telegram?: Channel; messengers: Messenger[]; first: boolean; open: Set<string>; toggle: (id: string) => void;
 }) {
@@ -651,31 +651,25 @@ function BotChannels({ bot, telegram, messengers, first, open, toggle }: {
   };
 
   return (
-    <SettingsGroup
-      title={bot.name}
-      leading={<BotAvatar bot={bot} size={20} still />}
-      action={missing.length ? (
-        <Menu
-          className="min-w-[180px]"
-          trigger={(p) => <Button {...p} size="sm" variant="secondary" icon={Plus}>{t('prefs.channels.add')}</Button>}
-          items={missing.map((k) => ({ label: NAMES[k], leading: <Mark kind={k} size={16} bare />, onSelect: () => void add(k) }))}
-        />
-      ) : undefined}
-      bare
-    >
-      {telegram || messengers.length ? (
-        <SettingsCard>
-          {telegram ? <TelegramChannel bot={bot} channel={telegram} first={first} open={open.has(telegram.id)} onToggle={() => toggle(telegram.id)} /> : null}
-          {messengers.map((m) => (m.kind === 'whatsapp'
-            ? <WhatsappChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />
-            : m.kind === 'imessage'
-              ? <ImessageChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />
-              : <MessengerChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />))}
-        </SettingsCard>
-      ) : (
-        <SettingsEmptyState>{t('prefs.channels.none')}</SettingsEmptyState>
-      )}
-    </SettingsGroup>
+    <>
+      <div className={cn(SETTINGS_ROW, 'flex items-center gap-3')}>
+        <BotAvatar bot={bot} size={32} still />
+        <h3 className={cn(SETTINGS_ROW_TITLE, 'min-w-0 flex-1 truncate')}>{bot.name}</h3>
+        {missing.length ? (
+          <Menu
+            className="min-w-[180px]"
+            trigger={(p) => <Button {...p} size="sm" variant="secondary" icon={Plus}>{t('prefs.channels.add')}</Button>}
+            items={missing.map((k) => ({ label: NAMES[k], leading: <Mark kind={k} size={16} bare />, onSelect: () => void add(k) }))}
+          />
+        ) : null}
+      </div>
+      {telegram ? <TelegramChannel bot={bot} channel={telegram} first={first} open={open.has(telegram.id)} onToggle={() => toggle(telegram.id)} /> : null}
+      {messengers.map((m) => (m.kind === 'whatsapp'
+        ? <WhatsappChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />
+        : m.kind === 'imessage'
+          ? <ImessageChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />
+          : <MessengerChannel key={m.id} bot={bot} m={m} open={open.has(m.id)} onToggle={() => toggle(m.id)} />))}
+    </>
   );
 }
 
@@ -692,7 +686,7 @@ export function ChannelsSection() {
   const known = new Set<string>(KINDS);
 
   return (
-    <div id={settingAnchorId(t('settings.page.channels'))} className="scroll-mt-24">
+    <SettingsGroup title={t('settings.page.channels')} bare={!bots.length}>
       {bots.length ? bots.map((b, i) => (
         <BotChannels
           key={b.id} bot={b} first={i === 0} open={open} toggle={toggle}
@@ -704,6 +698,6 @@ export function ChannelsSection() {
           <span id={settingAnchorId(t('prefs.channels.telegramBot'))} className="scroll-mt-24">{t('sidebar.noBots')}</span>
         </SettingsEmptyState>
       )}
-    </div>
+    </SettingsGroup>
   );
 }

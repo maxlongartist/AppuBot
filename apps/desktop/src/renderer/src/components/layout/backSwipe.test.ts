@@ -11,8 +11,8 @@ describe('the steps the browser’s Back takes on a phone', () => {
 
   it('are one for a chat or a page, and one more for its side panel', () => {
     expect(stepsIn({ ...list, chatOpen: true })).toBe(1);
-    expect(stepsIn({ ...list, mainPage: 'usage' })).toBe(1);
-    expect(stepsIn({ ...list, chatOpen: true, mainPage: 'usage' })).toBe(1);
+    expect(stepsIn({ ...list, mainPage: 'library' })).toBe(1);
+    expect(stepsIn({ ...list, chatOpen: true, mainPage: 'library' })).toBe(1);
     expect(stepsIn({ ...list, chatOpen: true, rightOpen: true })).toBe(2);
   });
 

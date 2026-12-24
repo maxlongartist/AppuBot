@@ -180,7 +180,7 @@ function Totals({ data }: { data: UsageSummary }) {
   ];
   return (
     <SettingsGroup title={t('prefs.title.usage.totals')}>
-      <dl className={cn(SETTINGS_ROW, 'grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3')}>
+      <dl className={cn(SETTINGS_ROW, 'grid grid-cols-[repeat(auto-fit,minmax(max(8.5rem,30%),1fr))] gap-x-4 gap-y-5')}>
         {cells.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className={MUTED}>{label}</dt>

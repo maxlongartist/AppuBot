@@ -47,7 +47,6 @@ export function CreditsDialog({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Dialog
       open={open} onClose={onClose} size="lg" title={CREDITS_TITLE}
-      description={t('prefs.credits.desc')}
       footer={(
         <>
           <span className="me-auto min-w-0 text-note text-muted">

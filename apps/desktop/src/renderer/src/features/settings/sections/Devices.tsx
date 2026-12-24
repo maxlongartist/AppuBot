@@ -77,40 +77,43 @@ function DeviceRow({ device: d, self, now }: { device: Device; self: boolean; no
         <Icon icon={PLATFORM_ICON[d.platform] ?? MonitorSmartphone} size={18} />
         <StatusDot tone={d.online ? 'online' : 'idle'} className="absolute -end-0.5 -bottom-0.5 size-2.5 ring-2 ring-[var(--ab-bg)]" title={d.online ? t('prefs.devices.online') : t('prefs.devices.offline')} />
       </div>
-      <div className="min-w-0 flex-1">
-        {editing ? (
-          <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-8 max-w-64 text-copy" aria-label={t('prefs.devices.name')} />
-            <Button type="submit" size="icon-sm" variant="ghost" icon={Check} aria-label={t('prefs.devices.saveName')} />
-            <Button size="icon-sm" variant="ghost" icon={X} aria-label={t('common.cancel')} onClick={() => { setEditing(false); setName(d.name); }} />
-          </form>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={cn(SETTINGS_ROW_TITLE, 'truncate')}>{d.name}</span>
-            <Badge tone={ROLE[d.role].tone}>{t(ROLE[d.role].label)}</Badge>
-            {self ? <Badge tone="neutral">{t('prefs.devices.thisMachine', machineParams())}</Badge> : null}
+      {/* where the name and the buttons don't fit side by side, the buttons go under it */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-[1_1_200px]">
+          {editing ? (
+            <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+              <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-8 max-w-64 text-copy" aria-label={t('prefs.devices.name')} />
+              <Button type="submit" size="icon-sm" variant="ghost" icon={Check} aria-label={t('prefs.devices.saveName')} />
+              <Button size="icon-sm" variant="ghost" icon={X} aria-label={t('common.cancel')} onClick={() => { setEditing(false); setName(d.name); }} />
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn(SETTINGS_ROW_TITLE, 'truncate')}>{d.name}</span>
+              <Badge tone={ROLE[d.role].tone}>{t(ROLE[d.role].label)}</Badge>
+              {self ? <Badge tone="neutral">{t('prefs.devices.thisMachine', machineParams())}</Badge> : null}
+            </div>
+          )}
+          <div className={cn('mt-0.5 flex flex-wrap items-center gap-x-2', SETTINGS_ROW_DESCRIPTION)}>
+            <span>{seen}</span>
+            {via ? <span title={d.route === 'lan' ? t('prefs.devices.via.lan.title', machineParams()) : t('prefs.devices.via.tailscale.title')}>{via}</span> : null}
+            {d.appVersion && !self ? <span title={t('prefs.devices.version.title')}>AppuBot {d.appVersion}</span> : null}
+            {meta ? <span className="selectable font-mono text-note">{meta}</span> : null}
+            {phone && !self && !pushSetUp ? <span title={t('prefs.devices.noPush.title')}>{t('prefs.devices.noPush')}</span> : null}
           </div>
-        )}
-        <div className={cn('mt-0.5 flex flex-wrap items-center gap-x-2', SETTINGS_ROW_DESCRIPTION)}>
-          <span>{seen}</span>
-          {via ? <span title={d.route === 'lan' ? t('prefs.devices.via.lan.title', machineParams()) : t('prefs.devices.via.tailscale.title')}>{via}</span> : null}
-          {d.appVersion && !self ? <span title={t('prefs.devices.version.title')}>AppuBot {d.appVersion}</span> : null}
-          {meta ? <span className="selectable font-mono text-note">{meta}</span> : null}
-          {phone && !self && !pushSetUp ? <span title={t('prefs.devices.noPush.title')}>{t('prefs.devices.noPush')}</span> : null}
         </div>
+        {!editing ? (
+          <div className="ms-auto flex shrink-0 items-center gap-1">
+            {phone && !self && pushSetUp ? (
+              <label className="me-2 flex items-center gap-2 text-ui text-fg-2" title={mobileOn ? t('prefs.devices.push.title') : t('prefs.devices.push.off')}>
+                {t('general.notifications')}
+                <Switch label={t('prefs.devices.push.label', { name: d.name })} checked={!d.pushOff && mobileOn} disabled={!mobileOn} onChange={(on) => void setNotifications(on)} />
+              </label>
+            ) : null}
+            <Button size="icon-sm" variant="ghost" icon={Pencil} aria-label={t('prefs.devices.rename', { name: d.name })} title={t('common.rename')} onClick={() => { setName(d.name); setEditing(true); }} />
+            {!self ? <Button size="sm" variant="danger" onClick={revoke}>{t('prefs.devices.revoke')}</Button> : null}
+          </div>
+        ) : null}
       </div>
-      {!editing ? (
-        <div className="flex shrink-0 items-center gap-1">
-          {phone && !self && pushSetUp ? (
-            <label className="me-2 flex items-center gap-2 text-ui text-fg-2" title={mobileOn ? t('prefs.devices.push.title') : t('prefs.devices.push.off')}>
-              {t('general.notifications')}
-              <Switch label={t('prefs.devices.push.label', { name: d.name })} checked={!d.pushOff && mobileOn} disabled={!mobileOn} onChange={(on) => void setNotifications(on)} />
-            </label>
-          ) : null}
-          <Button size="icon-sm" variant="ghost" icon={Pencil} aria-label={t('prefs.devices.rename', { name: d.name })} title={t('common.rename')} onClick={() => { setName(d.name); setEditing(true); }} />
-          {!self ? <Button size="sm" variant="danger" onClick={revoke}>{t('prefs.devices.revoke')}</Button> : null}
-        </div>
-      ) : null}
     </div>
   );
 }

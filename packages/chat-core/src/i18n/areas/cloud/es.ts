@@ -319,7 +319,6 @@ export default {
   'cloud.account.youAdmin': 'eres admin',
   'cloud.account.team': 'Equipo',
   'cloud.account.signedIn': 'Sesión iniciada',
-  'cloud.account.sameAccount': 'La misma cuenta en este {machine}, tu móvil y la web.',
   'cloud.account.signOut': 'Cerrar sesión',
   'cloud.account.signOut.desc': 'Solo en este {machine}. Tus bots se quedan aquí.',
   'cloud.account.delete': 'Eliminar cuenta',

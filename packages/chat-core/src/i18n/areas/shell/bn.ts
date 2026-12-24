@@ -755,7 +755,6 @@ export default {
   'apps.cd.keep': 'রেখে দিন',
   'apps.cd.removeName': '{name} সরান',
   'apps.cd.addTitle': 'একটি কানেক্টর যোগ করুন',
-  'apps.cd.addTitle.desc': 'আপনার নিজের MCP সার্ভার, আপনার বটের ব্যবহারের জন্য।',
   'apps.cd.paste.desc': 'AppuBot এতে থাকা সার্ভারগুলো পড়ে; যোগ করার আগে আপনি সেগুলো দেখে নেন।',
   'apps.cd.edit': '{name} সম্পাদনা',
   'apps.cd.remote.desc': 'কোনো ঠিকানায় থাকা MCP সার্ভার। AppuBot এতে যুক্ত হয় ও এর টুল আপনার বটকে দেয়।',

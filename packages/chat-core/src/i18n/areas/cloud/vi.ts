@@ -308,7 +308,6 @@ export default {
   'cloud.account.youAdmin': 'bạn là quản trị viên',
   'cloud.account.team': 'Nhóm',
   'cloud.account.signedIn': 'Đã đăng nhập',
-  'cloud.account.sameAccount': 'Cùng một tài khoản trên {machine} này, điện thoại của bạn và web.',
   'cloud.account.signOut': 'Đăng xuất',
   'cloud.account.signOut.desc': 'Chỉ trên {machine} này. Bot của bạn vẫn ở đây.',
   'cloud.account.delete': 'Xóa tài khoản',

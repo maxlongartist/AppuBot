@@ -308,7 +308,6 @@ export default {
   'cloud.account.youAdmin': 'あなたは管理者です',
   'cloud.account.team': 'チーム',
   'cloud.account.signedIn': 'サインイン済み',
-  'cloud.account.sameAccount': 'この{machine}、スマートフォン、Webで同じアカウントを使います。',
   'cloud.account.signOut': 'サインアウト',
   'cloud.account.signOut.desc': 'この{machine}だけです。ボットはここに残ります。',
   'cloud.account.delete': 'アカウントを削除',

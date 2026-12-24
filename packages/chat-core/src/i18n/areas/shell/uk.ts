@@ -789,7 +789,6 @@ export default {
   'apps.cd.keep': 'Залишити',
   'apps.cd.removeName': 'Видалити {name}',
   'apps.cd.addTitle': 'Додати конектор',
-  'apps.cd.addTitle.desc': 'Ваш власний MCP-сервер для ваших ботів.',
   'apps.cd.paste.desc': 'AppuBot прочитає сервери в ній; ви перевірите їх перед додаванням.',
   'apps.cd.edit': 'Змінити {name}',
   'apps.cd.remote.desc': 'MCP-сервер за адресою. AppuBot підключається до нього й пропонує його інструменти вашим ботам.',

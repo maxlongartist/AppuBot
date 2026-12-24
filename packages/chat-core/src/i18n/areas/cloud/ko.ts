@@ -308,7 +308,6 @@ export default {
   'cloud.account.youAdmin': '관리자',
   'cloud.account.team': '팀',
   'cloud.account.signedIn': '로그인됨',
-  'cloud.account.sameAccount': '이 {machine}, 휴대폰, 웹에서 같은 계정을 씁니다.',
   'cloud.account.signOut': '로그아웃',
   'cloud.account.signOut.desc': '이 {machine}에서만. 봇은 여기에 남습니다.',
   'cloud.account.delete': '계정 삭제',

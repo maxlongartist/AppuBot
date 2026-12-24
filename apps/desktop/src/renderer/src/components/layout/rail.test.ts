@@ -119,7 +119,7 @@ describe('rail', async () => {
     expect(buttons[buttons.findIndex((b) => b.includes('aria-label="Bots"')) + 1]).toBe(buttons[library]);
     // the ⋯ after the last page, dressed as they are
     const more = buttons.find((b) => b.includes('aria-label="More"'))!;
-    expect(buttons.indexOf(more)).toBe(buttons.findIndex((b) => b.includes('aria-label="Usage"')) + 1);
+    expect(buttons.indexOf(more)).toBe(buttons.findIndex((b) => b.includes('aria-label="Marketplace"')) + 1);
     expect(more).toContain('aria-haspopup="menu"');
     // the person unpinned the Library: it leaves the rail
     railPins.pins = { library: false };
@@ -132,7 +132,7 @@ describe('rail', async () => {
     expect(railPinned('dashboard', {}, { dashboardCards: 2, open: null })).toBe(true);
     expect(railPinned('dashboard', {}, { dashboardCards: 0, open: 'dashboard' })).toBe(true);
     expect(railPinned('dashboard', { dashboard: false }, { dashboardCards: 2, open: 'dashboard' })).toBe(false);
-    expect(railPinned('usage', {}, { dashboardCards: 0, open: null })).toBe(true);
+    expect(railPinned('marketplace', {}, { dashboardCards: 0, open: null })).toBe(true);
     expect(railPinned('planning', {}, { dashboardCards: 0, open: null })).toBe(false);
     expect(railPinned('planning', {}, { dashboardCards: 0, open: 'planning' })).toBe(true);
     expect(railPinned('planning', { planning: true }, { dashboardCards: 0, open: null })).toBe(true);

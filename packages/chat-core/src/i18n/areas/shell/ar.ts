@@ -823,7 +823,6 @@ export default {
   'apps.cd.keep': 'إبقاء',
   'apps.cd.removeName': 'إزالة {name}',
   'apps.cd.addTitle': 'إضافة موصل',
-  'apps.cd.addTitle.desc': 'خادم MCP الخاص بك، لروبوتاتك.',
   'apps.cd.paste.desc': 'يقرأ AppuBot الخوادم الموجودة فيها؛ وتراجعها قبل إضافتها.',
   'apps.cd.edit': 'تعديل {name}',
   'apps.cd.remote.desc': 'خادم MCP على عنوان. يتصل به AppuBot ويقدّم أدواته لروبوتاتك.',

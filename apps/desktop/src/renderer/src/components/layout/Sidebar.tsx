@@ -81,7 +81,7 @@ const PREVIEW_INK = 'text-[color-mix(in_srgb,var(--ab-fg)_66%,transparent)]';
  * focus draws a ring.
  */
 const CHEVRON = 'bot-chevron ab-press ab-pill squircle no-drag absolute opacity-0 [transition:opacity_200ms_var(--ease-t3),transform_150ms_var(--ease-t3)] group-hover/row:opacity-100 group-data-focus-visible/row:opacity-100 [position-anchor:--bot-chevron] [top:calc(anchor(top)-5px)] [left:anchor(left)] grid size-7 place-items-center rounded-control text-muted outline-none hover:text-fg';
-export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-[35px] shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none';
+export const STRIP_BUTTON = 'ab-press ab-pill squircle no-drag relative grid size-9 shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg focus-visible:outline-none';
 
 /** a row being dragged: lifted off the list, solid in the chosen row's tone, following the pointer; held, it doesn't shrink */
 const LIFTED = 'squircle relative z-10 cursor-grabbing rounded-row bg-[color-mix(in_srgb,var(--ab-fg)_7.5%,var(--ab-coat-solid,var(--ab-bg)))] shadow-[0_8px_24px_rgba(0,0,0,.14),0_1px_3px_rgba(0,0,0,.08),inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_6%,transparent)] dark:bg-[color-mix(in_srgb,var(--ab-fg)_11%,var(--ab-coat-solid,var(--ab-bg)))] dark:shadow-[0_10px_28px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.4),inset_0_0_0_1px_color-mix(in_srgb,var(--ab-fg)_10%,transparent)] [&_.ab-press]:![transform:none]';
@@ -719,8 +719,8 @@ function FoldedStrip({ rows, groups, selected, wheres }: {
   const rule = (show: boolean) => (show ? <li aria-hidden className={STRIP_RULE} /> : null);
   return (
     <aside className="relative flex h-full shrink-0 flex-col" style={{ width: FOLDED_WIDTH }}>
-      <div className={cn('drag shrink-0', IS_WEB ? 'h-0.5' : 'h-16')} />
-      <nav ref={scroller} data-drag-scroll className="min-h-0 flex-1 overflow-y-auto pt-2 pb-2 [scrollbar-width:none]" style={fadeStyle(edges)} aria-label={t('sidebar.bots')}>
+      {IS_WEB ? null : <div className="drag h-16 shrink-0" />}
+      <nav ref={scroller} data-drag-scroll className={cn('min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-width:none]', IS_WEB ? 'pt-1' : 'pt-2')} style={fadeStyle(edges)} aria-label={t('sidebar.bots')}>
         <ul className="flex flex-col items-center gap-1">
           {rows.pinned.map((r) => <li key={`${r.key}/${r.bot.id}`}><StripBot r={r} selected={r.here && selected.groupId === null && r.bot.id === selected.botId} where={wheres[r.key]} /></li>)}
           {rule(!!rows.pinned.length && !!(rows.listed.length || groups.length))}
@@ -729,19 +729,19 @@ function FoldedStrip({ rows, groups, selected, wheres }: {
           {groups.map((g) => <li key={`${g.key}/${g.group.id}`}><StripGroup g={g} selected={g.here && g.group.id === selected.groupId} where={wheres[g.key]} /></li>)}
         </ul>
       </nav>
-      <div className="flex shrink-0 justify-center pt-1.5 pb-4"><UnfoldButton /></div>
+      <div className="flex shrink-0 justify-center pt-1.5 pb-2"><UnfoldButton /></div>
     </aside>
   );
 }
 
 /**
  * Opens the Marketplace on its Apps: a full-width pill pinned at the foot of the bots' column, under the cards that come
- * and go above it. It and the rail's account circle end where the chat's composer does: 16px off the window's bottom.
+ * and go above it. It and the rail's account circle are one row: 36px tall, with 8px around and between them.
  */
 function ConnectApps() {
   const t = useT();
   return (
-    <div className="flex shrink-0 items-center gap-2 px-2 pt-1.5 pb-4">
+    <div className="flex shrink-0 items-center px-2 pt-1.5 pb-2">
       <button
         type="button"
         onClick={() => openMarketApps()}
@@ -759,25 +759,30 @@ function ConnectApps() {
 
 /** a few of the apps that connect, shown on the Connect apps button: their logos ship with the app, so the button is whole from the first frame and offline */
 const STACK_APPS = [gmailLogo, slackLogo, notionLogo, githubLogo];
-const STACK_TILE = 18;
-const STACK_STEP = 12;
+const STACK_TILE = 20;
+const STACK_STEP = 17;
+/** a tile's edge under the next one: cut away 1.5px around it, so the button's own fill shows between them whatever it is */
+const STACK_CUT = `radial-gradient(circle at ${STACK_STEP + STACK_TILE / 2}px 50%, transparent ${STACK_TILE / 2 + 1.25}px, #000 ${STACK_TILE / 2 + 1.75}px)`;
 
-/** Those apps' logos as a row of small tiles, each lying over the one before it. */
+/** Those apps' logos as a row of small round tiles, each just under the next, with every logo whole. */
 function AppStack() {
   return (
-    <span aria-hidden className="flex shrink-0 items-center" style={{ width: STACK_TILE + STACK_STEP * (STACK_APPS.length - 1), height: STACK_TILE }}>
+    <span aria-hidden dir="ltr" className="flex shrink-0 items-center">
       {STACK_APPS.map((logo, i) => (
         <span
           key={logo}
-          className="ab-pill grid shrink-0 place-items-center overflow-hidden rounded-[6px] bg-white shadow-[0_0_0_2px_var(--ab-surface)]"
-          style={{ width: STACK_TILE, height: STACK_TILE, marginLeft: i ? STACK_STEP - STACK_TILE : 0, zIndex: i }}
+          className="grid shrink-0 place-items-center rounded-full bg-white"
+          style={{ width: STACK_TILE, height: STACK_TILE, marginInlineEnd: i < STACK_APPS.length - 1 ? STACK_STEP - STACK_TILE : 0, maskImage: i < STACK_APPS.length - 1 ? STACK_CUT : undefined }}
         >
-          <img src={logo} alt="" draggable={false} className="size-[68%] object-contain" />
+          <img src={logo} alt="" draggable={false} className="size-[58%] object-contain" />
         </span>
       ))}
     </span>
   );
 }
+
+/** the rail's own margin at its right: the sidebar starts in it, so its rows and its foot sit 8px from the rail's buttons */
+const RAIL_GAP = 8;
 
 export function Sidebar() {
   const t = useT();
@@ -906,14 +911,14 @@ export function Sidebar() {
     return <FoldedStrip rows={{ pinned, listed: filed.bots }} groups={[...pinnedGroups, ...filed.groups]} selected={{ botId: selectedBotId, groupId: selectedGroupId }} wheres={wheres} />;
   }
   return (
-    <aside className={cn('relative flex flex-col', narrow ? 'min-h-0 w-full flex-1' : 'h-full shrink-0')} style={narrow ? undefined : { width }}>
+    <aside className={cn('relative flex flex-col', narrow ? 'min-h-0 w-full flex-1' : 'h-full shrink-0')} style={narrow ? undefined : { width: width + RAIL_GAP, marginInlineStart: -RAIL_GAP }}>
       <>
-        {/* top strip: macOS's traffic lights reach in from the rail at its left; at its right three round buttons, 11px
-            apart: the computers (ComputerFilter: which computer's bots the list shows, All by default, and Add a
+        {/* top strip: macOS's traffic lights reach in from the rail at its left; at its right three round buttons, 8px
+            apart and off the edges: the computers (ComputerFilter: which computer's bots the list shows, All by default, and Add a
             computer in its menu), search (it opens the ⌘K palette: bots, groups, chats, actions, settings; the roster
             has no field) and +, a menu that makes a bot or a group. ⌘B folds the sidebar to a strip of avatars.
             Connect apps is at the foot. The room between drags the window. */}
-        <div className="sidebar-top drag flex h-16 shrink-0 items-center justify-end gap-[11px] pe-2.5 pl-6">
+        <div className={cn('sidebar-top drag flex shrink-0 items-center justify-end gap-2 pe-2 pl-6', IS_WEB ? 'py-2' : 'h-16')}>
           <ComputerFilter />
           <Tooltip label={t('common.search')} keys={commandLabel('search')}>
             <button

@@ -144,6 +144,13 @@ describe('settings search', () => {
     }
   });
 
+  it('has nothing of how long files and logs are kept where that isn’t chosen', () => {
+    const rows = () => settingRows().filter((r) => r.section === 'storage').map((r) => r.label);
+    expect(rows()).toEqual(expect.arrayContaining(['Keep files in chats', 'Keep logs']));
+    setBackupsHere(() => false);
+    try { expect(rows()).toEqual(['Storage', 'Space used']); } finally { setBackupsHere(() => true); }
+  });
+
   it('has no Backups where the computer on screen makes none', () => {
     const found = () => searchSettings(settingRows(), 'backups').filter((r) => r.section === 'backups' || r.section === 'data').length;
     expect(found()).toBeGreaterThan(0);

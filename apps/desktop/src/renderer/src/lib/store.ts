@@ -17,12 +17,12 @@ export const SIDEBAR_WIDTH = 308;
 /** The rail at the window's left edge, left of the sidebar (components/layout/Rail.tsx): a column of 36px buttons. */
 export const RAIL_WIDTH = 52;
 /** Settings' pages, in the order of its nav: one row each */
-export const SETTINGS_PAGE_IDS = ['account', 'general', 'appearance', 'notifications', 'bots', 'voice', 'computer', 'workDevices', 'connections', 'data', 'about'] as const;
+export const SETTINGS_PAGE_IDS = ['general', 'account', 'usage', 'appearance', 'notifications', 'bots', 'voice', 'computer', 'workDevices', 'connections', 'data', 'about'] as const;
 export type SettingsPageId = (typeof SETTINGS_PAGE_IDS)[number];
 /** a section of a page that links, `ui.openSettings` and the search name by an id of its own: it opens its page there (`SETTINGS_PART_PAGE`) */
 export type SettingsPartId = 'keyboard' | 'team' | 'global' | 'instructions' | 'providers' | 'permissions' | 'heyAppu' | 'apps' | 'vault' | 'channels' | 'devices' | 'api' | 'storage' | 'backups' | 'import' | 'transfer' | 'whats-new';
-/** everything `ui.openSettings` takes: a page, a section of one, Billing (a popup of its own: `ui.openBilling`) and Usage (a page of the app) */
-export type SettingsSection = SettingsPageId | SettingsPartId | 'billing' | 'usage';
+/** everything `ui.openSettings` takes: a page, a section of one, and Billing (a popup of its own: `ui.openBilling`) */
+export type SettingsSection = SettingsPageId | SettingsPartId | 'billing';
 /** an old name main still sends (`appubot:navigate {id: 'cloud'}` after a sign-in or checkout): opens Billing */
 export type LegacySettingsSection = 'cloud';
 
@@ -54,12 +54,12 @@ export function setDataDownloadHere(is: () => boolean): void { dataDownloadHere 
 export const settingsDataDownload = (): boolean => dataDownloadHere();
 
 /**
- * The page an id opens: its own, or the one its section is on. Billing and Usage open from Account; Permissions' grants
+ * The page an id opens: its own, or the one its section is on. Billing opens from Account; Permissions' grants
  * are on Computer use where it exists, else its one row is on Notifications. An id no page has (a link from a newer
  * version) opens General.
  */
 export function settingsPageOf(section: SettingsSection): SettingsPageId {
-  if (section === 'billing' || section === 'usage') return 'account';
+  if (section === 'billing') return 'account';
   if (section === 'permissions') return COMPUTER_USE ? 'computer' : 'notifications';
   if (section === 'devices' && devicesPage()) return 'workDevices';
   if (isPart(section)) return SETTINGS_PART_PAGE[section];
@@ -315,7 +315,7 @@ export interface AppState {
 }
 
 /** The pages that take the chat's place: every chat searched, and the Dashboard. */
-export type MainPage = 'search' | 'dashboard' | 'library' | 'planning' | 'workflows' | 'marketplace' | 'usage';
+export type MainPage = 'search' | 'dashboard' | 'library' | 'planning' | 'workflows' | 'marketplace';
 
 /** A thread's unread mark: the id of the first reply not seen yet, or `true` when that isn't known. */
 export type Unread = string | true;
@@ -910,11 +910,10 @@ export const ui = {
   /** The Plans screen, full-window over whatever is on screen (Billing, Settings); closing it goes back there. */
   openPlans(target: PlansTarget = { kind: 'auto' }): void { setState({ plans: target }); },
   closePlans(): void { setState({ plans: null }); },
-  /** A Settings page, or the page a section is on, scrolled to that section (or to `target`); Billing (and the old Cloud page main still names) opens the Billing popup instead, Settings staying as it is, and Usage its own page. */
+  /** A Settings page, or the page a section is on, scrolled to that section (or to `target`); Billing (and the old Cloud page main still names) opens the Billing popup instead, Settings staying as it is. */
   openSettings(asked?: SettingsSection | LegacySettingsSection, target?: string): void {
     const section = asked ?? 'general';
     if (section === 'billing' || section === 'cloud') { ui.openBilling(target); return; }
-    if (section === 'usage') { setState({ mainPage: 'usage', rightOpen: false, settingsSection: null, settingsTarget: target ?? null, billingOpen: false, plans: null }); return; }
     setState((s) => ({ settingsSection: settingsPageOf(section), settingsTarget: target ?? settingsPartAnchor(section), settingsVisit: s.settingsVisit + 1, settingsList: !asked, billingOpen: false, billingTarget: null, plans: null }));
   },
   closeSettings(): void { setState({ settingsSection: null, settingsTarget: null, settingsList: false, agentSignIn: null }); },

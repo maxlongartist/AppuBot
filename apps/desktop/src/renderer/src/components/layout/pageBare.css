@@ -38,9 +38,9 @@ html[data-glass="on"] .content-card[data-page='planning'] .page-top > .page-top-
 html[data-glass="on"] .content-card[data-page='workflows'] { background: transparent; }
 html[data-glass="on"] .content-card[data-page='workflows']::before { display: none; }
 html[data-glass="on"] .content-card[data-page='workflows'] .page-frame { background: transparent; }
-/* Marketplace and Usage the same as Dashboard and Library: on the glass behind their cards; Marketplace's
+/* Marketplace the same as Dashboard and Library: on the glass behind their cards; Marketplace's
    category row scrolls away with the cards instead of sitting on them as a band. */
-html[data-glass="on"] .content-card:is([data-page='marketplace'], [data-page='usage']) { background: transparent; }
-html[data-glass="on"] .content-card:is([data-page='marketplace'], [data-page='usage'])::before { display: none; }
-html[data-glass="on"] .content-card:is([data-page='marketplace'], [data-page='usage']) .page-frame { --page-canvas: transparent; }
+html[data-glass="on"] .content-card[data-page='marketplace'] { background: transparent; }
+html[data-glass="on"] .content-card[data-page='marketplace']::before { display: none; }
+html[data-glass="on"] .content-card[data-page='marketplace'] .page-frame { --page-canvas: transparent; }
 html[data-glass="on"] .page-frame-bare .mk-bar { position: static; background: transparent; }

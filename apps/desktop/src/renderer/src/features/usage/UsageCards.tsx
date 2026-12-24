@@ -1,13 +1,13 @@
 /**
- * The Usage page's cards (chat-core `usageCards.ts`, usageExtras.ts): the account's Usage Credits, the Claude included
+ * Settings › Usage's limits (chat-core `usageCards.ts`, usageExtras.ts): the account's Usage Credits, the Claude included
  * with a cloud plan, the cloud's free week and storage, the person's own AI plans' limits and what custom agents say of
- * theirs, each a card with what is left in words and a short bar of what is used. Then the computers running now, each
+ * theirs, each a row with what is left in words and a short bar of what is used. Then the computers running now, each
  * with Stop: outside a group's room this is the only place that has it.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { agentDisplayName, brainCards, computerText, creditCards, intlLocale, limitCards, type LimitTone, type PlanReach, type UsageCard } from '@appubot/chat-core';
 import type { ProviderLimits, SandboxComputer } from '@appubot/protocol';
-import { Button, cn } from '../../components/ui';
+import { Button, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, cn } from '../../components/ui';
 import { TOP_WORK, accountPlan } from '../../components/layout/accountMenu';
 import { toastCallError } from '../../lib/actions';
 import { useT } from '../../lib/i18n';
@@ -19,6 +19,8 @@ import { loadWebBrainStatus, useWebBrainShown, useWebBrainStatus } from '../brai
 import { loadCloud, useCloud } from '../cloud/cloudAccount';
 import { TONE_TEXT } from '../providers/LimitMeter';
 import { useAllLimits, useNow } from '../providers/useLimits';
+import { ACCOUNT_COMPUTERS_TITLE } from '../settings/nav';
+import { SettingsGroup } from '../settings/sections/shared';
 import { wholePercent } from './machineModel';
 import { answerCards, bonusCards } from './usageExtras';
 
@@ -74,34 +76,37 @@ export function useUsageCards(shared: string | undefined): { cards: UsageCard[];
   return { cards, asked, reload, openPlans: () => ui.openPlans(upgrade === 'work' ? { kind: 'auto', prefer: 'team' } : undefined) };
 }
 
-const FILL: Record<LimitTone, string> = { ok: 'bg-[var(--page-fg)]', low: 'bg-attention', out: 'bg-danger', extra: 'bg-attention' };
+const FILL: Record<LimitTone, string> = { ok: 'bg-fg', low: 'bg-attention', out: 'bg-danger', extra: 'bg-attention' };
 
+/** One limit as a row: its name over what is left (and, once it runs low, what to do), a short bar of what is used beside it. */
 export function UsageCardView({ card, onPlans }: { card: UsageCard; onPlans: () => void }) {
   return (
-    <section className="usage-card usage-limit" aria-label={card.title}>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="usage-title break-words">{card.title}</h2>
-        {card.line ? <p className="usage-line text-[var(--page-muted)] tabular-nums">{card.line}</p> : null}
-        {card.note ? (card.plans
-          ? <button type="button" className="usage-line text-[var(--page-muted)] text-start outline-none hover:text-[var(--page-fg)] focus-visible:text-[var(--page-fg)]" onClick={onPlans}>{card.note}</button>
-          : <p className="usage-line text-[var(--page-muted)]">{card.note}</p>) : null}
+    <div className={cn(SETTINGS_ROW, 'usage-limit flex')} role="group" aria-label={card.title}>
+      <div className="min-w-0 flex-1 space-y-1">
+        <h3 className={cn(SETTINGS_ROW_TITLE, 'break-words')}>{card.title}</h3>
+        {card.line || card.note ? (
+          <p className={cn(SETTINGS_ROW_DESCRIPTION, 'usage-line')}>
+            {card.line}
+            {card.note ? <>{card.line ? ' · ' : ''}{card.plans ? <button type="button" className="text-start outline-none hover:text-fg focus-visible:text-fg" onClick={onPlans}>{card.note}</button> : card.note}</> : null}
+          </p>
+        ) : null}
       </div>
       {card.used === undefined ? null : (
         <div className="usage-limit-used">
           <span aria-hidden className="usage-bar"><span className={cn('block h-full rounded-full', FILL[card.tone])} style={{ width: `${card.used}%` }} /></span>
-          <span className={cn('usage-pct', card.tone === 'ok' ? 'text-[var(--page-fg)]' : TONE_TEXT[card.tone])}>{wholePercent(card.used / 100, intlLocale())}</span>
+          <span className={cn('usage-pct', card.tone === 'ok' ? 'text-fg' : TONE_TEXT[card.tone])}>{wholePercent(card.used / 100, intlLocale())}</span>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
-/** The computers the cloud on screen runs now. */
+/** The computers the cloud on screen runs now, each with Stop. */
 export function ComputerCards() {
   const now = useNow(30_000);
   const list = useSandbox((s) => s.computers);
-  if (!useBrainComputer(useSandbox((s) => s.team)) || !list) return null;
-  return <>{list.computers.map((c) => <ComputerCard key={c.id} computer={c} now={now} />)}</>;
+  if (!useBrainComputer(useSandbox((s) => s.team)) || !list?.computers.length) return null;
+  return <SettingsGroup title={ACCOUNT_COMPUTERS_TITLE}>{list.computers.map((c) => <ComputerCard key={c.id} computer={c} now={now} />)}</SettingsGroup>;
 }
 
 function ComputerCard({ computer: c, now }: { computer: SandboxComputer; now: number }) {
@@ -113,12 +118,12 @@ function ComputerCard({ computer: c, now }: { computer: SandboxComputer; now: nu
     try { await stopSandbox(c.id); } catch (e) { toastCallError(e); } finally { setStopping(false); }
   };
   return (
-    <section className="usage-card usage-computer" aria-label={title}>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="usage-title break-words">{title}</h2>
-        <p className={cn('usage-line tabular-nums', failed ? 'text-danger' : 'text-[var(--page-muted)]')}>{detail}</p>
+    <div className={cn(SETTINGS_ROW, 'flex items-center justify-between gap-4')} role="group" aria-label={title}>
+      <div className="min-w-0 space-y-1">
+        <h3 className={cn(SETTINGS_ROW_TITLE, 'break-words')}>{title}</h3>
+        <p className={cn(SETTINGS_ROW_DESCRIPTION, 'usage-line', failed && 'text-danger')}>{detail}</p>
       </div>
       {c.phase === 'ready' ? <Button variant="outline" size="sm" className="shrink-0" aria-label={`${t('workflows.stop')} ${title}`} loading={stopping} onClick={() => void stop()}>{t('workflows.stop')}</Button> : null}
-    </section>
+    </div>
   );
 }

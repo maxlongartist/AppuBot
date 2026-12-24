@@ -218,7 +218,7 @@ function OpenRow({ title, value, popup, onOpen }: { title: string; value?: strin
   );
 }
 
-/** The ways to the plan and to what was used, in one card: Billing is a popup of its own over Settings (the plan's name beside it), Usage a page of the app. */
+/** The ways to the plan and to what was used, in one card: Billing is a popup of its own over Settings (the plan's name beside it), Usage the next page. */
 function PlanGroup({ view }: { view: CloudAccountView }) {
   const t = useT();
   const sub = view.signedIn ? view.account?.subscription : undefined;

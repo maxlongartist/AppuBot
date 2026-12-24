@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes } from 'react';
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes } from 'react';
 import { useT } from '../../lib/i18n';
 import type { Dashboard } from '@appubot/protocol';
-import { AppWindow, MoreHorizontal, PinOff, Plus, Search, User } from '../ui/icons';
+import { AppWindow, MoreHorizontal, PinOff, Plus, Search, User, type LucideIcon } from '../ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu } from '../ui';
 import { IS_WEB } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
@@ -15,8 +15,10 @@ import { emailSupport, openSupport } from '../../features/support/support';
 import { teamInviteTarget } from '../../features/settings/nav';
 import { accountMenuItems, accountPlan } from './accountMenu';
 import { PersonAvatar } from '../../features/cloud/CloudTeams';
-import { RAIL_TABS, pickRailTab, useRailTab, type RailTabItem } from './railTabs';
-import { RAIL_PAGES, isRailPage, railPinned, railShown, setRailPin, useRailPins, type RailPageItem, type RailRule } from './railPages';
+import { RAIL_TABS, pickRailTab, useRailTab, type RailTab, type RailTabItem } from './railTabs';
+import { RailSolid } from './railSolid';
+import './rail.css';
+import { RAIL_PAGES, isRailPage, railPinned, railShown, setRailPin, useRailPins, type RailPage, type RailPageItem, type RailRule } from './railPages';
 import { useWindowEntry } from '../../features/dashboard/windowEntry';
 
 /**
@@ -37,15 +39,66 @@ const RAIL_DOT = 'ab-dot pointer-events-none absolute -end-px -bottom-px size-2.
 /** the same mark at the end of a menu's row */
 const MENU_DOT = 'ab-dot ms-4 size-[7px] shrink-0 rounded-full bg-unread';
 
-/** One rail button: its icon in a rounded square (a circle with `round`, the rail's foot), its name in the tooltip beside it (`tip`, else its label); filled while `on`. */
+/** One rail button: its icon in a rounded square (a circle with `round`, the rail's foot), its name in the tooltip beside it (`tip`, else its label); filled while `on`, the square ones by RailSquare. */
 function RailButton({ label, tip = label, on, round, children, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & { label: string; tip?: string; on: boolean; round?: boolean }) {
   return (
     <Tooltip label={tip} side="right">
-      <button type="button" aria-label={label} {...rest} className={cn(round ? RAIL_ROUND : RAIL_BUTTON, on && RAIL_ON)}>
+      <button type="button" aria-label={label} {...rest} data-rail-on={(on && !round) || undefined} className={cn(round ? RAIL_ROUND : RAIL_BUTTON, on && RAIL_ON)}>
         {children}
       </button>
     </Tooltip>
   );
+}
+
+/** A tab's or page's icon, with its filled one over it for while it is open (rail.css) */
+function RailIcon({ of, icon }: { of: RailTab | RailPage; icon: LucideIcon }) {
+  return (
+    <span className="rail-icon">
+      <RailSolid of={of} {...RAIL_ICON} />
+      <Icon icon={icon} {...RAIL_ICON} />
+    </span>
+  );
+}
+
+/** where a rail button is in the bar, whatever its press or a wrapper does to it */
+function placeIn(bar: HTMLElement, el: HTMLElement): [number, number] {
+  let [x, y] = [0, 0];
+  for (let e: HTMLElement | null = el; e && e !== bar; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
+  return [x, y];
+}
+
+/**
+ * The square behind the button on screen or open, one for the whole rail: it slides to the next one when `at` changes,
+ * and is simply there otherwise (the app opening, a page pinned or unpinned, the window's size). Drawn behind the buttons.
+ */
+function RailSquare({ at }: { at: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const last = useRef<{ at: string; to: string } | null>(null);
+  const place = (slide: boolean) => {
+    const el = ref.current, bar = el?.parentElement;
+    const on = bar?.querySelector<HTMLElement>('[data-rail-on]');
+    if (!el || !bar || !on) return;
+    const [x, y] = placeIn(bar, on);
+    const to = `translate(${x}px, ${y}px)`;
+    if (last.current?.to === to) return;
+    last.current = { at, to };
+    if (!slide) el.style.transition = 'none';
+    el.style.transform = to;
+    if (!slide) { void el.offsetWidth; el.style.transition = ''; }
+  };
+  useLayoutEffect(() => {
+    const was = last.current;
+    place(!!was && was.at !== at);
+    if (last.current) last.current.at = at;
+  });
+  useLayoutEffect(() => {
+    const bar = ref.current?.parentElement;
+    if (!bar) return;
+    const seen = new ResizeObserver(() => place(false));
+    seen.observe(bar);
+    return () => seen.disconnect();
+  }, []);
+  return <span ref={ref} aria-hidden className="rail-square ab-edge squircle rounded-control" />;
 }
 
 /**
@@ -68,7 +121,7 @@ function TabButton({ tab, on }: { tab: RailTabItem; on: boolean }) {
         { label: t('common.search'), icon: Search, shortcut: commandLabel('search'), onSelect: () => ui.openModal({ kind: 'quick' }) },
       ])}
     >
-      <Icon icon={on ? tab.iconOn : tab.icon} {...RAIL_ICON} />
+      <RailIcon of={tab.id} icon={tab.icon} />
     </RailButton>
   );
 }
@@ -89,7 +142,7 @@ export function PageButton({ item, on }: { item: RailPageItem; on: boolean }) {
         { label: t('sidebar.unpin'), icon: PinOff, onSelect: () => setRailPin(item.page, false) },
       ])}
     >
-      <Icon icon={item.icon} {...RAIL_ICON} />
+      <RailIcon of={item.page} icon={item.icon} />
     </RailButton>
   );
 }
@@ -212,18 +265,21 @@ export function Rail() {
   const tabs = RAIL_TABS.map((tab) => <TabButton key={tab.id} tab={tab} on={tab.id === picked && !isRailPage(page)} />);
   const pages = shown.map((item) => <PageButton key={item.page} item={item} on={page === item.page} />);
   const more = <MoreButton rule={rule} on={isRailPage(page) && !shown.some((x) => x.page === page)} />;
+  // what is open, not where its button is: pinning a page moves the button under it without a slide
+  const square = <RailSquare at={isRailPage(page) ? page : picked} />;
   if (narrow) {
     return (
-      <div className="app-bar">
+      <div key="bar" className="app-bar relative isolate">
         <div role="tablist" className="contents">{tabs}</div>
         {pages}
         {more}
         <AccountButton />
+        {square}
       </div>
     );
   }
   return (
-    <div className={cn('drag flex h-full shrink-0 flex-col items-center pb-2', IS_WEB ? 'pt-2' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
+    <div key="rail" className={cn('drag relative isolate flex h-full shrink-0 flex-col items-center pb-2', IS_WEB ? 'pt-2' : 'pt-[72px]')} style={{ width: RAIL_WIDTH }}>
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center gap-1.5">
         {tabs}
       </div>
@@ -233,6 +289,7 @@ export function Rail() {
       </div>
       <div className="min-h-2 flex-1" />
       <AccountButton />
+      {square}
     </div>
   );
 }

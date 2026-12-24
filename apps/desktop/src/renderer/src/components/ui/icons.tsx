@@ -289,17 +289,12 @@ export const AlignRight = createIcon(lucide.TextAlignEnd, 'AlignRight');
 export const AlignJustify = createIcon(lucide.TextAlignJustify, 'AlignJustify');
 export const UserPen = createIcon(lucide.UserPen, 'UserPen');
 /** a bot's head, our own drawing on Lucide's grid: bots in general (the rail's tab, Settings › Bots); a bot itself is its avatar */
-const BOT_HEAD: IconNode = [
+export const Bot = createIcon([
   ['rect', { x: 3, y: 8, width: 18, height: 12.5, rx: 6 }],
   ['path', { d: 'M12 8V5' }],
   ['circle', { cx: 12, cy: 3.1, r: .9, fill: 'currentColor' }],
-];
-export const Bot = createIcon([...BOT_HEAD, ['path', { d: 'M9 13v2.5M15 13v2.5' }]], 'Bot');
-/** the same head filled, its eyes cut out: each hole is half a line wider than the eye, as the line round it covers that much */
-export const BotFilled = createIcon(
-  ([...BOT_HEAD, ['path', { d: 'M7 13v2.5a2 2 0 0 0 4 0V13a2 2 0 0 0-4 0ZM13 13v2.5a2 2 0 0 0 4 0V13a2 2 0 0 0-4 0Z' }]] satisfies IconNode).map(([tag, a]) => [tag, { ...a, fill: 'currentColor' }] as const),
-  'BotFilled',
-);
+  ['path', { d: 'M9 13v2.5M15 13v2.5' }],
+], 'Bot');
 export const CreditCard = createIcon(lucide.CreditCard, 'CreditCard');
 export const Contact = createIcon(lucide.Contact, 'Contact');
 export const LockKeyhole = createIcon(lucide.LockKeyhole, 'LockKeyhole');

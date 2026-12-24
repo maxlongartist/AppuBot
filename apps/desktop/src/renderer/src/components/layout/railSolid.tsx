@@ -1,7 +1,8 @@
 /**
  * The rail's icons filled in, as they show while theirs is the one open (rail.css fades between the two): each keeps its
  * outline's place and size, `body` painted solid and `cuts`, the lines inside it, left out so the square shows through.
- * A `body` line that closes nothing (an antenna, an axis) stays a line.
+ * A `body` line that closes nothing (an antenna, an axis) stays a line. Over the cuts the outline is drawn again, so none
+ * runs out through the edge; `over` takes its place where one should.
  */
 import { createElement, useId } from 'react';
 import { ChartArea, Files, LayoutDashboard, Waypoints } from 'lucide';
@@ -12,7 +13,7 @@ import type { RailTab } from './railTabs';
 const solid = (icon: IconNode): IconNode => icon.map(([tag, a]) => [tag, { ...a, fill: '#fff' }] as const);
 const d = (path: string): IconNode => [['path', { d: path }]];
 
-const SHAPES: Record<RailTab | RailPage, { body: IconNode; cuts?: IconNode }> = {
+const SHAPES: Record<RailTab | RailPage, Record<'body', IconNode> & Partial<Record<'cuts' | 'over', IconNode>>> = {
   bots: {
     body: [...solid([['rect', { x: 3, y: 8, width: 18, height: 12.5, rx: 6 }], ['circle', { cx: 12, cy: 3.1, r: .9 }]]), ...d('M12 8V5')],
     cuts: d('M9 13v2.5M15 13v2.5'),
@@ -27,25 +28,29 @@ const SHAPES: Record<RailTab | RailPage, { body: IconNode; cuts?: IconNode }> = 
     cuts: d('M12 9v4l2 2'),
   },
   workflows: { body: Waypoints.map(([tag, a]) => (tag === 'circle' ? [tag, { ...a, fill: '#fff' }] : [tag, a]) as IconNode[number]) },
+  // the awning clear of the shop under it, and an open door
   marketplace: {
-    body: solid(d('M6.225 10.31a2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05')),
-    cuts: d('M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5'),
+    body: solid(d('M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05')),
+    cuts: d('M22 10.81a2.5 2.5 0 0 1-4.226 1a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0A2.5 2.5 0 0 1 2 10.81M10.5 22v-4.5h3V22M12 22v-4'),
+    over: solid(d('M6.225 10.31a2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0Z')),
   },
   usage: { body: [ChartArea[0]!, ...solid([ChartArea[1]!])] },
 };
 
-const PARTS = Object.fromEntries(Object.entries(SHAPES).map(([k, { body, cuts }]) => [k, { body: mergeIconParts(body), cuts: cuts && mergeIconParts(cuts) }])) as Record<RailTab | RailPage, { body: ReturnType<typeof mergeIconParts>; cuts?: ReturnType<typeof mergeIconParts> }>;
+const PARTS = new Map(Object.entries(SHAPES).map(([of, { body, cuts = [], over }]) => {
+  const parts = mergeIconParts(body);
+  return [of, { body: parts, cuts: mergeIconParts(cuts), over: over ? mergeIconParts(over) : cuts.length ? parts.map((p) => ({ d: p.d })) : [] }];
+}));
 
 export function RailSolid({ of, size, strokeWidth }: { of: RailTab | RailPage; size: number; strokeWidth: number }) {
   const id = `rs${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const { body, cuts } = PARTS[of];
+  const { body, cuts, over } = PARTS.get(of)!;
   return (
     <svg aria-hidden className="rail-solid" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       <mask id={id} maskUnits="userSpaceOnUse" x={-2} y={-2} width={28} height={28}>
         {body.map((p, i) => createElement('path', { key: i, ...p }))}
-        {cuts?.map((p, i) => createElement('path', { key: `c${i}`, d: p.d, stroke: '#000' }))}
-        {/* the outline again over the cuts, so none runs out through the edge */}
-        {cuts ? body.map((p, i) => createElement('path', { key: `o${i}`, d: p.d })) : null}
+        {cuts.map((p, i) => createElement('path', { key: `c${i}`, d: p.d, stroke: '#000' }))}
+        {over.map((p, i) => createElement('path', { key: `o${i}`, ...p }))}
       </mask>
       <rect x={-2} y={-2} width={28} height={28} stroke="none" fill="currentColor" mask={`url(#${id})`} />
     </svg>
